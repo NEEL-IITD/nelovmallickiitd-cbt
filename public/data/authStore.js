@@ -44,6 +44,30 @@
   );
 
   let supabaseClient = null;
+  let _authReadyResolved = !isConfigured;
+  let _resolveAuthReady = null;
+  const _authReadyPromise = new Promise((resolve) => {
+    _resolveAuthReady = resolve;
+    if (_authReadyResolved) resolve(true);
+  });
+  function markAuthReady() {
+    if (_authReadyResolved) return;
+    _authReadyResolved = true;
+    if (_resolveAuthReady) _resolveAuthReady(true);
+    try {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('nelov_auth_ready'));
+      }
+    } catch (e) {}
+  }
+
+  function withTimeout(promise, ms = 3500) {
+    return Promise.race([
+      Promise.resolve(promise),
+      new Promise((resolve) => setTimeout(() => resolve({ data: null, timedOut: true }), ms))
+    ]);
+  }
+
   if (isConfigured && window.supabase && window.supabase.createClient) {
     try {
       supabaseClient = window.supabase.createClient(envUrl, envAnonKey, {
@@ -51,12 +75,16 @@
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: true,
+          storage: typeof window !== 'undefined' ? window.localStorage : undefined,
           storageKey: 'nelov_supabase_auth_token'
         }
       });
     } catch (e) {
       console.warn('Failed to initialize browser Supabase client:', e);
+      markAuthReady();
     }
+  } else {
+    markAuthReady();
   }
 
   function checkRateLimit(bucket, maxRequests, windowMs) {
@@ -192,6 +220,14 @@
 
     isCloudConnected() {
       return Boolean(isConfigured && supabaseClient);
+    },
+
+    isAuthReady() {
+      return _authReadyResolved;
+    },
+
+    whenReady() {
+      return _authReadyPromise;
     },
 
     getSupabaseClient() {
@@ -442,85 +478,89 @@
         }
         if (!data.user) throw new Error('Invalid credentials.');
 
-        let role = 'student';
-        let fullName = data.user.user_metadata?.full_name || (isPhoneLogin ? 'Student Aspirant' : authEmail.split('@')[0]);
-        let targetExam = data.user.user_metadata?.preferred_exam || data.user.user_metadata?.target_exam || 'JEE 2027';
-        let userContact = formattedPhone || data.user.user_metadata?.contact_number || null;
-        let authMethod = isPhoneLogin ? 'phone' : (isGmail(authEmail) ? 'gmail' : 'email');
-        let displayEmail = isPhoneLogin ? null : authEmail;
-        let avatarUrl = data.user.user_metadata?.avatar_url || data.user.user_metadata?.picture || null;
-        let localGoal = 30;
-        try {
-          const lp = JSON.parse(localStorage.getItem(`nelov_${data.user.id}_daily_planner_v1`) || 'null');
-          if (lp?.dailyTarget) localGoal = Number(lp.dailyTarget);
-        } catch (e) {}
-        let dailyQuestionGoal = Number(data.user.user_metadata?.daily_question_goal || localGoal || 30);
-        let currentStreak = 0;
-        const localConsent = typeof window !== 'undefined' ? localStorage.getItem(`consent_v2026_11_${data.user.id}`) : null;
-        let acceptedTermsAt = data.user.user_metadata?.accepted_terms_at || localConsent || new Date().toISOString();
-        let acceptedTermsVersion = data.user.user_metadata?.accepted_terms_version || '2026-11';
-        let parentalConsentConfirmed = Boolean(data.user.user_metadata?.parental_consent_confirmed);
+      let fullName = data.user.user_metadata?.full_name || (isPhoneLogin ? 'Student Aspirant' : authEmail.split('@')[0]);
+      let role = 'student';
+      let targetExam = data.user.user_metadata?.preferred_exam || data.user.user_metadata?.target_exam || 'JEE 2027';
+      let userContact = formattedPhone || data.user.user_metadata?.contact_number || null;
+      let authMethod = isPhoneLogin ? 'phone' : (isGmail(authEmail) ? 'gmail' : 'email');
+      let displayEmail = isPhoneLogin ? null : authEmail;
+      let avatarUrl = data.user.user_metadata?.avatar_url || data.user.user_metadata?.picture || null;
+      let localGoal = 30;
+      try {
+        const lp = JSON.parse(localStorage.getItem(`nelov_${data.user.id}_daily_planner_v1`) || 'null');
+        if (lp?.dailyTarget) localGoal = Number(lp.dailyTarget);
+      } catch (e) {}
+      let dailyQuestionGoal = Number(data.user.user_metadata?.daily_question_goal || localGoal || 30);
+      let currentStreak = 0;
+      const localConsent = typeof window !== 'undefined' ? localStorage.getItem(`consent_v2026_11_${data.user.id}`) : null;
+      let acceptedTermsAt = data.user.user_metadata?.accepted_terms_at || localConsent || new Date().toISOString();
+      let acceptedTermsVersion = data.user.user_metadata?.accepted_terms_version || '2026-11';
+      let parentalConsentConfirmed = Boolean(data.user.user_metadata?.parental_consent_confirmed);
 
-        try {
-          const { data: profile } = await supabaseClient
+      try {
+        const profRace = await withTimeout(
+          supabaseClient
             .from('profiles')
             .select('*')
             .eq('id', data.user.id)
-            .maybeSingle();
+            .maybeSingle(),
+          3500
+        );
+        const profile = profRace?.data || null;
 
-          if (profile) {
-            role = profile.role === 'admin' ? 'admin' : 'student';
-            if (profile.full_name) fullName = profile.full_name;
-            if (profile.contact_number) userContact = profile.contact_number;
-            if (profile.auth_method) authMethod = profile.auth_method;
-            if (profile.target_exam) {
-              targetExam = (profile.target_exam === 'Both' && data.user.user_metadata?.preferred_exam)
-                ? data.user.user_metadata.preferred_exam
-                : profile.target_exam;
-            }
-            if (profile.avatar_url) avatarUrl = profile.avatar_url;
-            if (profile.daily_question_goal) dailyQuestionGoal = Number(profile.daily_question_goal);
-            if (profile.current_streak !== undefined && profile.current_streak !== null) currentStreak = Number(profile.current_streak) || 0;
-            if (profile.accepted_terms_at) acceptedTermsAt = profile.accepted_terms_at;
-            if (profile.accepted_terms_version) acceptedTermsVersion = profile.accepted_terms_version;
-            if (profile.parental_consent_confirmed) parentalConsentConfirmed = Boolean(profile.parental_consent_confirmed);
-            if (profile.email && !profile.email.includes('@phone.nelovportal.local')) {
-              displayEmail = profile.email;
-            }
+        if (profile) {
+          role = profile.role === 'admin' ? 'admin' : 'student';
+          if (profile.full_name) fullName = profile.full_name;
+          if (profile.contact_number) userContact = profile.contact_number;
+          if (profile.auth_method) authMethod = profile.auth_method;
+          if (profile.target_exam) {
+            targetExam = (profile.target_exam === 'Both' && data.user.user_metadata?.preferred_exam)
+              ? data.user.user_metadata.preferred_exam
+              : profile.target_exam;
           }
-
-          if (typeof window !== 'undefined' && acceptedTermsAt) {
-            try {
-              localStorage.setItem(`consent_v2026_11_${data.user.id}`, acceptedTermsAt);
-            } catch (e) {}
+          if (profile.avatar_url) avatarUrl = profile.avatar_url;
+          if (profile.daily_question_goal) dailyQuestionGoal = Number(profile.daily_question_goal);
+          if (profile.current_streak !== undefined && profile.current_streak !== null) currentStreak = Number(profile.current_streak) || 0;
+          if (profile.accepted_terms_at) acceptedTermsAt = profile.accepted_terms_at;
+          if (profile.accepted_terms_version) acceptedTermsVersion = profile.accepted_terms_version;
+          if (profile.parental_consent_confirmed) parentalConsentConfirmed = Boolean(profile.parental_consent_confirmed);
+          if (profile.email && !profile.email.includes('@phone.nelovportal.local')) {
+            displayEmail = profile.email;
           }
-
-          if (!profile) {
-            const safeExam = targetExam === 'JEE 2027' ? 'Both' : targetExam;
-            const safeMethod = (authMethod === 'email') ? 'gmail' : authMethod;
-            await supabaseClient.from('profiles').upsert({
-              id: data.user.id,
-              full_name: fullName,
-              email: displayEmail,
-              contact_number: userContact,
-              auth_method: safeMethod,
-              target_exam: safeExam,
-              role: 'student',
-              accepted_terms_at: acceptedTermsAt,
-              accepted_terms_version: acceptedTermsVersion,
-              parental_consent_confirmed: parentalConsentConfirmed,
-              last_login_at: new Date().toISOString()
-            }, { onConflict: 'id', ignoreDuplicates: true });
-          } else if (!profile.accepted_terms_at) {
-            await supabaseClient.from('profiles').update({
-              accepted_terms_at: acceptedTermsAt,
-              accepted_terms_version: acceptedTermsVersion,
-              last_login_at: new Date().toISOString()
-            }).eq('id', data.user.id);
-          }
-        } catch (e) {
-          console.warn('Profile sync notice:', e);
         }
+
+        if (typeof window !== 'undefined' && acceptedTermsAt) {
+          try {
+            localStorage.setItem(`consent_v2026_11_${data.user.id}`, acceptedTermsAt);
+          } catch (e) {}
+        }
+
+        if (!profile && !profRace?.timedOut) {
+          const safeExam = targetExam === 'JEE 2027' ? 'Both' : targetExam;
+          const safeMethod = (authMethod === 'email') ? 'gmail' : authMethod;
+          Promise.resolve(supabaseClient.from('profiles').upsert({
+            id: data.user.id,
+            full_name: fullName,
+            email: displayEmail,
+            contact_number: userContact,
+            auth_method: safeMethod,
+            target_exam: safeExam,
+            role: 'student',
+            accepted_terms_at: acceptedTermsAt,
+            accepted_terms_version: acceptedTermsVersion,
+            parental_consent_confirmed: parentalConsentConfirmed,
+            last_login_at: new Date().toISOString()
+          }, { onConflict: 'id', ignoreDuplicates: true })).catch(() => {});
+        } else if (profile && !profile.accepted_terms_at) {
+          Promise.resolve(supabaseClient.from('profiles').update({
+            accepted_terms_at: acceptedTermsAt,
+            accepted_terms_version: acceptedTermsVersion,
+            last_login_at: new Date().toISOString()
+          }).eq('id', data.user.id)).catch(() => {});
+        }
+      } catch (e) {
+        console.warn('Profile sync notice:', e);
+      }
 
         const cleanUser = {
           id: data.user.id,
@@ -594,11 +634,24 @@
     },
 
     async signInWithGoogle(redirectTo) {
-      const destination = sanitizeHashRedirect(redirectTo || window.location.hash || '#/');
+      let rawDest = redirectTo || '';
+      if (!rawDest && typeof window !== 'undefined') {
+        try {
+          const sp = new URLSearchParams(window.location.search || '');
+          const hParts = String(window.location.hash || '').split('?');
+          const hp = hParts.length > 1 ? new URLSearchParams(hParts[1]) : null;
+          rawDest = sp.get('redirect') || sp.get('from') || hp?.get('redirect') || hp?.get('from') || sessionStorage.getItem(REDIRECT_KEY) || '';
+        } catch (e) {}
+      }
+      const sanitized = sanitizeHashRedirect(rawDest);
+      const destination = (!rawDest || sanitized === '#/' || sanitized === '#' || sanitized.startsWith('#/login') || sanitized.startsWith('#/signup'))
+        ? '#/schedule'
+        : sanitized;
       sessionStorage.setItem(REDIRECT_KEY, destination);
 
       if (this.isCloudConnected()) {
-        const redirectUrl = window.location.origin + window.location.pathname;
+        const cleanPath = destination.startsWith('#/') ? ('/' + destination.slice(2).split('?')[0]) : '/schedule';
+        const redirectUrl = window.location.origin + (cleanPath && cleanPath !== '/' ? cleanPath : '/schedule');
         const { error } = await supabaseClient.auth.signInWithOAuth({
           provider: 'google',
           options: {
@@ -2770,15 +2823,19 @@
       let parentalConsentConfirmed = Boolean(session.user.user_metadata?.parental_consent_confirmed);
 
       try {
-        const { data: profile } = await supabaseClient
-          .from('profiles')
-          .select('*')
-          .eq('id', session.user.id)
-          .maybeSingle();
+        const res = await withTimeout(
+          supabaseClient
+            .from('profiles')
+            .select('*')
+            .eq('id', session.user.id)
+            .maybeSingle(),
+          3500
+        );
+        const profile = res?.data || null;
         if (profile) {
           role = profile.role === 'admin' ? 'admin' : 'student';
           if (profile.full_name) fullName = profile.full_name;
-          if (profile.contact_number) contactNumber = profile.contact_number;
+          if (profile.contact_number) userContact = profile.contact_number;
           if (profile.auth_method) authMethod = profile.auth_method;
           if (profile.target_exam) {
             targetExam = (profile.target_exam === 'Both' && session.user.user_metadata?.preferred_exam)
@@ -2802,14 +2859,14 @@
           } catch (e) {}
         }
 
-        if (!profile) {
+        if (!profile && !res?.timedOut) {
           const safeExam = targetExam === 'JEE 2027' ? 'Both' : targetExam;
           const safeMethod = (authMethod === 'email') ? 'gmail' : authMethod;
-          await supabaseClient.from('profiles').upsert({
+          Promise.resolve(supabaseClient.from('profiles').upsert({
             id: session.user.id,
             full_name: fullName,
             email: displayEmail,
-            contact_number: contactNumber,
+            contact_number: userContact,
             auth_method: safeMethod,
             target_exam: safeExam,
             role: 'student',
@@ -2817,13 +2874,13 @@
             accepted_terms_version: acceptedTermsVersion,
             parental_consent_confirmed: parentalConsentConfirmed,
             last_login_at: new Date().toISOString()
-          }, { onConflict: 'id', ignoreDuplicates: true });
-        } else if (!profile.accepted_terms_at) {
-          await supabaseClient.from('profiles').update({
+          }, { onConflict: 'id', ignoreDuplicates: true })).catch(() => {});
+        } else if (profile && !profile.accepted_terms_at) {
+          Promise.resolve(supabaseClient.from('profiles').update({
             accepted_terms_at: acceptedTermsAt,
             accepted_terms_version: acceptedTermsVersion,
             last_login_at: new Date().toISOString()
-          }).eq('id', session.user.id);
+          }).eq('id', session.user.id)).catch(() => {});
         }
       } catch (e) {
         console.warn('Profile sync notice on login:', e);
@@ -2871,14 +2928,19 @@
     };
 
     // Immediately check session on init
-    supabaseClient.auth.getSession().then(({ data: { session } }) => {
-      if (session) processSession(session);
-    }).catch(err => console.warn('getSession init error:', err));
+    supabaseClient.auth.getSession().then(async ({ data: { session } }) => {
+      if (session) {
+        await processSession(session);
+      }
+    }).catch(err => console.warn('getSession init error:', err)).finally(() => {
+      markAuthReady();
+    });
 
-    // Handle all auth state events
+    // Handle all auth state events (never flip loading/unmount on token refresh)
     supabaseClient.auth.onAuthStateChange(async (event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
         if (session) await processSession(session);
+        markAuthReady();
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('nelov_password_recovery', { detail: { session } }));
           const curPath = window.location.pathname.toLowerCase();
@@ -2891,8 +2953,12 @@
       }
       if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session) {
         await processSession(session);
+        markAuthReady();
+      } else if (event === 'INITIAL_SESSION') {
+        markAuthReady();
       } else if (event === 'SIGNED_OUT') {
         window.authService.logOut({ skipSupabaseSignOut: true });
+        markAuthReady();
       }
     });
   }

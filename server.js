@@ -12,11 +12,10 @@ const PUBLIC_REAL = fs.existsSync(path.join(__dirname, 'public'))
 
 const PORT = Number(process.env.PORT) || 3000;
 
-const ALLOWED_CORS_ORIGINS = new Set([
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'https://nelovmallickiitd-web.vercel.app',
-]);
+function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  return /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(origin) || /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
+}
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://lyzmismtmtsvlqpzdruy.supabase.co';
 const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_NqVe4faHT7ccXhQoj8r6ng_KT4hmaSy';
@@ -106,7 +105,7 @@ function buildSecurityHeaders(req, extraHeaders = {}) {
     'Cache-Control': 'no-cache, no-store, must-revalidate',
     ...extraHeaders,
   };
-  if (origin && ALLOWED_CORS_ORIGINS.has(origin)) {
+  if (origin && isAllowedOrigin(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Vary'] = 'Origin';
   }

@@ -37,6 +37,14 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const withProfileTimeout = <T,>(promise: PromiseLike<T>, ms = 3500): Promise<{ result: T | null; timedOut: boolean }> =>
+  Promise.race([
+    Promise.resolve(promise).then((result) => ({ result, timedOut: false })),
+    new Promise<{ result: T | null; timedOut: boolean }>((resolve) =>
+      setTimeout(() => resolve({ result: null, timedOut: true }), ms)
+    )
+  ]);
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -70,11 +78,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             let parentalConsentConfirmed = session.user.user_metadata?.parental_consent_confirmed !== undefined ? Boolean(session.user.user_metadata?.parental_consent_confirmed) : true;
 
             try {
-              const { data: profile } = await supabase
-                .from('profiles')
-                .select('*')
-                .eq('id', session.user.id)
-                .maybeSingle();
+              const profRace = await withProfileTimeout(
+                supabase
+                  .from('profiles')
+                  .select('*')
+                  .eq('id', session.user.id)
+                  .maybeSingle(),
+                3500
+              );
+              const profile = profRace.result?.data;
 
               if (profile) {
                 if (profile.role === 'admin') role = 'admin';
@@ -107,7 +119,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               const targetRole = role;
               if (targetRole === 'admin') role = 'admin';
 
-              if (!profile) {
+              if (!profile && !profRace.timedOut) {
                 Promise.resolve(supabase.from('profiles').upsert({
                   id: session.user.id,
                   full_name: fullName,
@@ -121,7 +133,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   parental_consent_confirmed: parentalConsentConfirmed,
                   last_login_at: new Date().toISOString()
                 }, { onConflict: 'id', ignoreDuplicates: true })).catch(() => {});
-              } else if (!profile.accepted_terms_at) {
+              } else if (profile && !profile.accepted_terms_at) {
                 Promise.resolve(supabase.from('profiles').update({
                   accepted_terms_at: acceptedTermsAt,
                   accepted_terms_version: acceptedTermsVersion,
@@ -204,11 +216,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           try {
             if (supabase) {
-              const { data: profile } = await supabase
-                .from('profiles')
-                .select('*')
-                .eq('id', session.user.id)
-                .maybeSingle();
+              const profRace = await withProfileTimeout(
+                supabase
+                  .from('profiles')
+                  .select('*')
+                  .eq('id', session.user.id)
+                  .maybeSingle(),
+                3500
+              );
+              const profile = profRace.result?.data;
 
               if (profile) {
                 if (profile.role === 'admin') role = 'admin';
@@ -240,7 +256,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               const targetRole = role;
               if (targetRole === 'admin') role = 'admin';
 
-              if (!profile) {
+              if (!profile && !profRace.timedOut) {
                 Promise.resolve(supabase.from('profiles').upsert({
                   id: session.user.id,
                   full_name: fullName,
@@ -254,7 +270,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   parental_consent_confirmed: parentalConsentConfirmed,
                   last_login_at: new Date().toISOString()
                 }, { onConflict: 'id', ignoreDuplicates: true })).catch(() => {});
-              } else if (!profile.accepted_terms_at) {
+              } else if (profile && !profile.accepted_terms_at) {
                 Promise.resolve(supabase.from('profiles').update({
                   accepted_terms_at: acceptedTermsAt,
                   accepted_terms_version: acceptedTermsVersion,

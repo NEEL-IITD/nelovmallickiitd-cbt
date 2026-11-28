@@ -109,9 +109,9 @@ export const AuthModal: React.FC = () => {
       }
 
       closeAuthModal();
-      if (redirectUrl) {
-        window.location.hash = redirectUrl.startsWith('#') ? redirectUrl : `#${redirectUrl}`;
-      }
+      const target = redirectUrl || sessionStorage.getItem('nelov_auth_redirect') || '#/schedule';
+      sessionStorage.removeItem('nelov_auth_redirect');
+      window.location.hash = target.startsWith('#') ? target : `#${target}`;
     } catch (err: any) {
       const msg = err?.message || 'Failed to log in. Please check your credentials.';
       setError(msg);
@@ -192,9 +192,9 @@ export const AuthModal: React.FC = () => {
       }
 
       closeAuthModal();
-      if (redirectUrl) {
-        window.location.hash = redirectUrl.startsWith('#') ? redirectUrl : `#${redirectUrl}`;
-      }
+      const target = redirectUrl || sessionStorage.getItem('nelov_auth_redirect') || '#/schedule';
+      sessionStorage.removeItem('nelov_auth_redirect');
+      window.location.hash = target.startsWith('#') ? target : `#${target}`;
     } catch (err: any) {
       setError(err.message || 'Failed to create account.');
     } finally {

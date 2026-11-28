@@ -34,6 +34,7 @@ if (isSupabaseConfigured) {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+        storage: typeof window !== 'undefined' ? window.localStorage : undefined,
         storageKey: 'nelov_supabase_auth_token'
       }
     });

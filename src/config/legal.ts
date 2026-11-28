@@ -13,7 +13,7 @@ export const LEGAL_CONFIG = {
   JURISDICTION: "Kolkata, West Bengal, India",
   GOVERNING_LAW: "Republic of India",
   PORTAL_NAME: "Nelov Mallick Free JEE Mains & Advanced Test Portal",
-  PORTAL_URL: "https://nelovmallickiitd-web.vercel.app",
+  PORTAL_URL: typeof window !== 'undefined' ? window.location.origin : '',
   YOUTUBE_URL: "https://www.youtube.com/channel/UCVyHQJik6Gz4QZJBvviY7Hg",
   YOUTUBE_LABEL: "2K+ Subscribers · YouTube Channel",
   INSTAGRAM_URL: "https://www.instagram.com/mallicknelov?avpt=dXMzNWZjMHpya3Rm",

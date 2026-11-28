@@ -593,13 +593,24 @@ export const authService = {
    * One-Click "Continue with Google" OAuth Login
    */
   async signInWithGoogle(redirectTo?: string): Promise<void> {
-    const destination = sanitizeHashRedirect(redirectTo || window.location.hash || '#/');
+    let rawDest = redirectTo || '';
+    if (!rawDest && typeof window !== 'undefined') {
+      const searchParams = new URLSearchParams(window.location.search || '');
+      const hashParts = String(window.location.hash || '').split('?');
+      const hashParams = hashParts.length > 1 ? new URLSearchParams(hashParts[1]) : null;
+      rawDest = searchParams.get('redirect') || searchParams.get('from') || hashParams?.get('redirect') || hashParams?.get('from') || sessionStorage.getItem(REDIRECT_STORAGE_KEY) || '';
+    }
+    const sanitized = sanitizeHashRedirect(rawDest);
+    const destination = (!rawDest || sanitized === '#/' || sanitized === '#' || sanitized.startsWith('#/login') || sanitized.startsWith('#/signup'))
+      ? '#/schedule'
+      : sanitized;
     if (typeof window !== 'undefined') {
       sessionStorage.setItem(REDIRECT_STORAGE_KEY, destination);
     }
 
     if (this.isCloudConnected() && supabase) {
-      const redirectUrl = window.location.origin + window.location.pathname;
+      const cleanPath = destination.startsWith('#/') ? ('/' + destination.slice(2).split('?')[0]) : '/schedule';
+      const redirectUrl = window.location.origin + (cleanPath && cleanPath !== '/' ? cleanPath : '/schedule');
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {

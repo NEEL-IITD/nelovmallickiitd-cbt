@@ -8424,11 +8424,13 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           setSuccessMsg('Password updated! You are signed in.');
           setPassword('');
           setConfirmPassword('');
+          const nextDest = redirectUrl || sessionStorage.getItem('nelov_auth_redirect') || '#/schedule';
+          sessionStorage.removeItem('nelov_auth_redirect');
           if (window.location.pathname.toLowerCase() === '/reset-password') {
-            window.history.replaceState(null, '', '/#/dashboard');
+            window.history.replaceState(null, '', '/');
           }
           const cur = window.authService?.getCurrentUser();
-          if (cur) onAuthSuccess(cur, redirectUrl || '#/dashboard');
+          if (cur) onAuthSuccess(cur, nextDest);
           else onClose();
         } catch (err) {
           setError(err.message || 'Failed to update password.');
@@ -9171,6 +9173,21 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
       const isCloudReady = Boolean(window.authService?.isCloudConnected?.());
 
+      const getIntendedRedirect = () => {
+        try {
+          const sp = new URLSearchParams(window.location.search || '');
+          const hParts = String(window.location.hash || '').split('?');
+          const hp = hParts.length > 1 ? new URLSearchParams(hParts[1]) : null;
+          const raw = sp.get('redirect') || sp.get('from') || sp.get('next') || hp?.get('redirect') || hp?.get('from') || hp?.get('next') || sessionStorage.getItem('nelov_auth_redirect') || '';
+          if (raw && raw.startsWith('#') && !raw.startsWith('#/login') && !raw.startsWith('#/signup')) {
+            return raw;
+          }
+        } catch (e) {}
+        return '#/schedule';
+      };
+
+      const intendedRedirect = getIntendedRedirect();
+
       const handleResendConfirmation = async () => {
         setError('');
         setResendLoading(true);
@@ -9191,6 +9208,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         setSuccessMsg('');
         setShowResendConfirmation(false);
         setLoading(true);
+        const dest = getIntendedRedirect();
         try {
           if (authTab === 'phone' && contactNumber.includes('@')) {
             throw new Error('Looks like you entered an email address — switch to Email / Password above.');
@@ -9198,8 +9216,9 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           const user = authTab === 'email'
             ? await window.authService.logIn({ email: email.trim().toLowerCase(), password })
             : await window.authService.logIn({ contactNumber: contactNumber.trim(), password });
-          setSuccessMsg('Signed in! Loading your cloud workspace...');
-          onAuthSuccess(user, '#/dashboard');
+          setSuccessMsg('Signed in! Redirecting...');
+          sessionStorage.removeItem('nelov_auth_redirect');
+          onAuthSuccess(user, dest);
         } catch (err) {
           const msg = err.message || 'Sign in failed.';
           setError(msg);
@@ -9232,6 +9251,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return;
         }
         setLoading(true);
+        const dest = getIntendedRedirect();
         try {
           const user = await window.authService.signUp({
             name: name.trim(),
@@ -9248,8 +9268,9 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             setShowResendConfirmation(true);
             setAuthMode('login');
           } else {
-            setSuccessMsg('Account created! Syncing your guest study progress to cloud...');
-            onAuthSuccess(user, '#/dashboard');
+            setSuccessMsg('Account created! Redirecting...');
+            sessionStorage.removeItem('nelov_auth_redirect');
+            onAuthSuccess(user, dest);
           }
         } catch (err) {
           setError(err.message || 'Failed to create account.');
@@ -9290,15 +9311,17 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return;
         }
         setLoading(true);
+        const dest = getIntendedRedirect();
         try {
           await window.authService.updatePassword(password);
-          setSuccessMsg('Password updated! Redirecting to dashboard...');
+          setSuccessMsg('Password updated! Redirecting...');
+          sessionStorage.removeItem('nelov_auth_redirect');
           if (window.location.pathname.toLowerCase() === '/reset-password' || window.location.pathname.toLowerCase() === '/login' || window.location.pathname.toLowerCase() === '/signup') {
-            window.history.replaceState(null, '', '/#/dashboard');
+            window.history.replaceState(null, '', '/');
           }
           const cur = window.authService?.getCurrentUser();
-          if (cur) onAuthSuccess(cur, '#/dashboard');
-          else window.location.hash = '#/dashboard';
+          if (cur) onAuthSuccess(cur, dest);
+          else window.location.hash = dest;
         } catch (err) {
           setError(err.message || 'Password update failed.');
         } finally {
@@ -9372,7 +9395,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     setError('');
                     setLoading(true);
                     try {
-                      await window.authService.signInWithGoogle('#/dashboard');
+                      await window.authService.signInWithGoogle(intendedRedirect);
                     } catch (err) {
                       setError(err.message || 'Google sign in failed.');
                     } finally {
@@ -13435,7 +13458,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         POLICY_VERSION: "2026-11",
         LAST_UPDATED: "November 2026",
         PORTAL_NAME: "Nelov Mallick Free JEE Mains & Advanced Test Portal",
-        PORTAL_URL: "https://nelovmallickiitd-web.vercel.app",
+        PORTAL_URL: typeof window !== 'undefined' ? window.location.origin : '',
         YOUTUBE_URL: "https://www.youtube.com/channel/UCVyHQJik6Gz4QZJBvviY7Hg",
         YOUTUBE_LABEL: "2K+ Subscribers · YouTube Channel",
         INSTAGRAM_URL: "https://www.instagram.com/mallicknelov?avpt=dXMzNWZjMHpya3Rm",
@@ -16220,7 +16243,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         const ready = isTestReady(item.id);
 
         if (!currentUser) {
-          openAuth('login', item.hashRoute, `Sign in or create a free account to attempt ${item.code}.`);
+          try { sessionStorage.setItem('nelov_auth_redirect', item.hashRoute); } catch (e) {}
+          window.location.hash = `#/login?redirect=${encodeURIComponent(item.hashRoute)}`;
           return;
         }
 
@@ -21014,6 +21038,13 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const [view, setView] = useState('home'); // 'home' | 'instructions' | 'exam' | 'result' | 'progress' | 'notebook'
       const [activeCategory, setActiveCategory] = useState('jee-advanced'); // 'jee-advanced' | 'jee-mains'
       const [activeTestId, setActiveTestId] = useState('jee-advanced-pta-04');
+      const [authReady, setAuthReady] = useState(() => {
+        try {
+          return Boolean(window.authService?.isAuthReady?.() ?? true);
+        } catch (e) {
+          return true;
+        }
+      });
       const [currentUser, setCurrentUser] = useState(() => {
         try {
           return window.authService?.getCurrentUser() || null;
@@ -21062,10 +21093,20 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           setCurrentUser(initialUser);
           window.cloudSyncEngine?.hydrateFromCloud?.(initialUser).catch(() => {});
         }
+        if (window.authService?.isAuthReady && !window.authService.isAuthReady() && window.authService.whenReady) {
+          window.authService.whenReady().then(() => setAuthReady(true));
+        } else {
+          setAuthReady(true);
+        }
+
+        const handleAuthReady = () => {
+          setAuthReady(true);
+        };
 
         const handleAuthChange = (e) => {
           if (e.detail && e.detail.user) {
             setCurrentUser(e.detail.user);
+            setAuthModal(prev => (prev.isOpen ? { ...prev, isOpen: false } : prev));
           } else {
             setCurrentUser(null);
           }
@@ -21080,9 +21121,11 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           }
         };
 
+        window.addEventListener('nelov_auth_ready', handleAuthReady);
         window.addEventListener('nelov_auth_changed', handleAuthChange);
         window.addEventListener('nelov_password_recovery', handleRecoveryEvent);
         return () => {
+          window.removeEventListener('nelov_auth_ready', handleAuthReady);
           window.removeEventListener('nelov_auth_changed', handleAuthChange);
           window.removeEventListener('nelov_password_recovery', handleRecoveryEvent);
         };
@@ -21148,38 +21191,59 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const handleAuthSuccess = (user, redirect) => {
         setCurrentUser(user);
         closeAuth();
-        if (redirect) {
-          if (redirect.includes('pta-04')) {
-            handleSelectTest('jee-advanced-pta-04', user);
-          } else if (redirect.includes('pta-05')) {
-            handleSelectTest('jee-advanced-pta-05', user);
-          } else if (redirect.includes('progress')) {
-            setView('progress');
-            window.location.hash = '#/progress';
-          } else if (redirect.includes('admin')) {
-            const isStrictAdmin = Boolean(window.authService?.isAdmin ? window.authService.isAdmin() : (user && user.role === 'admin'));
-            if (isStrictAdmin) {
-              setView('admin');
-              window.location.hash = '#/admin';
-            } else {
-              setView('home');
-              window.location.hash = '#/';
-            }
-          } else if (redirect.includes('notebook')) {
-            setView('notebook');
-            window.location.hash = '#/notebook';
-          } else if (redirect.includes('dashboard')) {
-            setView('dashboard');
-            const targetHash = redirect.startsWith('#') ? redirect : `#${redirect}`;
-            if (window.location.hash !== targetHash) {
-              window.location.hash = targetHash;
-            }
-          } else if (redirect.includes('schedule')) {
-            setView('schedule');
-            window.location.hash = '#/schedule';
+        let rawDest = redirect || sessionStorage.getItem('nelov_auth_redirect') || '';
+        sessionStorage.removeItem('nelov_auth_redirect');
+        if (!rawDest || rawDest === '#' || rawDest === '#/' || rawDest.startsWith('#/login') || rawDest.startsWith('#/signup')) {
+          rawDest = '#/schedule';
+        }
+        const normalizedHash = rawDest.startsWith('#') ? rawDest : `#${rawDest}`;
+        const curPath = window.location.pathname.toLowerCase();
+        if (curPath && curPath !== '/') {
+          window.history.replaceState(null, '', '/');
+        }
+
+        const lowDest = normalizedHash.toLowerCase();
+        const ptmMatch = !lowDest.includes('leaderboard') ? lowDest.match(/ptm-?0*(\d+)/) : null;
+        const ptaMatch = !lowDest.includes('leaderboard') ? lowDest.match(/pta-?0*(\d+)/) : null;
+        if (ptmMatch) {
+          const ptmId = `jee-mains-ptm-${String(parseInt(ptmMatch[1], 10)).padStart(2, '0')}`;
+          handleSelectTest(ptmId, user);
+          return;
+        }
+        if (ptaMatch) {
+          const ptaId = `jee-advanced-pta-${String(parseInt(ptaMatch[1], 10)).padStart(2, '0')}`;
+          handleSelectTest(ptaId, user);
+          return;
+        }
+
+        if (lowDest.includes('progress')) {
+          setView('progress');
+          window.location.hash = '#/progress';
+        } else if (lowDest.includes('admin')) {
+          const isStrictAdmin = Boolean(window.authService?.isAdmin ? window.authService.isAdmin() : (user && user.role === 'admin'));
+          if (isStrictAdmin) {
+            setView('admin');
+            window.location.hash = '#/admin';
           } else {
-            window.location.hash = redirect.startsWith('#') ? redirect : `#${redirect}`;
+            setView('home');
+            window.location.hash = '#/';
           }
+        } else if (lowDest.includes('notebook')) {
+          setView('notebook');
+          window.location.hash = '#/notebook';
+        } else if (lowDest.includes('account')) {
+          setView('account');
+          window.location.hash = '#/account';
+        } else if (lowDest.includes('dashboard')) {
+          setView('dashboard');
+          if (window.location.hash !== normalizedHash) {
+            window.location.hash = normalizedHash;
+          }
+        } else if (lowDest.includes('schedule')) {
+          setView('schedule');
+          window.location.hash = '#/schedule';
+        } else {
+          window.location.hash = normalizedHash;
         }
       };
 
@@ -21402,11 +21466,21 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return;
         }
 
+        const routeSrc = (isHashEmpty ? path : hash) || '';
+
+        // Wait cleanly if session hydration is still settling on protected deep links (never kick logged-in users out on refresh)
+        const isAuthHydrated = Boolean(window.authService?.isAuthReady ? window.authService.isAuthReady() : true);
+        const redirectToLoginWithReturn = (returnHash) => {
+          try { sessionStorage.setItem('nelov_auth_redirect', returnHash); } catch (e) {}
+          setView('login');
+          window.location.hash = `#/login?redirect=${encodeURIComponent(returnHash)}`;
+        };
+
         // Priority 1: CBT Test Routes (PTA 04-06, PTM 01-20)
-        if (!hash.includes('leaderboard') && (hash.includes('pta-04') || hash.includes('pta04'))) {
+        if (!routeSrc.includes('leaderboard') && (routeSrc.includes('pta-04') || routeSrc.includes('pta04'))) {
           if (!activeUser) {
-            openAuth('login', '#/test/jee-advanced/pta-04', 'Sign in or create a free account to attempt live PTA tests, view detailed solutions, and track your JEE rank.');
-            setView('home');
+            if (!isAuthHydrated) { setView('auth-checking'); return; }
+            redirectToLoginWithReturn('#/test/jee-advanced/pta-04');
             return;
           }
           if (activeTestId === 'jee-advanced-pta-04' && (view === 'instructions' || view === 'exam' || view === 'result')) {
@@ -21416,10 +21490,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return;
         }
 
-        if (!hash.includes('leaderboard') && (hash.includes('pta-05') || hash.includes('pta05'))) {
+        if (!routeSrc.includes('leaderboard') && (routeSrc.includes('pta-05') || routeSrc.includes('pta05'))) {
           if (!activeUser) {
-            openAuth('login', '#/test/jee-advanced/pta-05', 'Sign in or create a free account to attempt live PTA tests, view detailed solutions, and track your JEE rank.');
-            setView('home');
+            if (!isAuthHydrated) { setView('auth-checking'); return; }
+            redirectToLoginWithReturn('#/test/jee-advanced/pta-05');
             return;
           }
           if (activeTestId === 'jee-advanced-pta-05' && (view === 'instructions' || view === 'exam' || view === 'result')) {
@@ -21429,10 +21503,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return;
         }
 
-        if (!hash.includes('leaderboard') && (hash.includes('pta-06') || hash.includes('pta06'))) {
+        if (!routeSrc.includes('leaderboard') && (routeSrc.includes('pta-06') || routeSrc.includes('pta06'))) {
           if (!activeUser) {
-            openAuth('login', '#/test/jee-advanced/pta-06', 'Sign in or create a free account to attempt live PTA tests, view detailed solutions, and track your JEE rank.');
-            setView('home');
+            if (!isAuthHydrated) { setView('auth-checking'); return; }
+            redirectToLoginWithReturn('#/test/jee-advanced/pta-06');
             return;
           }
           if (activeTestId === 'jee-advanced-pta-06' && (view === 'instructions' || view === 'exam' || view === 'result')) {
@@ -21442,14 +21516,13 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return;
         }
 
-        const routeSrc = (isHashEmpty ? path : hash) || '';
         const ptmMatch = !routeSrc.includes('leaderboard') ? routeSrc.match(/ptm-?(\d+)/) : null;
         if (ptmMatch) {
           const ptmNum = String(parseInt(ptmMatch[1], 10)).padStart(2, '0');
           const ptmId = `jee-mains-ptm-${ptmNum}`;
           if (!activeUser) {
-            openAuth('login', `#/test/jee-mains/ptm-${ptmNum}`, `Sign in or create a free account to attempt PTM ${ptmNum}.`);
-            setView('home');
+            if (!isAuthHydrated) { setView('auth-checking'); return; }
+            redirectToLoginWithReturn(`#/test/jee-mains/ptm-${ptmNum}`);
             return;
           }
           if (activeTestId === ptmId && (view === 'instructions' || view === 'exam' || view === 'result')) {
@@ -21482,8 +21555,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         }
         if (hash === '#/account' || hash === '#account' || (isHashEmpty && path === '/account')) {
           if (!activeUser) {
-            openAuth('login', '#/account', 'Sign in to access your Account & Privacy settings.');
-            setView('home');
+            if (!isAuthHydrated) { setView('auth-checking'); return; }
+            redirectToLoginWithReturn('#/account');
             return;
           }
           setView('account');
@@ -21491,7 +21564,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return;
         }
 
-        if (hash === '#/admin' || hash === '#admin') {
+        if (hash === '#/admin' || hash === '#admin' || (isHashEmpty && path === '/admin')) {
+          if (!activeUser && !isAuthHydrated) { setView('auth-checking'); return; }
           const isStrictAdmin = Boolean(window.authService?.isAdmin ? window.authService.isAdmin() : (activeUser && activeUser.role === 'admin' && window.authService?.isAdminEmail?.(activeUser.email)));
           if (!isStrictAdmin) {
             setView('home');
@@ -21503,10 +21577,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return;
         }
 
-        if (hash === '#/progress' || hash === '#progress') {
+        if (hash === '#/progress' || hash === '#progress' || (isHashEmpty && path === '/progress')) {
           if (!activeUser) {
-            openAuth('login', '#/progress', 'Sign in or create a free account to access your personal study tools and progress history.');
-            setView('home');
+            if (!isAuthHydrated) { setView('auth-checking'); return; }
+            redirectToLoginWithReturn('#/progress');
             return;
           }
           setView('progress');
@@ -21608,10 +21682,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return;
         }
 
-        if (hash === '#/notebook' || hash === '#notebook') {
+        if (hash === '#/notebook' || hash === '#notebook' || (isHashEmpty && path === '/notebook')) {
           if (!activeUser) {
-            openAuth('login', '#/notebook', 'Sign in or create a free account to access your personal Revision Notebook.');
-            setView('home');
+            if (!isAuthHydrated) { setView('auth-checking'); return; }
+            redirectToLoginWithReturn('#/notebook');
             return;
           }
           setView('notebook');
@@ -21634,8 +21708,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
         if (hash === '#/login' || hash.startsWith('#/login?') || (isHashEmpty && path === '/login')) {
           if (activeUser) {
-            setView('dashboard');
-            window.location.hash = '#/dashboard';
+            handleAuthSuccess(activeUser);
           } else {
             setView('login');
           }
@@ -21644,8 +21717,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
         if (hash === '#/signup' || hash.startsWith('#/signup?') || (isHashEmpty && path === '/signup')) {
           if (activeUser) {
-            setView('dashboard');
-            window.location.hash = '#/dashboard';
+            handleAuthSuccess(activeUser);
           } else {
             setView('signup');
           }
@@ -21670,6 +21742,12 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         window.addEventListener('hashchange', handleHashRoute);
         return () => window.removeEventListener('hashchange', handleHashRoute);
       }, []);
+
+      useEffect(() => {
+        if (authReady && view === 'auth-checking') {
+          handleHashRoute();
+        }
+      }, [authReady, currentUser, view]);
 
       // Refs for timer-based per-question time tracking
       const currentQIndexRef = useRef(currentQIndex);
@@ -21813,10 +21891,14 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const handleSelectTest = async (testId, explicitUser = null) => {
         const user = explicitUser || currentUser || window.authService?.getCurrentUser();
         if (!user) {
-          const authReturnHash = testId.startsWith('jee-mains-')
-            ? `#/test/jee-mains/${testId.replace('jee-mains-', '')}`
-            : (testId.includes('pta-04') ? '#/test/jee-advanced/pta-04' : (testId.includes('pta-06') ? '#/test/jee-advanced/pta-06' : '#/test/jee-advanced/pta-05'));
-          openAuth('login', authReturnHash, 'Sign in or create a free account to attempt tests, view detailed solutions, and track your JEE rank.');
+          let authReturnHash = `#/test/jee-advanced/pta-05`;
+          const lowT = String(testId || '').toLowerCase();
+          const mPtm = lowT.match(/ptm-?0*(\d+)/);
+          const mPta = lowT.match(/pta-?0*(\d+)/);
+          if (mPtm) authReturnHash = `#/test/jee-mains/ptm-${String(parseInt(mPtm[1], 10)).padStart(2, '0')}`;
+          else if (mPta) authReturnHash = `#/test/jee-advanced/pta-${String(parseInt(mPta[1], 10)).padStart(2, '0')}`;
+          try { sessionStorage.setItem('nelov_auth_redirect', authReturnHash); } catch (e) {}
+          window.location.hash = `#/login?redirect=${encodeURIComponent(authReturnHash)}`;
           return;
         }
 
@@ -23908,20 +23990,28 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       }
 
       // -------------------------------------------------------------
+      // RENDER: AUTH HYDRATION GUARD VIEW (ZERO PREMATURE REDIRECTS)
+      // -------------------------------------------------------------
+      if (view === 'auth-checking') {
+        return (
+          <div className="min-h-screen bg-slate-50 dark:bg-[#080B14] flex flex-col items-center justify-center p-6 text-center gap-3">
+            <div className="w-9 h-9 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+            <p className="text-xs font-bold text-slate-500 dark:text-zinc-400">Restoring your session...</p>
+          </div>
+        );
+      }
+
+      // -------------------------------------------------------------
       // RENDER: DEDICATED AUTH VIEW (/login, /signup, password recovery)
       // -------------------------------------------------------------
       if (view === 'login' || view === 'signup' || view === 'recovery') {
         return (
           <AuthPageView
             initialMode={view === 'signup' ? 'signup' : (view === 'recovery' ? 'recovery' : 'login')}
-            onAuthSuccess={(user, redirect) => {
-              setCurrentUser(user);
-              setView('dashboard');
-              window.location.hash = redirect || '#/dashboard';
-            }}
+            onAuthSuccess={handleAuthSuccess}
             onContinueGuest={() => {
-              setView('dashboard');
-              window.location.hash = '#/dashboard';
+              setView('schedule');
+              window.location.hash = '#/schedule';
             }}
           />
         );

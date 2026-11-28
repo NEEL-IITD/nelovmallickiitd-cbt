@@ -4,7 +4,7 @@ import { authService, TargetExam } from '../services/authService';
 
 interface AuthPageProps {
   initialMode?: 'login' | 'signup' | 'recovery';
-  onSuccess: () => void;
+  onSuccess: (redirectHash?: string) => void;
   onContinueGuest: () => void;
 }
 
@@ -48,16 +48,31 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     }
   };
 
+  const getIntendedRedirect = () => {
+    try {
+      const sp = new URLSearchParams(window.location.search || '');
+      const hpStr = String(window.location.hash || '').split('?')[1] || '';
+      const hp = new URLSearchParams(hpStr);
+      const raw = sp.get('redirect') || sp.get('from') || sp.get('next') || hp.get('redirect') || hp.get('from') || hp.get('next') || sessionStorage.getItem('nelov_auth_redirect') || '';
+      if (raw && raw.startsWith('#') && !raw.startsWith('#/login') && !raw.startsWith('#/signup')) {
+        return raw;
+      }
+    } catch {}
+    return '#/schedule';
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSuccessMsg('');
     setShowResendConfirmation(false);
     setLoading(true);
+    const intendedRedirect = getIntendedRedirect();
     try {
       if (mode === 'login') {
         await logIn({ email: email.trim().toLowerCase(), password });
-        onSuccess();
+        sessionStorage.removeItem('nelov_auth_redirect');
+        onSuccess(intendedRedirect);
       } else if (mode === 'signup') {
         if (password !== confirmPassword) throw new Error('Passwords do not match.');
         const created = await signUp({
@@ -74,7 +89,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           setShowResendConfirmation(true);
           setMode('login');
         } else {
-          onSuccess();
+          sessionStorage.removeItem('nelov_auth_redirect');
+          onSuccess(intendedRedirect);
         }
       } else if (mode === 'forgot') {
         await authService.resetPassword(email);
@@ -83,7 +99,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         if (password !== confirmPassword) throw new Error('Passwords do not match.');
         await authService.updatePassword(password);
         setSuccessMsg('Password updated! You are signed in.');
-        onSuccess();
+        sessionStorage.removeItem('nelov_auth_redirect');
+        onSuccess(intendedRedirect);
       }
     } catch (err: any) {
       const msg = err?.message || 'Authentication failed.';
@@ -154,7 +171,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           <button
             type="button"
             disabled={loading}
-            onClick={() => signInWithGoogle('#/dashboard').catch((e: any) => setError(e?.message || 'Google login failed'))}
+            onClick={() => signInWithGoogle(getIntendedRedirect()).catch((e: any) => setError(e?.message || 'Google login failed'))}
             className="w-full py-2.5 px-4 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-white font-bold text-xs"
           >
             Continue with Google

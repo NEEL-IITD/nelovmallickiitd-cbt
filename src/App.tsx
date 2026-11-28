@@ -120,13 +120,15 @@ export const AppContent: React.FC = () => {
     return (
       <AuthPage
         initialMode={mode}
-        onSuccess={() => {
-          if (window.location.pathname.toLowerCase() === '/reset-password' || window.location.pathname.toLowerCase() === '/login' || window.location.pathname.toLowerCase() === '/signup') {
-            window.history.replaceState(null, '', '/#/dashboard');
+        onSuccess={(dest) => {
+          const target = dest && dest.startsWith('#') ? dest : '#/schedule';
+          const cleanPath = window.location.pathname.toLowerCase();
+          if (cleanPath === '/reset-password' || cleanPath === '/login' || cleanPath === '/signup') {
+            window.history.replaceState(null, '', '/' + target);
           }
-          handleNavigate('#/dashboard');
+          handleNavigate(target);
         }}
-        onContinueGuest={() => handleNavigate('#/dashboard')}
+        onContinueGuest={() => handleNavigate('#/schedule')}
       />
     );
   }
@@ -279,7 +281,7 @@ export const AppContent: React.FC = () => {
           )}
           onNavigateHome={() => handleNavigate('#/')}
         />
-      ) : currentHash === '#/schedule' || currentHash === '#schedule' ? (
+      ) : currentHash === '#/schedule' || currentHash === '#schedule' || ((!currentHash || currentHash === '#' || currentHash === '#/') && window.location.pathname.toLowerCase() === '/schedule') ? (
         <ScheduleView
           onNavigate={handleNavigate}
           onSelectTest={(testId) => {

@@ -56,7 +56,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   onNavigate = (hash) => { window.location.hash = hash; },
   onSelectTest
 }) => {
-  const { user, isAdmin, openAuthModal } = useAuth();
+  const { user, isAdmin } = useAuth();
 
   // Filter & Layout States
   const [selectedPhase, setSelectedPhase] = useState<number | 'all'>('all');
@@ -198,7 +198,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     }
 
     if (!user) {
-      openAuthModal('login', item.hashRoute, `Sign in or create a free account to attempt ${item.code}.`);
+      try {
+        sessionStorage.setItem('nelov_auth_redirect', item.hashRoute);
+      } catch {}
+      onNavigate(`#/login?redirect=${encodeURIComponent(item.hashRoute)}`);
       return;
     }
 
