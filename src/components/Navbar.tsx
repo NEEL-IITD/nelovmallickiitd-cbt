@@ -95,7 +95,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Main Single-Row Navigation Bar */}
       <nav className="w-full backdrop-blur-md bg-white/95 dark:bg-[#080B14]/95 border-b border-slate-200/80 dark:border-zinc-800/80 transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 h-16 flex items-center justify-between gap-2">
           
           {/* 1. Brand Logo */}
           <a
@@ -104,23 +104,23 @@ export const Navbar: React.FC<NavbarProps> = ({
               e.preventDefault();
               navigateTo('#/');
             }}
-            className="flex items-center gap-2.5 group shrink-0 select-none"
+            className="flex items-center gap-2 group shrink-0 select-none"
           >
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white font-extrabold text-sm shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform">
               NM
             </div>
             <div className="flex flex-col">
-              <span className="font-extrabold text-base tracking-tight text-zinc-950 dark:text-zinc-50 flex items-center gap-1 leading-none">
+              <span className="font-extrabold text-base tracking-tight text-zinc-950 dark:text-zinc-50 flex items-center gap-1 leading-none whitespace-nowrap">
                 Nelov <span className="text-indigo-600 dark:text-indigo-400">Mallick</span>
               </span>
-              <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-zinc-400 mt-1 leading-none">
-                JEE Mains &amp; Advanced · Free CBT
+              <span className="text-[9.5px] uppercase font-bold tracking-wider text-slate-500 dark:text-zinc-400 mt-1 leading-none whitespace-nowrap">
+                JEE 2027 · Free CBT
               </span>
             </div>
           </a>
 
-          {/* 2. Desktop Navigation: 5 Clean Consolidated Links */}
-          <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 text-xs xl:text-sm font-semibold text-slate-700 dark:text-zinc-300">
+          {/* 2. Desktop Navigation: Clean Single-Row Links */}
+          <div className="hidden lg:flex items-center gap-0.5 xl:gap-1 text-xs xl:text-[13px] font-semibold text-slate-700 dark:text-zinc-300 min-w-0">
             
             {/* DROPDOWN 1: Mock Tests */}
             <div
@@ -132,7 +132,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => handleDropdownToggle('tests')}
                 aria-expanded={activeDropdown === 'tests'}
-                className={`px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                className={`px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 whitespace-nowrap ${
                   activeDropdown === 'tests'
                     ? 'bg-slate-100 dark:bg-zinc-800/80 text-indigo-600 dark:text-indigo-400 font-bold'
                     : 'hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-indigo-600 dark:hover:text-indigo-400'
@@ -208,6 +208,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <span className="text-indigo-500">→</span>
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('#/exam-calendar')}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-950/30 text-left transition-colors"
+                  >
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
+                        <span>📅 Exam Calendar 2026–27</span>
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
+                          25 Exams
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">JEE, BITSAT, VITEEE &amp; official dates</p>
+                    </div>
+                    <span className="text-amber-500">→</span>
+                  </button>
+
                   <div className="my-1 border-t border-slate-100 dark:border-zinc-800/80" />
                   <button
                     type="button"
@@ -266,11 +283,23 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => navigateTo('#/lectures')}
-              className="px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-red-600 dark:hover:text-red-400 whitespace-nowrap"
+              className="px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-red-600 dark:hover:text-red-400 whitespace-nowrap"
             >
               <span>Lectures</span>
               <span className="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800">
                 New
+              </span>
+            </button>
+
+            {/* DIRECT LINK 2.5: Exam Calendar 2026-27 */}
+            <button
+              type="button"
+              onClick={() => navigateTo('#/exam-calendar')}
+              className="px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-600 dark:hover:text-amber-300 whitespace-nowrap"
+            >
+              <span>Exam Calendar</span>
+              <span className="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700">
+                25
               </span>
             </button>
 
@@ -284,7 +313,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => handleDropdownToggle('resources')}
                 aria-expanded={activeDropdown === 'resources'}
-                className={`px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                className={`px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 whitespace-nowrap ${
                   activeDropdown === 'resources'
                     ? 'bg-slate-100 dark:bg-zinc-800/80 text-indigo-600 dark:text-indigo-400 font-bold'
                     : 'hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-indigo-600 dark:hover:text-indigo-400'
@@ -388,7 +417,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => handleDropdownToggle('dashboard')}
                 aria-expanded={activeDropdown === 'dashboard'}
-                className={`px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                className={`px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 whitespace-nowrap ${
                   activeDropdown === 'dashboard'
                     ? 'bg-slate-100 dark:bg-zinc-800/80 text-indigo-600 dark:text-indigo-400 font-bold'
                     : 'hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-indigo-600 dark:hover:text-indigo-400'
@@ -472,7 +501,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => handleDropdownToggle('more')}
                 aria-expanded={activeDropdown === 'more'}
-                className={`px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                className={`px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 whitespace-nowrap ${
                   activeDropdown === 'more'
                     ? 'bg-slate-100 dark:bg-zinc-800/80 text-indigo-600 dark:text-indigo-400 font-bold'
                     : 'hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-indigo-600 dark:hover:text-indigo-400'
@@ -646,18 +675,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => openAuthModal('login')}
-                  className="px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-zinc-200 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60 transition-colors whitespace-nowrap"
+                  className="px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-zinc-200 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60 transition-colors whitespace-nowrap"
                 >
                   Log In
                 </button>
                 <button
                   type="button"
                   onClick={() => openAuthModal('signup')}
-                  className="px-3.5 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm shadow-indigo-600/20 transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
+                  className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm shadow-indigo-600/20 transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
                 >
                   Sign Up Free
                 </button>
@@ -776,6 +805,20 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400">
                 New
+              </span>
+            </button>
+
+            {/* Direct: Exam Calendar 2026-27 */}
+            <button
+              type="button"
+              onClick={() => navigateTo('#/exam-calendar')}
+              className="w-full text-left p-3 rounded-xl border border-amber-200/80 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20 text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center justify-between hover:bg-amber-100/70 dark:hover:bg-amber-950/40"
+            >
+              <span className="flex items-center gap-2">
+                <span>📅</span> Engineering Exam Calendar 2026–27
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950">
+                25 Exams
               </span>
             </button>
 

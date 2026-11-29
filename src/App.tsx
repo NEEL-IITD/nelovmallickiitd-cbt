@@ -31,6 +31,7 @@ import { LecturePlayer } from './components/LecturePlayer';
 import { LecturesSection } from './components/LecturesSection';
 import { LeaderboardHub } from './components/LeaderboardHub';
 import { ScheduleView } from './components/ScheduleView';
+import { ExamCalendarPage } from './components/examCalendar/ExamCalendarPage';
 import { DashboardView } from './components/DashboardView';
 import { AuthPage } from './components/AuthPage';
 import { StudyResourcesVaultShowcase } from './components/vault/StudyResourcesVaultShowcase';
@@ -113,6 +114,9 @@ export const AppContent: React.FC = () => {
   const handleNavigate = (hash: string) => {
     window.location.hash = hash;
     setCurrentHash(hash);
+    if (hash.toLowerCase().includes('exam-calendar')) {
+      window.scrollTo(0, 0);
+    }
   };
 
   if (isLoginRoute || isSignupRoute || isResetPasswordRoute) {
@@ -281,6 +285,8 @@ export const AppContent: React.FC = () => {
           )}
           onNavigateHome={() => handleNavigate('#/')}
         />
+      ) : currentHash === '#/exam-calendar' || currentHash === '#exam-calendar' || ((!currentHash || currentHash === '#' || currentHash === '#/') && window.location.pathname.toLowerCase() === '/exam-calendar') ? (
+        <ExamCalendarPage onNavigate={handleNavigate} />
       ) : currentHash === '#/schedule' || currentHash === '#schedule' || ((!currentHash || currentHash === '#' || currentHash === '#/') && window.location.pathname.toLowerCase() === '/schedule') ? (
         <ScheduleView
           onNavigate={handleNavigate}
@@ -308,6 +314,31 @@ export const AppContent: React.FC = () => {
             exam={exam}
             onOpenQuestionPaper={() => setQuestionPaperOpen(true)}
           />
+
+          {/* 1.5. 2026–27 Entrance Exam Calendar Spotlight Banner */}
+          <section aria-label="2026-27 Exam Calendar Spotlight" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
+            <div className="rounded-3xl border border-amber-200/90 dark:border-amber-400/25 bg-gradient-to-r from-slate-900 via-[#0E1529] to-indigo-950 text-white p-5 sm:p-7 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-amber-300 font-bold">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  5 Registration Forms Open Now · All 25 Verified Exam Dates
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                  Engineering Entrance Exam Calendar 2026–27
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
+                  Track JEE Main, JEE Advanced (IIT Delhi), BITSAT, MHT CET, WBJEE, VITEEE, SRMJEEE, MET, KIITEE, AEEE, IISER IAT &amp; state CETs with custom diagrams and unrestricted official links.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleNavigate('#/exam-calendar')}
+                className="shrink-0 px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                Open 3D Exam Calendar →
+              </button>
+            </div>
+          </section>
 
           {/* 2. Founders & Mentors Section */}
           <Founders />

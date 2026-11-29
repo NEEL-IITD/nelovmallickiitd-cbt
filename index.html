@@ -18,10 +18,10 @@
   <meta name="twitter:description" content="Authentic JEE CBT mock tests, video lectures, and study resources mentored by Nelov Mallick (IIT Delhi). 100% Free." />
   <meta name="twitter:image" content="/images/nelov-mallick.png" />
 
-  <!-- Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <!-- Fonts: Plus Jakarta Sans, Instrument Serif & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -76,6 +76,7 @@
   <script src="/data/siteData.js"></script>
   <script src="/data/testsIndex.js?v=ptm05-20261206"></script>
   <script src="/data/scheduleData.js?v=ptm05-20261206"></script>
+  <script src="/data/examCalendar2027.js?v=20261129"></script>
   <script src="/data/pta04.js"></script>
   <script src="/data/pta05.js"></script>
   <script src="/data/jee-advanced/pta04.js"></script>
@@ -9847,7 +9848,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
           {/* Main Single-Row Navigation Bar */}
           <nav className="w-full backdrop-blur-md bg-white/95 dark:bg-[#080B14]/95 border-b border-slate-200/80 dark:border-zinc-800/80 transition-colors duration-200">
-            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+            <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 h-16 flex items-center justify-between gap-2">
               
               {/* 1. Brand Logo */}
               <a
@@ -9856,7 +9857,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   e.preventDefault();
                   navigateTo('home', '#/');
                 }}
-                className="flex items-center gap-2 sm:gap-2.5 group shrink-0 select-none min-w-0"
+                className="flex items-center gap-2 group shrink-0 select-none min-w-0"
               >
                 <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white font-extrabold text-xs sm:text-sm shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform shrink-0">
                   NM
@@ -9865,14 +9866,14 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   <span className="font-extrabold text-sm sm:text-base tracking-tight text-zinc-950 dark:text-zinc-50 flex items-center gap-1 leading-none whitespace-nowrap">
                     Nelov <span className="text-indigo-600 dark:text-indigo-400">Mallick</span>
                   </span>
-                  <span className="hidden sm:block text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-zinc-400 mt-1 leading-none">
-                    JEE Mains &amp; Advanced · Free CBT
+                  <span className="hidden sm:block text-[9.5px] uppercase font-bold tracking-wider text-slate-500 dark:text-zinc-400 mt-1 leading-none whitespace-nowrap">
+                    JEE 2027 · Free CBT
                   </span>
                 </div>
               </a>
 
-              {/* 2. Desktop Navigation: 5 Clean Consolidated Links */}
-              <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 text-xs xl:text-sm font-semibold text-slate-700 dark:text-zinc-300">
+              {/* 2. Desktop Navigation: Clean Single-Row Links */}
+              <div className="hidden lg:flex items-center gap-0.5 xl:gap-1 text-xs xl:text-[13px] font-semibold text-slate-700 dark:text-zinc-300 min-w-0">
                 
                 {/* DROPDOWN 1: Mock Tests */}
                 <div
@@ -9884,7 +9885,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     type="button"
                     onClick={() => handleDropdownToggle('tests')}
                     aria-expanded={activeDropdown === 'tests'}
-                    className={`px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 whitespace-nowrap ${
                       activeDropdown === 'tests'
                         ? 'bg-slate-100 dark:bg-zinc-800/80 text-indigo-600 dark:text-indigo-400 font-bold'
                         : 'hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-indigo-600 dark:hover:text-indigo-400'
@@ -9960,6 +9961,23 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                         <span className="text-indigo-500">→</span>
                       </button>
 
+                      <button
+                        type="button"
+                        onClick={() => { setActiveDropdown(null); navigateTo('exam-calendar', '#/exam-calendar'); }}
+                        className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-950/30 text-left transition-colors"
+                      >
+                        <div>
+                          <div className="font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
+                            <span>📅 Exam Calendar 2026–27</span>
+                            <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
+                              25 Exams
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">JEE, BITSAT, VITEEE &amp; official dates</p>
+                        </div>
+                        <span className="text-amber-500">→</span>
+                      </button>
+
                       <div className="my-1 border-t border-slate-100 dark:border-zinc-800/80" />
                       <button
                         type="button"
@@ -10019,13 +10037,27 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 <button
                   type="button"
                   onClick={() => navigateTo('lectures', '#/lectures')}
-                  className={`px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-red-600 dark:hover:text-red-400 whitespace-nowrap ${
+                  className={`px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-red-600 dark:hover:text-red-400 whitespace-nowrap ${
                     view === 'lectures' || view === 'lecture-player' ? 'text-red-600 dark:text-red-400 font-bold' : ''
                   }`}
                 >
                   <span>Lectures</span>
                   <span className="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800">
                     New
+                  </span>
+                </button>
+
+                {/* DIRECT LINK 2.5: Exam Calendar 2026-27 */}
+                <button
+                  type="button"
+                  onClick={() => navigateTo('exam-calendar', '#/exam-calendar')}
+                  className={`px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-600 dark:hover:text-amber-300 whitespace-nowrap ${
+                    view === 'exam-calendar' ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold' : ''
+                  }`}
+                >
+                  <span>Exam Calendar</span>
+                  <span className="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700">
+                    25
                   </span>
                 </button>
 
@@ -10039,7 +10071,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     type="button"
                     onClick={() => handleDropdownToggle('resources')}
                     aria-expanded={activeDropdown === 'resources'}
-                    className={`px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 whitespace-nowrap ${
                       activeDropdown === 'resources' || view === 'resources' || view === 'physics-resources' || view === 'chemistry-resources' || view === 'mathematics-resources'
                         ? 'bg-slate-100 dark:bg-zinc-800/80 text-indigo-600 dark:text-indigo-400 font-bold'
                         : 'hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-indigo-600 dark:hover:text-indigo-400'
@@ -10143,7 +10175,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     type="button"
                     onClick={() => handleDropdownToggle('dashboard')}
                     aria-expanded={activeDropdown === 'dashboard'}
-                    className={`px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 whitespace-nowrap ${
                       activeDropdown === 'dashboard' || view === 'dashboard' || view === 'progress' || view === 'notebook'
                         ? 'bg-slate-100 dark:bg-zinc-800/80 text-indigo-600 dark:text-indigo-400 font-bold'
                         : 'hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-indigo-600 dark:hover:text-indigo-400'
@@ -10227,7 +10259,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     type="button"
                     onClick={() => handleDropdownToggle('more')}
                     aria-expanded={activeDropdown === 'more'}
-                    className={`px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 whitespace-nowrap ${
                       activeDropdown === 'more'
                         ? 'bg-slate-100 dark:bg-zinc-800/80 text-indigo-600 dark:text-indigo-400 font-bold'
                         : 'hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-indigo-600 dark:hover:text-indigo-400'
@@ -10403,18 +10435,18 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     )}
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+                  <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => openAuth('login')}
-                      className="px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold text-slate-700 dark:text-zinc-200 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60 transition-colors whitespace-nowrap"
+                      className="px-2 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold text-slate-700 dark:text-zinc-200 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60 transition-colors whitespace-nowrap"
                     >
                       Log In
                     </button>
                     <button
                       type="button"
                       onClick={() => openAuth('signup')}
-                      className="px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] sm:text-xs font-extrabold shadow-sm shadow-indigo-600/20 transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
+                      className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] sm:text-xs font-extrabold shadow-sm shadow-indigo-600/20 transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
                     >
                       Sign Up Free
                     </button>
@@ -10536,6 +10568,20 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400">
                     New
+                  </span>
+                </button>
+
+                {/* Direct: Exam Calendar 2026-27 */}
+                <button
+                  type="button"
+                  onClick={() => navigateTo('exam-calendar', '#/exam-calendar')}
+                  className="w-full text-left p-3 rounded-xl border border-amber-200/80 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20 text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center justify-between hover:bg-amber-100/70 dark:hover:bg-amber-950/40"
+                >
+                  <span className="flex items-center gap-2">
+                    <span>📅</span> Engineering Exam Calendar 2026–27
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950">
+                    25 Exams
                   </span>
                 </button>
 
@@ -16319,7 +16365,15 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 </div>
               )}
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => { setView('exam-calendar'); window.location.hash = '#/exam-calendar'; }}
+                  className="inline-flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-400/30 px-3.5 py-2 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-all"
+                >
+                  <span>📅 All 25 Exam Dates 2027</span>
+                  <span>→</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleCopyLink}
@@ -18218,6 +18272,1539 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 })}
               </div>
             </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==============================================================================
+    // ENGINEERING ENTRANCE EXAM CALENDAR 2026-27 (3D MotionSites Flagship View)
+    // Custom SVG Authority Crests + Season Gantt + 4-Tier Strategy + 25 Exam Cards
+    // ==============================================================================
+    function ExamLogoBadge({ logoKey, accentHex = '#22D3EE', size = 44, className = '' }) {
+      const [uid] = useState(() => 'ecl-' + Math.random().toString(36).slice(2, 8));
+      const stateBadgeMap = {
+        wbjee: { code: 'WB', c1: '#0284C7', c2: '#38BDF8' },
+        'mht-cet': { code: 'MH', c1: '#EA580C', c2: '#FB923C' },
+        comedk: { code: 'CK', c1: '#0D9488', c2: '#2DD4BF' },
+        kcet: { code: 'KA', c1: '#D97706', c2: '#FBBF24' },
+        'tg-eapcet': { code: 'TG', c1: '#7E22CE', c2: '#C084FC' },
+        'ap-eapcet': { code: 'AP', c1: '#2563EB', c2: '#60A5FA' },
+        keam: { code: 'KL', c1: '#0284C7', c2: '#22D3EE' },
+        gujcet: { code: 'GJ', c1: '#CA8A04', c2: '#FACC15' },
+        ojee: { code: 'OD', c1: '#0891B2', c2: '#67E8F9' }
+      };
+      const stateCfg = stateBadgeMap[logoKey];
+      const svgSize = Math.round(size * 0.72);
+
+      return (
+        <div
+          className={'relative shrink-0 inline-flex items-center justify-center rounded-2xl border border-slate-200/90 dark:border-white/15 bg-white/95 dark:bg-[#0D1426]/90 shadow-sm overflow-hidden select-none ' + className}
+          style={{
+            width: size,
+            height: size,
+            boxShadow: `0 6px 18px -6px ${accentHex}55, inset 0 1px 0 rgba(255,255,255,0.18)`
+          }}
+          aria-hidden="true"
+        >
+          <svg width={svgSize} height={svgSize} viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id={uid} x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor={accentHex} />
+                <stop offset="100%" stopColor="#818CF8" />
+              </linearGradient>
+            </defs>
+
+            {logoKey === 'nta-jee-main' && (
+              <g>
+                <circle cx="20" cy="20" r="15.5" stroke={`url(#${uid})`} strokeWidth="2" strokeDasharray="5 3" />
+                <polygon points="20,7 31,27 9,27" stroke={accentHex} strokeWidth="2.1" fill={`${accentHex}22`} strokeLinejoin="round" />
+                <circle cx="20" cy="20" r="3.2" fill={accentHex} />
+                <path d="M20 4.5V8M20 32V35.5M4.5 20H8M32 20H35.5" stroke={accentHex} strokeWidth="1.8" strokeLinecap="round" />
+              </g>
+            )}
+
+            {logoKey === 'iit-delhi-adv' && (
+              <g>
+                <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="#F5C451" strokeWidth="2" fill="rgba(245,196,81,0.14)" strokeLinejoin="round" />
+                <path d="M13 26V17.5C13 13.8 16.1 11 20 11C23.9 11 27 13.8 27 17.5V26" stroke="#F5C451" strokeWidth="2" strokeLinecap="round" />
+                <path d="M10.5 26H29.5M17 26V18.5M23 26V18.5" stroke="#FDE68A" strokeWidth="1.7" strokeLinecap="round" />
+                <circle cx="20" cy="8.2" r="1.7" fill="#F5C451" />
+              </g>
+            )}
+
+            {logoKey === 'bits-pilani' && (
+              <g>
+                <rect x="6" y="7" width="28" height="26" rx="7" stroke="#8B5CF6" strokeWidth="2" fill="rgba(139,92,246,0.14)" />
+                <path d="M11 27H29M13.5 27V17.5M20 27V13M26.5 27V17.5" stroke="#C4B5FD" strokeWidth="1.9" strokeLinecap="round" />
+                <path d="M12 16.5C15 12 25 12 28 16.5" stroke="#8B5CF6" strokeWidth="2" strokeLinecap="round" />
+                <circle cx="20" cy="10.5" r="1.6" fill="#F5C451" />
+              </g>
+            )}
+
+            {logoKey === 'iiith' && (
+              <g>
+                <rect x="6" y="6" width="28" height="28" rx="6" stroke="#6366F1" strokeWidth="2" fill="rgba(99,102,241,0.14)" />
+                <path d="M13 12V28M20 12V28M27 12V28" stroke="#A5B4FC" strokeWidth="2" strokeLinecap="round" />
+                <path d="M13 20H27" stroke="#22D3EE" strokeWidth="2.2" strokeLinecap="round" />
+                <circle cx="13" cy="12" r="1.8" fill="#22D3EE" />
+                <circle cx="27" cy="28" r="1.8" fill="#22D3EE" />
+              </g>
+            )}
+
+            {logoKey === 'viteee' && (
+              <g>
+                <path d="M20 5L33 10.5V20.5C33 27.6 27.4 33 20 35.5C12.6 33 7 27.6 7 20.5V10.5L20 5Z" stroke="#10B981" strokeWidth="2" fill="rgba(16,185,129,0.14)" strokeLinejoin="round" />
+                <path d="M13.5 14.5L20 26.5L26.5 14.5" stroke="#6EE7B7" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="20" cy="11.5" r="1.6" fill="#10B981" />
+              </g>
+            )}
+
+            {logoKey === 'srmjeee' && (
+              <g>
+                <circle cx="20" cy="20" r="14.5" stroke="#34D399" strokeWidth="2" fill="rgba(52,211,153,0.14)" />
+                <path d="M11 23.5C14.5 17 17.5 23 20 16.5C22.5 10 25.5 22 29 16.5" stroke="#34D399" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M12.5 27H27.5" stroke="#A7F3D0" strokeWidth="1.8" strokeLinecap="round" />
+              </g>
+            )}
+
+            {logoKey === 'met-manipal' && (
+              <g>
+                <circle cx="20" cy="20" r="11" stroke="#FBBF24" strokeWidth="2.1" fill="rgba(251,191,36,0.14)" />
+                <circle cx="20" cy="20" r="4.5" stroke="#FDE68A" strokeWidth="2" />
+                <path d="M20 4.5V9M20 31V35.5M4.5 20H9M31 20H35.5M9 9L12.2 12.2M27.8 27.8L31 31M31 9L27.8 12.2M12.2 27.8L9 31" stroke="#FBBF24" strokeWidth="2" strokeLinecap="round" />
+              </g>
+            )}
+
+            {logoKey === 'kiitee' && (
+              <g>
+                <circle cx="20" cy="17" r="7.5" stroke="#22C55E" strokeWidth="2" fill="rgba(34,197,94,0.16)" />
+                <path d="M9 28.5C13 25 16.5 25 20 28C23.5 25 27 25 31 28.5" stroke="#4ADE80" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M20 5V8.5M10 10L12.5 12.5M30 10L27.5 12.5" stroke="#22C55E" strokeWidth="1.9" strokeLinecap="round" />
+              </g>
+            )}
+
+            {logoKey === 'aeee' && (
+              <g>
+                <path d="M20 6C24.5 11.5 29 16.2 29 22C29 27.5 25 32 20 33.5C15 32 11 27.5 11 22C11 16.2 15.5 11.5 20 6Z" stroke="#EC4899" strokeWidth="2" fill="rgba(236,72,153,0.14)" strokeLinejoin="round" />
+                <path d="M16 25.5L20 15L24 25.5M17.4 22.5H22.6" stroke="#F9A8D4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </g>
+            )}
+
+            {logoKey === 'cuet' && (
+              <g>
+                <rect x="6" y="7" width="28" height="26" rx="6" stroke="#A78BFA" strokeWidth="2" fill="rgba(167,139,250,0.14)" />
+                <path d="M11 14H29M11 27H29M14 14V27M20 14V27M26 14V27" stroke="#DDD6FE" strokeWidth="1.9" strokeLinecap="round" />
+              </g>
+            )}
+
+            {logoKey === 'iiser' && (
+              <g>
+                <polygon points="20,7 29,12.2 29,22.8 20,28 11,22.8 11,12.2" stroke="#06B6D4" strokeWidth="2" fill="rgba(6,182,212,0.14)" />
+                <ellipse cx="20" cy="18" rx="15" ry="6.5" transform="rotate(-24 20 18)" stroke="#67E8F9" strokeWidth="1.5" />
+                <circle cx="20" cy="17.5" r="2.6" fill="#22D3EE" />
+              </g>
+            )}
+
+            {logoKey === 'nest' && (
+              <g>
+                <ellipse cx="20" cy="20" rx="14" ry="6" transform="rotate(35 20 20)" stroke="#2DD4BF" strokeWidth="1.8" />
+                <ellipse cx="20" cy="20" rx="14" ry="6" transform="rotate(-35 20 20)" stroke="#2DD4BF" strokeWidth="1.8" />
+                <circle cx="20" cy="20" r="3.4" fill="#2DD4BF" />
+              </g>
+            )}
+
+            {logoKey === 'nata' && (
+              <g>
+                <circle cx="20" cy="11" r="2.8" stroke="#E879F9" strokeWidth="2" />
+                <path d="M18.2 13.5L11 32M21.8 13.5L29 32M13.5 25.5H26.5" stroke="#F0ABFC" strokeWidth="2.1" strokeLinecap="round" />
+              </g>
+            )}
+
+            {logoKey === 'isi' && (
+              <g>
+                <rect x="6" y="6" width="28" height="28" rx="7" stroke="#F472B6" strokeWidth="2" fill="rgba(244,114,182,0.14)" />
+                <path d="M10 27C13.5 27 15.5 11.5 20 11.5C24.5 11.5 26.5 27 30 27" stroke="#FBCFE8" strokeWidth="2.2" strokeLinecap="round" />
+                <line x1="20" y1="10" x2="20" y2="28" stroke="#F472B6" strokeWidth="1.4" strokeDasharray="2 2" />
+              </g>
+            )}
+
+            {logoKey === 'neet' && (
+              <g>
+                <polygon points="20,5 33,12.5 33,27.5 20,35 7,27.5 7,12.5" stroke="#FB7185" strokeWidth="2" fill="rgba(251,113,133,0.14)" />
+                <path d="M20 12.5V27.5M12.5 20H27.5" stroke="#FDA4AF" strokeWidth="3.2" strokeLinecap="round" />
+              </g>
+            )}
+
+            {stateCfg && (
+              <g>
+                <path
+                  d="M20 5L32.5 9.5V21C32.5 27.8 27 33 20 35.5C13 33 7.5 27.8 7.5 21V9.5L20 5Z"
+                  stroke={stateCfg.c2}
+                  strokeWidth="2"
+                  fill={`${stateCfg.c1}24`}
+                  strokeLinejoin="round"
+                />
+                <text
+                  x="20"
+                  y="23.5"
+                  textAnchor="middle"
+                  fill={stateCfg.c2}
+                  fontSize="11.5"
+                  fontWeight="800"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                >
+                  {stateCfg.code}
+                </text>
+              </g>
+            )}
+          </svg>
+        </div>
+      );
+    }
+
+    function TiltExamCard({ id, accentHex = '#22D3EE', highlighted = false, className = '', children }) {
+      const cardRef = useRef(null);
+      const [tiltStyle, setTiltStyle] = useState({});
+      const [glarePos, setGlarePos] = useState({ x: 50, y: 50, active: false });
+
+      const canTilt = () => {
+        if (typeof window === 'undefined' || !window.matchMedia) return false;
+        return (
+          window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+          !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        );
+      };
+
+      const handleMouseMove = (e) => {
+        if (!canTilt() || !cardRef.current) return;
+        const rect = cardRef.current.getBoundingClientRect();
+        const px = (e.clientX - rect.left) / rect.width;
+        const py = (e.clientY - rect.top) / rect.height;
+        const rx = (0.5 - py) * 7;
+        const ry = (px - 0.5) * 9;
+        setTiltStyle({
+          transform: `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-3px)`,
+          transition: 'transform 120ms cubic-bezier(0.22, 1, 0.36, 1)'
+        });
+        setGlarePos({ x: Math.round(px * 100), y: Math.round(py * 100), active: true });
+      };
+
+      const handleMouseLeave = () => {
+        setTiltStyle({
+          transform: 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px)',
+          transition: 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)'
+        });
+        setGlarePos((prev) => ({ ...prev, active: false }));
+      };
+
+      return (
+        <div
+          id={id}
+          ref={cardRef}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          style={tiltStyle}
+          className={
+            'relative rounded-2xl border backdrop-blur-xl transition-shadow duration-300 ' +
+            (highlighted
+              ? 'ring-2 ring-amber-400 border-amber-400/70 shadow-2xl shadow-amber-500/20 '
+              : 'border-slate-200/90 dark:border-white/12 shadow-lg hover:shadow-2xl ') +
+            className
+          }
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300"
+            style={{
+              opacity: glarePos.active ? 1 : 0,
+              background: `radial-gradient(360px circle at ${glarePos.x}% ${glarePos.y}%, ${accentHex}22, transparent 70%)`
+            }}
+          />
+          <div className="relative z-10 h-full flex flex-col justify-between">{children}</div>
+        </div>
+      );
+    }
+
+    function ExamCalendarDiagrams({ exams, onJumpToExam }) {
+      const [activeExamId, setActiveExamId] = useState('jee-main-2027');
+      const [activeTierFilter, setActiveTierFilter] = useState('all');
+      const seasonMonths = window.EXAM_SEASON_MONTHS || ['Oct 26', 'Nov 26', 'Dec 26', 'Jan 27', 'Feb 27', 'Mar 27', 'Apr 27', 'May 27', 'Jun 27', 'Jul 27', 'Aug 27'];
+
+      const portfolioTiers = [
+        {
+          step: '01',
+          title: 'Core National Targets',
+          subtitle: 'Must-Take Baseline Ranks',
+          accent: '#22D3EE',
+          badge: 'Tier 1 · All-India',
+          ids: ['jee-main-2027', 'jee-advanced-2027'],
+          takeaway: 'Every JEE aspirant sits Session 1 & Session 2 of JEE Main to lock NIT/IIIT/GFTI + JEE Advanced eligibility.'
+        },
+        {
+          step: '02',
+          title: 'High-Value Private / Deemed',
+          subtitle: 'Top Tier Autonomous Options',
+          accent: '#8B5CF6',
+          badge: 'Tier 2 · Parallel Safety',
+          ids: ['bitsat-2027', 'iiith-ugee-2027', 'iiith-jee-2027', 'viteee-2027', 'met-manipal-2027', 'srmjeee-2027', 'aeee-2027', 'kiitee-2027'],
+          takeaway: 'Apply selectively to BITSAT, IIITH UGEE, VITEEE & Manipal MET before deadlines lock out in March–April.'
+        },
+        {
+          step: '03',
+          title: 'Home-State / State Quota',
+          subtitle: 'High ROI State CET Seats',
+          accent: '#F59E0B',
+          badge: 'Tier 3 · Regional',
+          ids: ['mht-cet-2027', 'wbjee-2027', 'comedk-2027', 'kcet-2027', 'keam-2027', 'gujcet-2027', 'ap-eapcet-2027', 'tg-eapcet-2027', 'ojee-2027'],
+          takeaway: 'Strong home-state CET ranks unlock premier autonomous colleges (COEP, VJTI, Jadavpur, RVCE, CET Trivandrum).'
+        },
+        {
+          step: '04',
+          title: 'Pure Science & Allied Tracks',
+          subtitle: 'Research & Interdisciplinary',
+          accent: '#10B981',
+          badge: 'Tier 4 · Research',
+          ids: ['iiser-iat-2027', 'nest-2027', 'isi-2027', 'cuet-ug-2027', 'nata-2027'],
+          takeaway: 'Ideal for students aiming at IISc / IISERs, NISER, ISI B.Stat/B.Math, Central Universities, or Architecture.'
+        }
+      ];
+
+      const ganttExams = exams.filter((e) => {
+        if (e.id === 'neet-ug-2027') return false;
+        if (activeTierFilter === 'all') return true;
+        return e.tier === activeTierFilter;
+      });
+
+      const inspectedExam = exams.find((e) => e.id === activeExamId) || exams[0];
+      const inspectedDaysLeft = inspectedExam && inspectedExam.primaryDateISO && window.getExamDaysRemaining
+        ? window.getExamDaysRemaining(inspectedExam.primaryDateISO)
+        : null;
+
+      return (
+        <section aria-label="Interactive Exam Season Visuals" className="space-y-8">
+          {/* DIAGRAM 1: Interactive 2026-27 Season Roadmap */}
+          <div className="rounded-3xl border border-slate-200 dark:border-white/10 bg-white/90 dark:bg-[#0E1529]/85 backdrop-blur-xl p-5 sm:p-7 shadow-xl">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+              <div>
+                <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-cyan-600 dark:text-cyan-400 mb-1.5">
+                  <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                  Visual Roadmap · Interactive Season Gantt
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  2026–27 Entrance Exam Season Map (Oct &apos;26 → Aug &apos;27)
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                  Click any exam track below to inspect registration bars, exam windows, live countdowns, or jump straight to its official portal.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'all', label: 'All Tracks' },
+                  { id: 'core-national', label: 'National' },
+                  { id: 'private-deemed', label: 'University' },
+                  { id: 'state-quota', label: 'State CETs' },
+                  { id: 'science-research', label: 'Science' }
+                ].map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setActiveTierFilter(pill.id)}
+                    className={
+                      'px-3 py-1.5 rounded-full text-xs font-bold transition-all ' +
+                      (activeTierFilter === pill.id
+                        ? 'bg-slate-900 text-white dark:bg-amber-400 dark:text-slate-950 shadow-sm'
+                        : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10')
+                    }
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-4 pb-3 border-b border-slate-200/80 dark:border-white/10">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3.5 h-2 rounded-full bg-emerald-500/80 inline-block" />
+                Registration / Form Window
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3.5 h-2 rounded-full bg-amber-400 inline-block" />
+                Exam Dates Window
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3.5 h-2 rounded-full bg-violet-500/80 inline-block" />
+                Counselling Zone (Jun–Aug &apos;27)
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+              <div className="xl:col-span-8 overflow-x-auto pb-2">
+                <div className="min-w-[680px]">
+                  <div className="grid grid-cols-12 items-center text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 pl-36">
+                    {seasonMonths.map((m, idx) => (
+                      <div key={m} className={'text-center py-1 rounded ' + (idx >= 8 ? 'text-violet-600 dark:text-violet-400 font-bold' : '')}>
+                        {m}
+                      </div>
+                    ))}
+                    <div className="text-center py-1 text-violet-600 dark:text-violet-400 font-bold">CAP</div>
+                  </div>
+
+                  <div className="space-y-1.5 max-h-[410px] overflow-y-auto pr-1">
+                    {ganttExams.map((item) => {
+                      const totalCols = 11;
+                      const regLeft = item.ganttRegStartIdx !== undefined ? Math.max(0, (item.ganttRegStartIdx / totalCols) * 100) : null;
+                      const regWidth = item.ganttRegStartIdx !== undefined && item.ganttRegEndIdx !== undefined
+                        ? Math.max(3, ((item.ganttRegEndIdx - item.ganttRegStartIdx) / totalCols) * 100)
+                        : null;
+                      const exLeft = Math.max(0, Math.min(96, (item.ganttExamStartIdx / totalCols) * 100));
+                      const exEnd = item.ganttExamEndIdx !== undefined ? item.ganttExamEndIdx : (item.ganttExamStartIdx + 0.3);
+                      const exWidth = Math.max(2.6, ((exEnd - item.ganttExamStartIdx) / totalCols) * 100);
+                      const isSelected = activeExamId === item.id;
+
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setActiveExamId(item.id)}
+                          onMouseEnter={() => setActiveExamId(item.id)}
+                          className={
+                            'w-full flex items-center text-left rounded-xl px-2.5 py-1.5 transition-all border ' +
+                            (isSelected
+                              ? 'bg-cyan-50/90 dark:bg-cyan-950/35 border-cyan-400/60 dark:border-cyan-400/50 shadow-sm'
+                              : 'bg-slate-50/70 dark:bg-white/[0.02] border-transparent hover:border-slate-200 dark:hover:border-white/10')
+                          }
+                        >
+                          <div className="w-36 shrink-0 pr-2 flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.accentHex }} />
+                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                              {item.shortName}
+                            </span>
+                          </div>
+                          <div className="flex-1 relative h-6 rounded-lg bg-slate-200/70 dark:bg-white/5 overflow-hidden">
+                            <div
+                              className="absolute top-0 bottom-0 right-0 bg-violet-500/10 border-l border-violet-400/20 pointer-events-none"
+                              style={{ left: '72.7%' }}
+                            />
+                            {regLeft !== null && regWidth !== null && (
+                              <div
+                                className="absolute top-1.5 bottom-1.5 rounded-full opacity-75 transition-all"
+                                style={{
+                                  left: regLeft + '%',
+                                  width: Math.min(100 - regLeft, regWidth) + '%',
+                                  background: item.statusType === 'open'
+                                    ? 'linear-gradient(90deg, #10B981, #34D399)'
+                                    : 'linear-gradient(90deg, rgba(16,185,129,0.5), rgba(34,211,238,0.45))'
+                                }}
+                              />
+                            )}
+                            <div
+                              className="absolute top-1 bottom-1 rounded-full shadow-sm border border-white/40"
+                              style={{
+                                left: exLeft + '%',
+                                width: Math.min(100 - exLeft, exWidth) + '%',
+                                background: `linear-gradient(90deg, #F5C451, ${item.accentHex})`
+                              }}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="xl:col-span-4 rounded-2xl border border-slate-200 dark:border-white/15 bg-slate-50/90 dark:bg-[#080E1E]/95 p-5 space-y-4">
+                {inspectedExam && (
+                  <>
+                    <div className="flex items-start gap-3">
+                      <ExamLogoBadge logoKey={inspectedExam.logoKey} accentHex={inspectedExam.accentHex} size={46} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                          <span
+                            className={
+                              'px-2 py-0.5 rounded-full text-[10px] font-bold ' +
+                              (inspectedExam.statusType === 'open'
+                                ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
+                                : inspectedExam.certainty === 'Expected'
+                                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30'
+                                : 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30')
+                            }
+                          >
+                            {inspectedExam.certainty}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-slate-300">
+                            {inspectedExam.category}
+                          </span>
+                        </div>
+                        <h3 className="text-base font-extrabold text-slate-900 dark:text-white leading-snug">
+                          {inspectedExam.name}
+                        </h3>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {inspectedExam.conductingBody}
+                        </p>
+                      </div>
+                    </div>
+
+                    {inspectedDaysLeft !== null && inspectedDaysLeft >= 0 && (
+                      <div className="rounded-xl px-3.5 py-2.5 bg-gradient-to-r from-amber-500/15 to-cyan-500/10 border border-amber-400/30 flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          {inspectedExam.primaryEventLabel || 'Next Key Milestone'}
+                        </span>
+                        <span className="font-mono text-sm font-extrabold text-amber-600 dark:text-amber-300 tabular-nums">
+                          {inspectedDaysLeft} days left
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="space-y-2 text-xs">
+                      <div className="p-2.5 rounded-xl bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10">
+                        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Registration</div>
+                        <div className="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{inspectedExam.registrationWindow}</div>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10">
+                        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Exam Dates</div>
+                        <div className="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{inspectedExam.examDates}</div>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {inspectedExam.updates}
+                    </p>
+
+                    <div className="flex flex-col sm:flex-row xl:flex-col gap-2 pt-1">
+                      <a
+                        href={inspectedExam.officialUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-extrabold text-xs text-center shadow-md transition-all flex items-center justify-center gap-1.5"
+                      >
+                        <span>Visit Official Website</span>
+                        <span aria-hidden="true">↗</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => onJumpToExam(inspectedExam.id)}
+                        className="w-full py-2 px-4 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors"
+                      >
+                        Jump to Full Directory Card ↓
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* DIAGRAM 2: Smart Exam Portfolio & Backup Strategy Map */}
+          <div className="rounded-3xl border border-slate-200 dark:border-white/10 bg-white/90 dark:bg-[#0E1529]/85 backdrop-blur-xl p-5 sm:p-7 shadow-xl">
+            <div className="mb-6">
+              <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-violet-600 dark:text-violet-400 mb-1.5">
+                <span className="w-2 h-2 rounded-full bg-violet-400" />
+                Strategic Decision Architecture · 4-Tier Safety Net
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Smart Exam Portfolio &amp; Backup Strategy Map
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-3xl">
+                How top JEE rankers structure their 2026–27 application forms so one bad exam day never derails their engineering college options.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 relative">
+              {portfolioTiers.map((tier, tIdx) => {
+                const tierExams = tier.ids
+                  .map((id) => exams.find((e) => e.id === id))
+                  .filter(Boolean);
+
+                return (
+                  <div
+                    key={tier.step}
+                    className="relative rounded-2xl border border-slate-200 dark:border-white/12 bg-slate-50/80 dark:bg-[#080E1E]/90 p-4 flex flex-col justify-between transition-all hover:-translate-y-1 hover:shadow-lg"
+                    style={{ borderTopWidth: 3, borderTopColor: tier.accent }}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <span
+                          className="font-mono text-xs font-extrabold px-2 py-0.5 rounded-md"
+                          style={{ backgroundColor: `${tier.accent}22`, color: tier.accent }}
+                        >
+                          STEP {tier.step}
+                        </span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          {tier.badge}
+                        </span>
+                      </div>
+
+                      <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                        {tier.title}
+                      </h3>
+                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3">
+                        {tier.subtitle}
+                      </p>
+
+                      <div className="flex flex-wrap gap-1.5 mb-3">
+                        {tierExams.map((ex) => (
+                          <button
+                            key={ex.id}
+                            type="button"
+                            onClick={() => onJumpToExam(ex.id)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 hover:border-cyan-400/60 text-[11px] font-bold text-slate-800 dark:text-slate-100 transition-colors"
+                          >
+                            <span className={'w-1.5 h-1.5 rounded-full ' + (ex.statusType === 'open' ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400')} />
+                            {ex.shortName}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-2">
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                        {tier.takeaway}
+                      </p>
+                      {tIdx < portfolioTiers.length - 1 && (
+                        <span className="hidden xl:inline-flex shrink-0 text-slate-400 dark:text-slate-600 font-bold text-base" aria-hidden="true">
+                          →
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function ExamCalendarView({ setView }) {
+      const exams = window.EXAM_CALENDAR_2027 || [];
+      const milestones = window.EXAM_TIMELINE_MILESTONES || [];
+      const counselling = window.COUNSELLING_PORTALS_2027 || [];
+      const lastUpdated = window.EXAM_CALENDAR_LAST_UPDATED || 'Updated Nov 29, 2026 · Live Verified Sync';
+
+      const [statusTab, setStatusTab] = useState('all');
+      const [categoryFilter, setCategoryFilter] = useState('All');
+      const [modeFilter, setModeFilter] = useState('All');
+      const [searchQuery, setSearchQuery] = useState('');
+      const [showCompletedMilestones, setShowCompletedMilestones] = useState(false);
+      const [highlightedExamId, setHighlightedExamId] = useState(null);
+      const [heroSpotlightIdx, setHeroSpotlightIdx] = useState(0);
+      const stageRef = useRef(null);
+
+      const STORAGE_WATCHLIST_KEY = 'nelov_shortlisted_exams_2027';
+      const [shortlistedIds, setShortlistedIds] = useState(() => {
+        try {
+          const raw = localStorage.getItem(STORAGE_WATCHLIST_KEY);
+          const parsed = raw ? JSON.parse(raw) : null;
+          return Array.isArray(parsed) ? parsed : ['jee-main-2027', 'jee-advanced-2027'];
+        } catch (e) {
+          return ['jee-main-2027', 'jee-advanced-2027'];
+        }
+      });
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_WATCHLIST_KEY, JSON.stringify(shortlistedIds));
+        } catch (e) {}
+      }, [shortlistedIds]);
+
+      const toggleShortlist = (examId) => {
+        setShortlistedIds((prev) =>
+          prev.includes(examId) ? prev.filter((id) => id !== examId) : [...prev, examId]
+        );
+      };
+
+      // MotionSites fail-safe entrance check after 2 rAFs so elements never remain hidden
+      useEffect(() => {
+        window.scrollTo(0, 0);
+        let raf1 = 0;
+        let raf2 = 0;
+        raf1 = requestAnimationFrame(() => {
+          raf2 = requestAnimationFrame(() => {
+            const nodes = stageRef.current ? stageRef.current.querySelectorAll('.ec-appear') : [];
+            nodes.forEach((el) => {
+              const anims = typeof el.getAnimations === 'function' ? el.getAnimations() : [];
+              const active = anims.some((a) => a.playState === 'running' || a.playState === 'finished');
+              if (!active) el.classList.add('ec-is-in');
+            });
+          });
+        });
+        return () => {
+          cancelAnimationFrame(raf1);
+          cancelAnimationFrame(raf2);
+        };
+      }, []);
+
+      const navigateTo = (targetHash) => {
+        if (targetHash === '#/' || targetHash === '#') {
+          setView('home');
+        } else if (targetHash === '#/schedule') {
+          setView('schedule');
+        }
+        window.location.hash = targetHash;
+      };
+
+      const handleJumpToExam = (examId) => {
+        setStatusTab('all');
+        setCategoryFilter('All');
+        setModeFilter('All');
+        setSearchQuery('');
+        setHighlightedExamId(examId);
+        setTimeout(() => {
+          const el = document.getElementById('exam-card-' + examId);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 60);
+        setTimeout(() => setHighlightedExamId(null), 3200);
+      };
+
+      const getDaysLeft = (iso) => (window.getExamDaysRemaining ? window.getExamDaysRemaining(iso) : 0);
+      const formatDateObj = (iso) => (window.formatExamReadableDate ? window.formatExamReadableDate(iso) : { monthYear: '', dayNum: '', weekday: '', shortDate: iso });
+      const getGCalUrl = (opts) => (window.buildExamGoogleCalendarUrl ? window.buildExamGoogleCalendarUrl(opts) : 'https://calendar.google.com/');
+
+      const openRegistrationExams = useMemo(() => exams.filter((e) => e.statusType === 'open'), [exams]);
+
+      const sortedMilestones = useMemo(() => {
+        const withDiff = milestones.map((ms) => ({
+          ...ms,
+          daysLeft: getDaysLeft(ms.dateISO),
+          readable: formatDateObj(ms.dateISO)
+        })).sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+        return {
+          upcoming: withDiff.filter((m) => m.daysLeft >= 0),
+          completed: withDiff.filter((m) => m.daysLeft < 0)
+        };
+      }, [milestones]);
+
+      const heroSpotlights = useMemo(() => {
+        const firstUpcoming = sortedMilestones.upcoming.slice(0, 3);
+        if (firstUpcoming.length > 0) return firstUpcoming;
+        return milestones.slice(0, 2).map((ms) => ({
+          ...ms,
+          daysLeft: getDaysLeft(ms.dateISO),
+          readable: formatDateObj(ms.dateISO)
+        }));
+      }, [sortedMilestones, milestones]);
+
+      const activeSpotlight = heroSpotlights[heroSpotlightIdx % heroSpotlights.length] || heroSpotlights[0];
+      const jeeMainS1DaysLeft = Math.max(0, getDaysLeft('2027-01-20') || 0);
+      const datesOutCount = useMemo(() => exams.filter((e) => e.certainty === 'Official dates' || e.certainty === 'Partly official').length, [exams]);
+      const expectedCount = exams.length - datesOutCount;
+
+      const filteredExams = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return exams.filter((exam) => {
+          if (statusTab === 'open' && exam.statusType !== 'open') return false;
+          if (statusTab === 'dates-out' && exam.certainty === 'Expected') return false;
+          if (statusTab === 'expected' && exam.certainty !== 'Expected') return false;
+          if (statusTab === 'shortlisted' && !shortlistedIds.includes(exam.id)) return false;
+          if (categoryFilter !== 'All' && exam.category !== categoryFilter) return false;
+          if (modeFilter !== 'All') {
+            const m = exam.mode.toLowerCase();
+            if (modeFilter === 'CBT' && !m.includes('cbt')) return false;
+            if (modeFilter === 'OMR / Pen-Paper' && !m.includes('omr') && !m.includes('pen')) return false;
+            if (modeFilter === 'Remote Proctored' && !m.includes('remote')) return false;
+            if (modeFilter === 'Via JEE Rank' && !m.includes('jee')) return false;
+          }
+          if (q) {
+            const hay = `${exam.name} ${exam.shortName} ${exam.conductingBody} ${exam.category} ${exam.mode} ${exam.updates}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }, [exams, statusTab, categoryFilter, modeFilter, searchQuery, shortlistedIds]);
+
+      const certaintyBadgeClass = (certainty) => {
+        if (certainty === 'Official dates') return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35';
+        if (certainty === 'Partly official') return 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/35';
+        return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35';
+      };
+
+      return (
+        <div
+          id="exam-calendar-root"
+          ref={stageRef}
+          className="relative min-h-screen bg-[#F8FAFC] dark:bg-[#060913] text-slate-900 dark:text-[#F8FAFC] overflow-x-clip transition-colors duration-200"
+        >
+          <style>{`
+            #exam-calendar-root .ec-serif-italic {
+              font-family: "Instrument Serif", Georgia, serif;
+              font-style: italic;
+              font-weight: 400;
+            }
+            #exam-calendar-root .ec-appear {
+              opacity: 1;
+              animation-duration: 0.9s;
+              animation-fill-mode: both;
+              animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+              animation-delay: var(--ec-d, 0.05s);
+            }
+            #exam-calendar-root .ec-appear.ec-is-in {
+              animation: none !important;
+              opacity: 1;
+              transform: none;
+            }
+            @keyframes ec-rise {
+              from { opacity: 0; transform: translateY(20px); }
+              to { opacity: 1; transform: translateY(0); }
+            }
+            @keyframes ec-orbit {
+              from { transform: rotate(0deg); }
+              to { transform: rotate(360deg); }
+            }
+            @keyframes ec-orbit-rev {
+              from { transform: rotate(360deg); }
+              to { transform: rotate(0deg); }
+            }
+            #exam-calendar-root .ec-rise { animation-name: ec-rise; }
+            #exam-calendar-root .ec-orbit-slow { animation: ec-orbit 42s linear infinite; }
+            #exam-calendar-root .ec-orbit-rev { animation: ec-orbit-rev 28s linear infinite; }
+            @media (prefers-reduced-motion: reduce) {
+              #exam-calendar-root .ec-appear,
+              #exam-calendar-root .ec-orbit-slow,
+              #exam-calendar-root .ec-orbit-rev {
+                animation: none !important;
+                transition: none !important;
+                opacity: 1 !important;
+                transform: none !important;
+              }
+            }
+          `}</style>
+
+          {/* Subtle SVG Fractal Noise Texture */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-0 opacity-[0.025] dark:opacity-[0.045]"
+            style={{
+              backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")"
+            }}
+          />
+
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20 space-y-12">
+            {/* Top Utility Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-3 ec-appear ec-rise" style={{ '--ec-d': '0.02s' }}>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigateTo('#/')}
+                  className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-300 bg-white/90 dark:bg-[#0E1529]/80 border border-slate-200 dark:border-white/15 px-3.5 py-2 rounded-full shadow-xs transition-colors"
+                >
+                  ← Back to Home
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('#/schedule')}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 dark:text-amber-300 bg-indigo-50 dark:bg-amber-400/10 border border-indigo-200 dark:border-amber-400/30 px-3.5 py-2 rounded-full hover:bg-indigo-100 dark:hover:bg-amber-400/20 transition-colors"
+                >
+                  <span>PTM Mock Planner (20 Tests)</span>
+                  <span>→</span>
+                </button>
+              </div>
+
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-[#0E1529]/80 border border-slate-200 dark:border-white/12 text-[11px] font-mono text-slate-600 dark:text-slate-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>{lastUpdated}</span>
+              </div>
+            </div>
+
+            {/* HERO STAGE (MotionSites 3D Perspective Stage) */}
+            <section
+              aria-label="Exam Calendar Hero"
+              className="relative rounded-[28px] border border-slate-200/90 dark:border-white/15 bg-gradient-to-br from-slate-900 via-[#0E1529] to-[#060913] text-white p-6 sm:p-10 lg:p-12 overflow-hidden shadow-2xl"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-64 opacity-70"
+                style={{
+                  background: 'radial-gradient(ellipse 65% 80% at 50% 0%, rgba(34,211,238,0.16), rgba(245,196,81,0.06) 45%, transparent 75%)'
+                }}
+              />
+
+              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                <div className="lg:col-span-7 space-y-6">
+                  <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-slate-100 ec-appear ec-rise" style={{ '--ec-d': '0.08s' }}>
+                    <span className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider">
+                      2026–27
+                    </span>
+                    <span>100% Free Portal · Curated by Nelov Mallick (IIT Delhi)</span>
+                  </div>
+
+                  <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-medium tracking-[-0.035em] leading-[1.04] text-white ec-appear ec-rise" style={{ '--ec-d': '0.16s' }}>
+                    Every Engineering <br className="hidden sm:inline" />
+                    Entrance <span className="ec-serif-italic text-slate-300 text-[1.12em]">Calendar</span>
+                    <span className="text-amber-400">.</span>
+                  </h1>
+
+                  <p className="text-sm sm:text-base text-slate-300 max-w-xl leading-relaxed ec-appear ec-rise" style={{ '--ec-d': '0.24s' }}>
+                    Verified application windows, revised NTA &amp; university dates, live countdowns, and direct unrestricted official links across <strong>{exams.length} national, state &amp; research entrance exams</strong> for 2027 admissions.
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1 ec-appear ec-rise" style={{ '--ec-d': '0.32s' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const dir = document.getElementById('ec-directory');
+                        if (dir) dir.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-slate-950 hover:bg-amber-300 font-bold text-xs sm:text-sm shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]"
+                    >
+                      <span>Browse All {exams.length} Exams</span>
+                      <span aria-hidden="true">↓</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('#/schedule')}
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-xs sm:text-sm backdrop-blur-md transition-all"
+                    >
+                      <span>Start Free JEE Mock Series</span>
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Right: 3D Orbital Spotlight Instrument */}
+                <div className="lg:col-span-5 relative flex items-center justify-center ec-appear ec-rise" style={{ '--ec-d': '0.26s', perspective: '1200px' }}>
+                  <div aria-hidden="true" className="pointer-events-none absolute w-72 h-72 sm:w-80 sm:h-80 rounded-full border border-cyan-400/20 ec-orbit-slow">
+                    <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_14px_#22D3EE]" />
+                  </div>
+                  <div aria-hidden="true" className="pointer-events-none absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full border border-dashed border-amber-400/25 ec-orbit-rev">
+                    <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_12px_#F5C451]" />
+                  </div>
+
+                  <TiltExamCard
+                    accentHex={activeSpotlight ? activeSpotlight.accentHex : '#22D3EE'}
+                    className="w-full max-w-md bg-[#0E1529]/90 border-white/20 p-5 sm:p-6 shadow-2xl"
+                  >
+                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                        <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-amber-300 font-bold">
+                          Next Deadline Spotlight
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {heroSpotlights.map((sp, idx) => (
+                          <button
+                            key={sp.id}
+                            type="button"
+                            onClick={() => setHeroSpotlightIdx(idx)}
+                            aria-label={'View milestone ' + (idx + 1)}
+                            className={
+                              'h-2 rounded-full transition-all ' +
+                              (idx === heroSpotlightIdx % heroSpotlights.length ? 'w-5 bg-cyan-400' : 'w-2 bg-white/25 hover:bg-white/45')
+                            }
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    {activeSpotlight && (
+                      <div className="py-4 space-y-4">
+                        <div className="flex items-center gap-4">
+                          <div className="w-16 h-16 shrink-0 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 flex flex-col items-center justify-center shadow-lg">
+                            <span className="text-2xl font-black leading-none tabular-nums">
+                              {activeSpotlight.readable.dayNum}
+                            </span>
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider mt-0.5">
+                              {activeSpotlight.readable.monthYear.slice(0, 3)}
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[11px] font-mono text-cyan-300 uppercase tracking-wider">
+                              {activeSpotlight.readable.monthYear} · {activeSpotlight.readable.weekday}
+                            </div>
+                            <h2 className="text-lg font-extrabold text-white truncate">
+                              {activeSpotlight.examName}
+                            </h2>
+                            <p className="text-xs text-slate-300 line-clamp-2">
+                              {activeSpotlight.eventTitle}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/5 border border-white/10">
+                          <span className="text-xs text-slate-300 font-medium">Countdown</span>
+                          <span className="font-mono text-sm font-extrabold text-emerald-300 tabular-nums">
+                            {activeSpotlight.daysLeft === 0 ? 'Today' : activeSpotlight.daysLeft + ' days left'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={activeSpotlight.officialUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex-1 py-2.5 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs text-center transition-colors flex items-center justify-center gap-1.5"
+                          >
+                            <span>Visit Official Website</span>
+                            <span aria-hidden="true">↗</span>
+                          </a>
+                          <a
+                            href={getGCalUrl({
+                              title: activeSpotlight.examName + ' — ' + activeSpotlight.eventTitle,
+                              startDateISO: activeSpotlight.dateISO,
+                              endDateISO: activeSpotlight.endDateISO,
+                              details: activeSpotlight.examName + ' official milestone.',
+                              officialUrl: activeSpotlight.officialUrl
+                            })}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-xs transition-colors"
+                            title="Add to Google Calendar"
+                          >
+                            + GCal
+                          </a>
+                        </div>
+                      </div>
+                    )}
+                  </TiltExamCard>
+                </div>
+              </div>
+
+              {/* Bottom Hero KPI Strip */}
+              <div className="relative z-10 mt-8 pt-6 border-t border-white/10 grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">Total Exams Tracked</div>
+                  <div className="text-2xl font-extrabold text-white mt-1 tabular-nums">
+                    {exams.length} <span className="text-xs font-semibold text-cyan-300">Portals</span>
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">Open Forms Right Now</div>
+                  <div className="text-2xl font-extrabold text-emerald-300 mt-1 tabular-nums">
+                    {openRegistrationExams.length} <span className="text-xs font-semibold text-emerald-200/80">Live Now</span>
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">JEE Main S1 Countdown</div>
+                  <div className="text-2xl font-extrabold text-amber-300 mt-1 tabular-nums">
+                    {jeeMainS1DaysLeft} <span className="text-xs font-semibold text-amber-200/80">Days Left</span>
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">Official Link Access</div>
+                  <div className="text-2xl font-extrabold text-violet-300 mt-1 tabular-nums">
+                    100% <span className="text-xs font-semibold text-violet-200/80">Unrestricted</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION A: REGISTRATION OPEN NOW */}
+            <section aria-label="Registration Open Now" className="space-y-5">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
+                    Live Application Forms · {openRegistrationExams.length} Open
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    Registration Open Now
+                  </h2>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                  Official direct application links — zero login walls or intermediaries.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {openRegistrationExams.map((exam) => {
+                  const daysLeft = exam.primaryDateISO ? getDaysLeft(exam.primaryDateISO) : null;
+                  return (
+                    <TiltExamCard key={exam.id} accentHex={exam.accentHex} className="bg-white/95 dark:bg-[#0E1529]/85 p-5">
+                      <div>
+                        <div className="flex items-start justify-between gap-3 mb-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <ExamLogoBadge logoKey={exam.logoKey} accentHex={exam.accentHex} size={44} />
+                            <div className="min-w-0">
+                              <h3 className="text-base font-extrabold text-slate-900 dark:text-white truncate">{exam.name}</h3>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{exam.conductingBody}</p>
+                            </div>
+                          </div>
+                          <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                            Open Now
+                          </span>
+                        </div>
+
+                        <div className="rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 p-3 space-y-1.5 text-xs mb-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-slate-500 dark:text-slate-400">Last Date</span>
+                            <span className="font-bold text-slate-900 dark:text-white text-right">{exam.lastDate}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-slate-500 dark:text-slate-400">Exam Window</span>
+                            <span className="font-semibold text-slate-700 dark:text-slate-200 text-right">{exam.examDates}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-white/10">
+                        {daysLeft !== null && daysLeft >= 0 ? (
+                          <span className="font-mono text-xs font-extrabold text-amber-600 dark:text-amber-300 tabular-nums">
+                            {daysLeft} days left
+                          </span>
+                        ) : (
+                          <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-300">
+                            {exam.feeNote || 'Apply Early'}
+                          </span>
+                        )}
+
+                        <a
+                          href={exam.officialUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-sm transition-colors"
+                        >
+                          <span>Visit Official Website</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      </div>
+                    </TiltExamCard>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* SECTION B: COMING UP TIMELINE */}
+            <section aria-label="Coming Up Timeline" className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-cyan-600 dark:text-cyan-400 mb-1">
+                    Verified Official Schedule · Earliest First
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    Coming Up Milestones
+                  </h2>
+                </div>
+
+                {sortedMilestones.completed.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCompletedMilestones((prev) => !prev)}
+                    className={
+                      'px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ' +
+                      (showCompletedMilestones
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-transparent'
+                        : 'bg-white dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/15 hover:border-cyan-400/50')
+                    }
+                  >
+                    {showCompletedMilestones
+                      ? `Hide Past Milestones (${sortedMilestones.completed.length})`
+                      : `Show Completed (${sortedMilestones.completed.length})`}
+                  </button>
+                )}
+              </div>
+
+              <div className="flex gap-3.5 overflow-x-auto pb-3 snap-x snap-mandatory">
+                {(showCompletedMilestones
+                  ? [...sortedMilestones.completed, ...sortedMilestones.upcoming]
+                  : sortedMilestones.upcoming
+                ).map((ms) => {
+                  const isPast = ms.daysLeft < 0;
+                  return (
+                    <div
+                      key={ms.id}
+                      className={
+                        'snap-start shrink-0 w-[265px] rounded-2xl border p-4 flex flex-col justify-between transition-all ' +
+                        (isPast
+                          ? 'bg-slate-100/80 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 opacity-70'
+                          : 'bg-white/95 dark:bg-[#0E1529]/90 border-slate-200 dark:border-white/15 hover:border-cyan-400/60 shadow-md hover:-translate-y-1')
+                      }
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-3">
+                          <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
+                            {ms.readable.monthYear}
+                          </span>
+                          <span
+                            className={
+                              'px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ' +
+                              (isPast
+                                ? 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-400'
+                                : ms.daysLeft <= 40
+                                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30'
+                                : 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30')
+                            }
+                          >
+                            {isPast ? 'Completed' : ms.daysLeft === 0 ? 'Today' : `${ms.daysLeft} days left`}
+                          </span>
+                        </div>
+
+                        <div className="flex items-start gap-3 mb-3">
+                          <div className="w-11 h-11 shrink-0 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 flex flex-col items-center justify-center font-extrabold">
+                            <span className="text-base leading-none tabular-nums">{ms.readable.dayNum}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-extrabold text-slate-900 dark:text-white truncate">{ms.examName}</div>
+                            <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mt-0.5">{ms.eventTitle}</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-2.5 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-2">
+                        <a
+                          href={getGCalUrl({
+                            title: ms.examName + ' — ' + ms.eventTitle,
+                            startDateISO: ms.dateISO,
+                            endDateISO: ms.endDateISO,
+                            details: ms.examName + ' verified milestone.',
+                            officialUrl: ms.officialUrl
+                          })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-amber-500 transition-colors"
+                        >
+                          + Google Calendar
+                        </a>
+                        <a
+                          href={ms.officialUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-extrabold text-cyan-700 dark:text-cyan-300 hover:underline"
+                        >
+                          Official Site ↗
+                        </a>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* INTERACTIVE VISUAL DIAGRAMS */}
+            <ExamCalendarDiagrams exams={exams} onJumpToExam={handleJumpToExam} />
+
+            {/* SECTION C: ALL EXAMS 2026-27 DIRECTORY */}
+            <section id="ec-directory" aria-label="All 25 Entrance Exams Directory" className="space-y-6">
+              <div>
+                <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400 mb-1">
+                  Complete Reference Directory · {exams.length} Exams
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  All Exams 2026–27
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                  Expected dates reflect past official cycles until formal 2027 notices publish. Always confirm on the official portal before applying.
+                </p>
+              </div>
+
+              {/* Filter Bar */}
+              <div className="rounded-2xl border border-slate-200 dark:border-white/12 bg-white/95 dark:bg-[#0E1529]/85 backdrop-blur-xl p-4 space-y-3.5 shadow-md">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div role="tablist" aria-label="Filter exams by status" className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      { id: 'all', label: `All (${exams.length})` },
+                      { id: 'open', label: `Open Now (${openRegistrationExams.length})` },
+                      { id: 'dates-out', label: `Dates Out (${datesOutCount})` },
+                      { id: 'expected', label: `Expected (${expectedCount})` },
+                      { id: 'shortlisted', label: `★ Shortlisted (${shortlistedIds.length})` }
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={statusTab === tab.id}
+                        onClick={() => setStatusTab(tab.id)}
+                        className={
+                          'px-3.5 py-2 rounded-xl text-xs font-bold transition-all ' +
+                          (statusTab === tab.id
+                            ? 'bg-slate-900 text-white dark:bg-amber-400 dark:text-slate-950 shadow-sm'
+                            : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10')
+                        }
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="relative w-full md:w-72">
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search exam, e.g. BITSAT, KCET..."
+                      aria-label="Search exams"
+                      className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#060913] text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                    />
+                    <svg className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-white/10">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mr-1">Category:</span>
+                    {['All', 'National', 'University', 'State', 'Science'].map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setCategoryFilter(cat)}
+                        className={
+                          'px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ' +
+                          (categoryFilter === cat
+                            ? 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40'
+                            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5')
+                        }
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="ec-mode-select" className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                      Mode:
+                    </label>
+                    <select
+                      id="ec-mode-select"
+                      value={modeFilter}
+                      onChange={(e) => setModeFilter(e.target.value)}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#060913] text-xs font-bold text-slate-800 dark:text-slate-200"
+                    >
+                      <option value="All">All Modes</option>
+                      <option value="CBT">CBT</option>
+                      <option value="OMR / Pen-Paper">OMR / Pen-Paper</option>
+                      <option value="Remote Proctored">Remote Proctored</option>
+                      <option value="Via JEE Rank">Via JEE Main Rank</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {filteredExams.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 dark:border-white/15 p-10 text-center space-y-3">
+                  <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                    No entrance exams match your active filters.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusTab('all');
+                      setCategoryFilter('All');
+                      setModeFilter('All');
+                      setSearchQuery('');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs"
+                  >
+                    Reset All Filters
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredExams.map((exam) => {
+                    const isShortlisted = shortlistedIds.includes(exam.id);
+                    const daysLeft = exam.primaryDateISO ? getDaysLeft(exam.primaryDateISO) : null;
+
+                    return (
+                      <TiltExamCard
+                        key={exam.id}
+                        id={'exam-card-' + exam.id}
+                        accentHex={exam.accentHex}
+                        highlighted={highlightedExamId === exam.id}
+                        className="bg-white/95 dark:bg-[#0E1529]/85 p-5"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-2.5 mb-3">
+                            <div className="flex items-start gap-3 min-w-0">
+                              <ExamLogoBadge logoKey={exam.logoKey} accentHex={exam.accentHex} size={46} />
+                              <div className="min-w-0">
+                                <h3 className="text-base font-extrabold text-slate-900 dark:text-white leading-snug">{exam.name}</h3>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{exam.conductingBody}</p>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => toggleShortlist(exam.id)}
+                              aria-label={(isShortlisted ? 'Remove ' : 'Shortlist ') + exam.name}
+                              className={
+                                'shrink-0 px-2.5 py-1 rounded-lg text-xs font-extrabold border transition-colors ' +
+                                (isShortlisted
+                                  ? 'bg-amber-400/20 border-amber-400/50 text-amber-600 dark:text-amber-300'
+                                  : 'bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:text-amber-500')
+                              }
+                            >
+                              {isShortlisted ? '★ Tracked' : '☆ Track'}
+                            </button>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                            <span className={'px-2 py-0.5 rounded-full text-[10px] font-extrabold ' + certaintyBadgeClass(exam.certainty)}>
+                              {exam.certainty}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300">
+                              {exam.mode}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                              {exam.category}
+                            </span>
+                            {exam.feeNote && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30">
+                                {exam.feeNote}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="space-y-1.5 rounded-xl bg-slate-50 dark:bg-[#080E1E]/85 border border-slate-200/80 dark:border-white/10 p-3 text-xs mb-3">
+                            <div>
+                              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Registration</span>
+                              <span className="font-bold text-slate-800 dark:text-slate-100">{exam.registrationWindow}</span>
+                            </div>
+                            <div className="pt-1 border-t border-slate-200/60 dark:border-white/5">
+                              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Last Date to Apply</span>
+                              <span className="font-bold text-slate-800 dark:text-slate-100">{exam.lastDate}</span>
+                            </div>
+                            <div className="pt-1 border-t border-slate-200/60 dark:border-white/5">
+                              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Exam Dates</span>
+                              <span className="font-bold text-slate-900 dark:text-white">{exam.examDates}</span>
+                            </div>
+                          </div>
+
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed mb-3">{exam.updates}</p>
+                        </div>
+
+                        <div className="space-y-2.5 pt-2.5 border-t border-slate-100 dark:border-white/10">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span
+                              className={
+                                'inline-flex items-center gap-1.5 font-extrabold ' +
+                                (exam.statusType === 'open'
+                                  ? 'text-emerald-600 dark:text-emerald-300'
+                                  : exam.statusType === 'upcoming'
+                                  ? 'text-cyan-700 dark:text-cyan-300'
+                                  : 'text-slate-500 dark:text-slate-400')
+                              }
+                            >
+                              <span
+                                className={
+                                  'w-2 h-2 rounded-full ' +
+                                  (exam.statusType === 'open' ? 'bg-emerald-400' : exam.statusType === 'upcoming' ? 'bg-cyan-400' : 'bg-slate-400')
+                                }
+                              />
+                              {exam.statusLabel}
+                            </span>
+                            {daysLeft !== null && daysLeft >= 0 ? (
+                              <span className="font-mono text-[11px] font-extrabold text-amber-600 dark:text-amber-300 tabular-nums">
+                                {daysLeft}d left
+                              </span>
+                            ) : (
+                              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[160px]">
+                                {exam.statusSubtext}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <a
+                              href={exam.officialUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-slate-950 font-extrabold text-xs text-center transition-colors flex items-center justify-center gap-1"
+                            >
+                              <span>Visit Official Website</span>
+                              <span aria-hidden="true">↗</span>
+                            </a>
+
+                            {exam.primaryDateISO && (
+                              <a
+                                href={getGCalUrl({
+                                  title: exam.name + ' — ' + (exam.primaryEventLabel || exam.statusLabel),
+                                  startDateISO: exam.primaryDateISO,
+                                  details: exam.updates + '\nDates: ' + exam.examDates,
+                                  officialUrl: exam.officialUrl
+                                })}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-bold text-[11px]"
+                                title="Add milestone to Google Calendar"
+                              >
+                                + GCal
+                              </a>
+                            )}
+                          </div>
+
+                          {exam.practiceRoute && (
+                            <button
+                              type="button"
+                              onClick={() => navigateTo(exam.practiceRoute.hash)}
+                              className="w-full py-1.5 px-3 rounded-xl bg-indigo-50 dark:bg-cyan-500/10 hover:bg-indigo-100 dark:hover:bg-cyan-500/20 border border-indigo-200 dark:border-cyan-400/30 text-indigo-700 dark:text-cyan-300 font-extrabold text-[11px] transition-colors flex items-center justify-center gap-1.5"
+                            >
+                              <span>{exam.practiceRoute.label}</span>
+                              <span>→</span>
+                            </button>
+                          )}
+                        </div>
+                      </TiltExamCard>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* SECTION D: COUNSELLING PORTALS 2027 */}
+            <section aria-label="Counselling Portals 2027" className="space-y-5">
+              <div>
+                <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-violet-600 dark:text-violet-400 mb-1">
+                  Post-Result Admission Waves · Central &amp; State Authorities
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  Counselling &amp; Admission Portals 2027
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {counselling.map((cp) => (
+                  <TiltExamCard key={cp.id} accentHex={cp.accentHex} className="bg-white/95 dark:bg-[#0E1529]/85 p-5">
+                    <div>
+                      <div className="w-8 h-1 rounded-full mb-3" style={{ backgroundColor: cp.accentHex }} />
+                      <h3 className="text-base font-extrabold text-slate-900 dark:text-white">{cp.name}</h3>
+                      <p className="text-[11px] font-semibold text-cyan-700 dark:text-cyan-300 mt-1">{cp.coversExams}</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
+                        {cp.fullName}. {cp.highlights}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 mt-4 border-t border-slate-200/80 dark:border-white/10 space-y-2.5">
+                      <div className="text-[11px] font-bold text-amber-600 dark:text-amber-300">{cp.expectedWindow}</div>
+                      <a
+                        href={cp.officialUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-2 px-3 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-900 dark:text-white font-extrabold text-xs text-center transition-colors flex items-center justify-center gap-1.5"
+                      >
+                        <span>Visit Official Website</span>
+                        <span aria-hidden="true">↗</span>
+                      </a>
+                    </div>
+                  </TiltExamCard>
+                ))}
+              </div>
+            </section>
+
+            {/* SECTION E: OFFICIAL VERIFICATION DISCLAIMER */}
+            <section
+              aria-label="Official Verification Disclaimer"
+              className="rounded-2xl border border-slate-200 dark:border-white/12 bg-slate-100/80 dark:bg-[#0E1529]/70 p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+            >
+              <div className="space-y-1 max-w-3xl">
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  Official Source Verification &amp; Free Access Guarantee
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Official dates reflect notifications published by NTA, IIT Delhi, state CET cells, and autonomous universities. Items tagged <strong>Expected</strong> are projections based on historical cycles until official brochures release. Always verify final deadlines directly on each official portal before fee payment. Maintained 100% free by <strong>Nelov Mallick (IIT Delhi)</strong>.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigateTo('#/schedule')}
+                className="shrink-0 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-md transition-colors"
+              >
+                Attempt Free JEE Mocks →
+              </button>
+            </section>
           </div>
         </div>
       );
@@ -21419,6 +23006,15 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         const activeUser = window.authService?.getCurrentUser() || null;
         const isHashEmpty = !hash || hash === '#' || hash === '#/' || hash === '';
 
+        // Priority 0: Public Engineering Entrance Exam Calendar 2026-27 (100% Public - No Login Required)
+        const isExamCalHash = hash === '#/exam-calendar' || hash === '#exam-calendar' || hash.startsWith('#/exam-calendar/');
+        const isExamCalPath = isHashEmpty && (path === '/exam-calendar' || path.startsWith('/exam-calendar/'));
+        if (isExamCalHash || isExamCalPath) {
+          setView('exam-calendar');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
         // Priority 0: Leaderboard Routes (100% Public Access - No Login Required)
         const isLeaderboardHash = hash === '#/leaderboard' || hash === '#leaderboard' || hash.startsWith('#/leaderboard/') || hash.startsWith('#leaderboard/');
         const isLeaderboardPath = isHashEmpty && (path === '/leaderboard' || path.startsWith('/leaderboard/'));
@@ -24569,6 +26165,37 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         );
       }
 
+      if (view === 'exam-calendar') {
+        return (
+          <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#060913] text-slate-900 dark:text-zinc-50 font-sans transition-colors duration-200">
+            <MainNavbar
+              currentUser={currentUser}
+              activeCategory={activeCategory}
+              setActiveCategory={setActiveCategory}
+              isDark={isDark}
+              setIsDark={handleToggleTheme}
+              openAuth={openAuth}
+              handleLogOut={handleLogOut}
+              setView={setView}
+              view={view}
+              userDropdownOpen={userDropdownOpen}
+              setUserDropdownOpen={setUserDropdownOpen}
+            />
+            <ExamCalendarView setView={setView} />
+            <PlatformFooter onOpenAuth={openAuth} />
+            <AuthModalDialog
+              isOpen={authModal.isOpen}
+              mode={authModal.mode}
+              redirectUrl={authModal.redirectUrl}
+              message={authModal.message}
+              onClose={closeAuth}
+              onAuthSuccess={handleAuthSuccess}
+            />
+            <StorageNoticeBanner />
+          </div>
+        );
+      }
+
       if (view === 'schedule') {
         return (
           <div className="min-h-screen bg-slate-50 dark:bg-[#080B14] text-slate-900 dark:text-zinc-50 font-sans transition-colors duration-200">
@@ -24882,6 +26509,41 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   </div>
                 </div>
 
+              </div>
+            </section>
+
+            {/* 1.5. 2026-27 ENGINEERING EXAM CALENDAR SPOTLIGHT BANNER */}
+            <section aria-label="2026-27 Exam Calendar Spotlight" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
+              <div className="rounded-3xl border border-amber-300/60 dark:border-amber-400/25 bg-gradient-to-r from-slate-900 via-[#0E1529] to-indigo-950 text-white p-6 sm:p-8 shadow-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                <div className="space-y-2">
+                  <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-amber-300 font-bold">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    5 Registration Forms Open Now · All 25 Verified Exam Dates
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                    Engineering Entrance Exam Calendar 2026–27
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+                    Interactive 3D roadmap tracking JEE Main, JEE Advanced (IIT Delhi), BITSAT, MHT CET, WBJEE, VITEEE, SRMJEEE, MET Manipal, KIITEE, AEEE, IISER IAT &amp; state CETs with custom visual diagrams and direct official portals.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    {['VITEEE Open', 'SRMJEEE Open', 'MET Manipal Open', 'KIITEE Open', 'AEEE Open'].map((tag) => (
+                      <span key={tag} className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-extrabold text-emerald-300">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => { setView('exam-calendar'); window.location.hash = '#/exam-calendar'; window.scrollTo(0, 0); }}
+                    className="px-6 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2"
+                  >
+                    <span>Open 3D Exam Calendar</span>
+                    <span>→</span>
+                  </button>
+                </div>
               </div>
             </section>
 

@@ -270,7 +270,15 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             ← Back to Home
           </button>
 
-          <div className="flex items-center gap-2.5">
+            {/* Back & Export Actions */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              onClick={() => onNavigate('#/exam-calendar')}
+              className="inline-flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-400/30 px-3.5 py-2 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-all"
+            >
+              <span>📅 All 25 Exam Dates 2027</span>
+              <span>→</span>
+            </button>
             <button
               onClick={handleCopyLink}
               className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 px-3.5 py-2 rounded-xl shadow-xs hover:border-indigo-300 dark:hover:border-indigo-700 transition-all"
