@@ -32,6 +32,8 @@ import { LecturesSection } from './components/LecturesSection';
 import { LeaderboardHub } from './components/LeaderboardHub';
 import { ScheduleView } from './components/ScheduleView';
 import { ExamCalendarPage } from './components/examCalendar/ExamCalendarPage';
+import { CounsellingCalendarPage } from './components/counselling/CounsellingCalendarPage';
+import { CutoffsRanksPage } from './components/cutoffs/CutoffsRanksPage';
 import { DashboardView } from './components/DashboardView';
 import { AuthPage } from './components/AuthPage';
 import { StudyResourcesVaultShowcase } from './components/vault/StudyResourcesVaultShowcase';
@@ -114,7 +116,8 @@ export const AppContent: React.FC = () => {
   const handleNavigate = (hash: string) => {
     window.location.hash = hash;
     setCurrentHash(hash);
-    if (hash.toLowerCase().includes('exam-calendar')) {
+    const lower = hash.toLowerCase();
+    if (lower.includes('exam-calendar') || lower.includes('counselling-calendar') || lower.includes('cut-offs-ranks')) {
       window.scrollTo(0, 0);
     }
   };
@@ -287,6 +290,10 @@ export const AppContent: React.FC = () => {
         />
       ) : currentHash === '#/exam-calendar' || currentHash === '#exam-calendar' || ((!currentHash || currentHash === '#' || currentHash === '#/') && window.location.pathname.toLowerCase() === '/exam-calendar') ? (
         <ExamCalendarPage onNavigate={handleNavigate} />
+      ) : currentHash === '#/counselling-calendar' || currentHash === '#counselling-calendar' || currentHash.startsWith('#/counselling-calendar/') || ((!currentHash || currentHash === '#' || currentHash === '#/') && window.location.pathname.toLowerCase().startsWith('/counselling-calendar')) ? (
+        <CounsellingCalendarPage onNavigate={handleNavigate} />
+      ) : currentHash === '#/cut-offs-ranks' || currentHash === '#cut-offs-ranks' || currentHash.startsWith('#/cut-offs-ranks/') || ((!currentHash || currentHash === '#' || currentHash === '#/') && window.location.pathname.toLowerCase().startsWith('/cut-offs-ranks')) ? (
+        <CutoffsRanksPage onNavigate={handleNavigate} />
       ) : currentHash === '#/schedule' || currentHash === '#schedule' || ((!currentHash || currentHash === '#' || currentHash === '#/') && window.location.pathname.toLowerCase() === '/schedule') ? (
         <ScheduleView
           onNavigate={handleNavigate}
@@ -315,8 +322,8 @@ export const AppContent: React.FC = () => {
             onOpenQuestionPaper={() => setQuestionPaperOpen(true)}
           />
 
-          {/* 1.5. 2026–27 Entrance Exam Calendar Spotlight Banner */}
-          <section aria-label="2026-27 Exam Calendar Spotlight" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
+          {/* 1.5. 2026–27 ADMISSIONS INTELLIGENCE SPOTLIGHT (3 Public 3D Hubs) */}
+          <section aria-label="2026-27 Admissions Intelligence Spotlight" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-5">
             <div className="rounded-3xl border border-amber-200/90 dark:border-amber-400/25 bg-gradient-to-r from-slate-900 via-[#0E1529] to-indigo-950 text-white p-5 sm:p-7 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-amber-300 font-bold">
@@ -337,6 +344,50 @@ export const AppContent: React.FC = () => {
               >
                 Open 3D Exam Calendar →
               </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className="rounded-3xl border border-cyan-300/60 dark:border-cyan-400/25 bg-gradient-to-br from-slate-900 via-[#0C1829] to-cyan-950/60 text-white p-6 shadow-xl flex flex-col justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-cyan-300 font-bold">
+                    JoSAA 5 Rounds · CSAB Special / NEUT · JAC · BITS
+                  </div>
+                  <h3 className="text-xl font-extrabold tracking-tight text-white">
+                    JEE Counselling Calendar 2026–27
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    52 date-wise milestones with Google Calendar export, SAF/PAF &amp; SREF fee matrices, Freeze/Float/Slide interactive simulator, NIRF college lists &amp; offline Document Checklist.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('#/counselling-calendar')}
+                  className="self-start px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition-all"
+                >
+                  Open Counselling Hub →
+                </button>
+              </div>
+
+              <div className="rounded-3xl border border-emerald-300/60 dark:border-emerald-400/25 bg-gradient-to-br from-slate-900 via-[#0C1D1B] to-emerald-950/60 text-white p-6 shadow-xl flex flex-col justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-emerald-300 font-bold">
+                    7 Interactive SVG Charts · Verbatim Official Archives
+                  </div>
+                  <h3 className="text-xl font-extrabold tracking-tight text-white">
+                    Cut-Offs, Ranks &amp; 3D Graphical Analysis
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    Interactive 8-year JEE Main percentiles (exact 7 decimals), IIT/NIT/IIIT/GFTI closing rank spans, CSAB Special relaxations, BITSAT 5-campus trends &amp; Marks-vs-Percentile curves.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('#/cut-offs-ranks')}
+                  className="self-start px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition-all"
+                >
+                  Open 3D Cut-Offs Hub →
+                </button>
+              </div>
             </div>
           </section>
 

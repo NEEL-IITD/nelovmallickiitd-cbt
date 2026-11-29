@@ -280,6 +280,20 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               <span>→</span>
             </button>
             <button
+              onClick={() => onNavigate('#/counselling-calendar')}
+              className="inline-flex items-center gap-2 text-xs font-bold text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-400/30 px-3.5 py-2 rounded-xl hover:bg-cyan-100 dark:hover:bg-cyan-500/20 transition-all"
+            >
+              <span>🎓 JoSAA &amp; CSAB Calendar</span>
+              <span>→</span>
+            </button>
+            <button
+              onClick={() => onNavigate('#/cut-offs-ranks')}
+              className="inline-flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-400/30 px-3.5 py-2 rounded-xl hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-all"
+            >
+              <span>📊 Cut-Offs &amp; 3D Charts</span>
+              <span>→</span>
+            </button>
+            <button
               onClick={handleCopyLink}
               className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 px-3.5 py-2 rounded-xl shadow-xs hover:border-indigo-300 dark:hover:border-indigo-700 transition-all"
             >

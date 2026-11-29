@@ -291,17 +291,98 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             </button>
 
-            {/* DIRECT LINK 2.5: Exam Calendar 2026-27 */}
-            <button
-              type="button"
-              onClick={() => navigateTo('#/exam-calendar')}
-              className="px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-600 dark:hover:text-amber-300 whitespace-nowrap"
+            {/* DROPDOWN 2.5: Admissions, Calendars & Cut-Offs */}
+            <div
+              className="relative"
+              onMouseEnter={() => handleMouseEnter('admissions')}
+              onMouseLeave={handleMouseLeave}
             >
-              <span>Exam Calendar</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700">
-                25
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => handleDropdownToggle('admissions')}
+                aria-expanded={activeDropdown === 'admissions'}
+                className={`px-2 xl:px-2.5 py-2 rounded-xl transition-all flex items-center gap-1 whitespace-nowrap ${
+                  activeDropdown === 'admissions'
+                    ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold'
+                    : 'hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-600 dark:hover:text-amber-300'
+                }`}
+              >
+                <span>Admissions &amp; Cut-Offs</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700">
+                  3D
+                </span>
+                <svg
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${activeDropdown === 'admissions' ? 'rotate-180' : ''}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              {activeDropdown === 'admissions' && (
+                <div className="absolute left-0 mt-1.5 w-80 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/95 dark:bg-[#0D1426]/95 backdrop-blur-xl p-2 shadow-2xl z-50 text-xs animate-in fade-in slide-in-from-top-1 space-y-1">
+                  <div className="px-3 py-1.5 text-[10px] font-extrabold tracking-wider text-slate-400 uppercase">
+                    Public Admissions &amp; Analytics Hubs
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('#/exam-calendar')}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-950/30 text-left transition-colors"
+                  >
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
+                        <span>📅 Exam Calendar 2026–27</span>
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">25 Exams</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">JEE, BITSAT, VITEEE &amp; official dates</p>
+                    </div>
+                    <span className="text-amber-500">→</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('#/counselling-calendar')}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-cyan-50 dark:hover:bg-cyan-950/30 text-left transition-colors"
+                  >
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
+                        <span>🎓 Counselling Calendar</span>
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-cyan-100 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-300">JoSAA + CSAB</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">Round schedules, SAF/PAF, docs &amp; JAC/BITS</p>
+                    </div>
+                    <span className="text-cyan-500">→</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('#/cut-offs-ranks')}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-left transition-colors"
+                  >
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
+                        <span>📊 Cut-Offs, Ranks &amp; 3D Charts</span>
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">7 Charts</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">JEE Main, Adv, IIT/NIT OR-CR, CSAB &amp; BITSAT</p>
+                    </div>
+                    <span className="text-emerald-500">→</span>
+                  </button>
+
+                  <div className="my-1 border-t border-slate-100 dark:border-zinc-800/80" />
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('#/schedule')}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-left transition-colors"
+                  >
+                    <span className="font-bold text-indigo-700 dark:text-indigo-300">🗓️ 2027 PTM Planner (20 Mock Tests)</span>
+                    <span className="text-indigo-500">→</span>
+                  </button>
+                </div>
+              )}
+            </div>
 
             {/* DROPDOWN 3: Resources Vault */}
             <div
@@ -808,7 +889,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             </button>
 
-            {/* Direct: Exam Calendar 2026-27 */}
+            {/* Direct: Exam Calendar, Counselling Calendar & Cut-Offs */}
             <button
               type="button"
               onClick={() => navigateTo('#/exam-calendar')}
@@ -819,6 +900,32 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950">
                 25 Exams
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateTo('#/counselling-calendar')}
+              className="w-full text-left p-3 rounded-xl border border-cyan-200/80 dark:border-cyan-500/30 bg-cyan-50/60 dark:bg-cyan-950/20 text-xs font-bold text-cyan-900 dark:text-cyan-200 flex items-center justify-between hover:bg-cyan-100/70 dark:hover:bg-cyan-950/40"
+            >
+              <span className="flex items-center gap-2">
+                <span>🎓</span> Counselling Calendar 2026–27
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-400 text-slate-950">
+                JoSAA + CSAB
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateTo('#/cut-offs-ranks')}
+              className="w-full text-left p-3 rounded-xl border border-emerald-200/80 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/20 text-xs font-bold text-emerald-900 dark:text-emerald-200 flex items-center justify-between hover:bg-emerald-100/70 dark:hover:bg-emerald-950/40"
+            >
+              <span className="flex items-center gap-2">
+                <span>📊</span> Cut-Offs, Ranks &amp; 3D Charts
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-400 text-slate-950">
+                7 Charts
               </span>
             </button>
 
