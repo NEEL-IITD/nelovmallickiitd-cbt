@@ -85,6 +85,8 @@ export const ExerciseTestShellModal: React.FC<ExerciseTestShellModalProps> = ({
   const [testSubmitted, setTestSubmitted] = useState<boolean>(false);
   const [scoreSummary, setScoreSummary] = useState<any>(null);
   const [showVirtualKeypad, setShowVirtualKeypad] = useState<boolean>(false);
+  const responsesRef = useRef<Record<number, any>>({});
+  useEffect(() => { responsesRef.current = responses; }, [responses]);
 
   // Timer
   useEffect(() => {
@@ -119,29 +121,36 @@ export const ExerciseTestShellModal: React.FC<ExerciseTestShellModalProps> = ({
 
   // Response handlers
   const handleSingleSelect = (optIndex: number) => {
-    setResponses(prev => ({ ...prev, [selectedQuestion]: optIndex }));
+    const next = { ...responsesRef.current, [selectedQuestion]: optIndex };
+    responsesRef.current = next;
+    setResponses(next);
   };
 
   const handleMultiSelect = (optIndex: number) => {
-    setResponses(prev => {
-      const currentList: number[] = Array.isArray(prev[selectedQuestion]) ? [...prev[selectedQuestion]] : [];
-      const idx = currentList.indexOf(optIndex);
-      if (idx !== -1) {
-        currentList.splice(idx, 1);
-      } else {
-        currentList.push(optIndex);
-        currentList.sort((a, b) => a - b);
-      }
-      return { ...prev, [selectedQuestion]: currentList };
-    });
+    const prev = responsesRef.current;
+    const currentList: number[] = Array.isArray(prev[selectedQuestion]) ? [...prev[selectedQuestion]] : [];
+    const idx = currentList.indexOf(optIndex);
+    if (idx !== -1) {
+      currentList.splice(idx, 1);
+    } else {
+      currentList.push(optIndex);
+      currentList.sort((a, b) => a - b);
+    }
+    const next = { ...prev, [selectedQuestion]: currentList };
+    responsesRef.current = next;
+    setResponses(next);
   };
 
   const handleNumericalChange = (val: string) => {
-    setResponses(prev => ({ ...prev, [selectedQuestion]: val }));
+    const next = { ...responsesRef.current };
+    if (val === '') delete next[selectedQuestion];
+    else next[selectedQuestion] = val;
+    responsesRef.current = next;
+    setResponses(next);
   };
 
   const handleKeypadPress = (key: string) => {
-    const currentVal = String(responses[selectedQuestion] !== undefined ? responses[selectedQuestion] : '');
+    const currentVal = String(responsesRef.current[selectedQuestion] !== undefined ? responsesRef.current[selectedQuestion] : '');
     if (key === 'clear') {
       handleNumericalChange('');
     } else if (key === 'backspace') {
@@ -162,11 +171,10 @@ export const ExerciseTestShellModal: React.FC<ExerciseTestShellModalProps> = ({
   };
 
   const handleClearResponse = () => {
-    setResponses(prev => {
-      const copy = { ...prev };
-      delete copy[selectedQuestion];
-      return copy;
-    });
+    const copy = { ...responsesRef.current };
+    delete copy[selectedQuestion];
+    responsesRef.current = copy;
+    setResponses(copy);
   };
 
   const handleMarkForReview = () => {
@@ -189,6 +197,7 @@ export const ExerciseTestShellModal: React.FC<ExerciseTestShellModalProps> = ({
     hasSubmittedRef.current = true;
     setIsSubmitting(true);
     setShowSubmitModal(false);
+    const activeResponses = responsesRef.current || responses;
     const timeTaken = defaultDuration - timeLeft;
     let totalScore = 0;
     let totalMaxMarks = 0;
@@ -202,7 +211,7 @@ export const ExerciseTestShellModal: React.FC<ExerciseTestShellModalProps> = ({
     if (isRealJsonTest && questionsList) {
       questionsList.forEach((q, idx) => {
         const qNum = idx + 1;
-        const resp = responses[qNum];
+        const resp = activeResponses[qNum] ?? activeResponses[String(qNum) as any];
         const defMarking = testData.defaultMarking || { correct: 4, incorrect: -1, unattempted: 0 };
         const qCorrectMarks = q.marking?.correct || defMarking.correct || 4;
         const qIncorrectMarks = q.marking?.incorrect || defMarking.incorrect || -1;

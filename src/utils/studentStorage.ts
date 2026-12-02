@@ -146,6 +146,27 @@ export const studentStorage = {
   _inFlightSubmissions: new Set<string>(),
   _lastAttemptsError: null as any,
 
+  /** Build genuine-schema `mistake_tags` metadata preserving review/status & evaluation counts. */
+  _buildAttemptMistakeTags(attemptRecord: any, extraFields: Record<string, any> = {}): Record<string, any> {
+    const attemptStatuses = attemptRecord?.questionStatuses || attemptRecord?.statuses || {};
+    const markedAnsweredIds = Object.keys(attemptStatuses).filter((k) => attemptStatuses[k] === 'marked_answered');
+    const markedOnlyIds = Object.keys(attemptStatuses).filter((k) => attemptStatuses[k] === 'marked');
+    return {
+      ...(attemptRecord?.mistakeTags || {}),
+      submission_trigger: attemptRecord?.submissionTrigger || 'manual',
+      question_statuses: attemptStatuses,
+      marked_for_review: attemptRecord?.markedForReview || [...markedAnsweredIds, ...markedOnlyIds],
+      marked_answered_ids: markedAnsweredIds,
+      marked_only_ids: markedOnlyIds,
+      attempted_count: attemptRecord?.attemptedCount ?? null,
+      correct_count: attemptRecord?.correctCount ?? null,
+      partial_count: attemptRecord?.partialCount ?? null,
+      incorrect_count: attemptRecord?.incorrectCount ?? null,
+      unattempted_count: attemptRecord?.unattemptedCount ?? null,
+      ...extraFields
+    };
+  },
+
   async saveAttempt(userId: string, attemptRecord: TestAttemptRecord): Promise<void> {
     if (!userId) return;
 
@@ -255,21 +276,15 @@ export const studentStorage = {
             code: canonicalCode,
             obtained_marks: obtainedNum,
             total_marks: totalNum,
-            score: obtainedNum,
-            max_score: totalNum,
             percentage: Number(attemptRecord.percentage ?? 0),
             accuracy: Number(attemptRecord.accuracy ?? 0),
             time_taken_seconds: timeSec,
-            time_spent_seconds: timeSec,
             estimated_rank_label: attemptRecord.predictedAirDisplay || 'AIR Qualified',
             subject_breakdown: attemptRecord.subjectStats || (attemptRecord as any).subjectBreakdown || {},
             responses: attemptRecord.responses || {},
             time_per_question: attemptRecord.questionTimings || attemptRecord.question_timings || attemptRecord.timePerQuestion || {},
             question_timings: attemptRecord.questionTimings || attemptRecord.question_timings || attemptRecord.timePerQuestion || {},
-            mistake_tags: {
-              ...(attemptRecord.mistakeTags || {}),
-              submission_trigger: (attemptRecord as any).submissionTrigger || 'manual'
-            },
+            mistake_tags: this._buildAttemptMistakeTags(attemptRecord),
             submitted_at: normalizedRecord.completedAt,
             updated_at: new Date().toISOString()
           };
@@ -281,8 +296,8 @@ export const studentStorage = {
               if (error) {
                 console.warn(`[Supabase] saveAttempt try ${tryIdx + 1} warning:`, error.message);
                 if ((error as any).status === 400 || (error as any).code === '42703' || /column|schema cache/i.test(error.message || '')) {
-                  ['question_timings', 'test_type', 'score', 'max_score', 'time_spent_seconds', 'updated_at'].forEach((col) => {
-                    if (col in payload && (error.message?.includes(col) || col !== 'status')) {
+                  ['question_timings', 'test_type', 'updated_at', 'time_taken_seconds'].forEach((col) => {
+                    if (col in payload && String(error.message || '').includes(col)) {
                       delete payload[col];
                     }
                   });
@@ -358,8 +373,9 @@ export const studentStorage = {
       this._inFlightSubmissions.delete(flightKey);
     }
   },
+  _isSyncingAttempts: false,
   async syncLocalAttemptsToSupabase(): Promise<{ synced: number; pending: number }> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (this._isSyncingAttempts || !isSupabaseConfigured || !supabase) {
       return { synced: 0, pending: 0 };
     }
 
@@ -374,15 +390,20 @@ export const studentStorage = {
       return { synced: 0, pending: 0 };
     }
 
+    this._isSyncingAttempts = true;
+    try {
     const candidates: any[] = [];
     const seenCandIds = new Set<string>();
+    const userAttemptKey = `nelov_${authUser.id}_attempts`;
+    let userAttemptsList: any[] | null = null;
+    let localMutated = false;
     try {
       const qRaw = localStorage.getItem('nelov_pending_sync_attempts');
       if (qRaw) {
         const list = JSON.parse(qRaw);
         if (Array.isArray(list)) {
           list.forEach((item: any) => {
-            if (item && !seenCandIds.has(item.id)) {
+            if (item && item.userId === authUser.id && !item._cloudSyncBlocked && !seenCandIds.has(item.id)) {
               if (item.id) seenCandIds.add(item.id);
               candidates.push(item);
             }
@@ -390,26 +411,42 @@ export const studentStorage = {
         }
       }
 
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('nelov_') && key.endsWith('_attempts')) {
-          const raw = localStorage.getItem(key);
-          if (raw) {
-            const list = JSON.parse(raw);
-            if (Array.isArray(list)) {
-              list.forEach((item: any) => {
-                if (item && item.id && !seenCandIds.has(item.id)) {
-                  seenCandIds.add(item.id);
-                  candidates.push(item);
-                }
-              });
+      const rawUserAttempts = localStorage.getItem(userAttemptKey);
+      if (rawUserAttempts) {
+        const list = JSON.parse(rawUserAttempts);
+        if (Array.isArray(list)) {
+          userAttemptsList = list;
+          list.forEach((item: any) => {
+            if (item && item.id && (!item.userId || item.userId === authUser.id) && !item._cloudSyncBlocked && !seenCandIds.has(item.id)) {
+              seenCandIds.add(item.id);
+              candidates.push(item);
             }
-          }
+          });
         }
       }
     } catch (e) {}
 
-    if (candidates.length === 0) return { synced: 0, pending: 0 };
+    const scrubPendingQueue = (dropIds: Set<string> = new Set()) => {
+      try {
+        const qRaw = localStorage.getItem('nelov_pending_sync_attempts');
+        if (!qRaw) return;
+        const list = JSON.parse(qRaw);
+        if (!Array.isArray(list)) return;
+        const remaining = list.filter((item: any) => item && item.userId && !dropIds.has(item.id));
+        if (remaining.length !== list.length) {
+          if (remaining.length > 0) {
+            localStorage.setItem('nelov_pending_sync_attempts', JSON.stringify(remaining));
+          } else {
+            localStorage.removeItem('nelov_pending_sync_attempts');
+          }
+        }
+      } catch (e) {}
+    };
+
+    if (candidates.length === 0) {
+      scrubPendingQueue();
+      return { synced: 0, pending: 0 };
+    }
 
     try {
       await supabase.from('profiles').upsert({
@@ -421,18 +458,46 @@ export const studentStorage = {
     } catch (pe) {}
 
     const existingIds = new Set<string>();
+    const existingByFingerprint = new Map<string, string>();
+    const toFp = (tid?: string, ts?: string) => {
+      if (!tid || !ts) return '';
+      const ms = Date.parse(ts);
+      return Number.isFinite(ms) ? `${tid}::${new Date(ms).toISOString()}` : '';
+    };
     try {
       const { data: userAttempts } = await supabase
         .from('test_attempts')
-        .select('id')
+        .select('id, test_id, submitted_at')
         .eq('user_id', authUser.id);
       if (Array.isArray(userAttempts)) {
-        userAttempts.forEach((a: any) => existingIds.add(a.id));
+        userAttempts.forEach((a: any) => {
+          if (a?.id) existingIds.add(a.id);
+          const fp = toFp(a?.test_id, a?.submitted_at);
+          if (fp && a?.id) existingByFingerprint.set(fp, a.id);
+        });
       }
     } catch (e) {}
 
+    const dropIds = new Set<string>();
     let syncedCount = 0;
     for (const attempt of candidates) {
+      const origId = attempt.id;
+      const canonAttempt = canonicalizeAttemptTest(attempt.testId || attempt.testCode, attempt.testCode || attempt.code, attempt.examType);
+      const rawTs = attempt.completedAt || attempt.submittedAt;
+      const submittedIso = rawTs && Number.isFinite(Date.parse(rawTs)) ? new Date(Date.parse(rawTs)).toISOString() : new Date().toISOString();
+      const fp = rawTs ? toFp(canonAttempt.testId, submittedIso) : '';
+
+      if (fp && existingByFingerprint.has(fp)) {
+        const cloudUuid = existingByFingerprint.get(fp)!;
+        if (attempt.id !== cloudUuid) {
+          attempt.id = cloudUuid;
+          localMutated = true;
+        }
+        if (origId) dropIds.add(origId);
+        dropIds.add(cloudUuid);
+        continue;
+      }
+
       let attId = attempt.id;
       if (!attId || !uuidRegex.test(attId)) {
         attId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
@@ -440,11 +505,15 @@ export const studentStorage = {
           return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
         });
         attempt.id = attId;
+        localMutated = true;
       }
 
-      if (existingIds.has(attId)) continue;
+      if (existingIds.has(attId)) {
+        if (origId) dropIds.add(origId);
+        dropIds.add(attId);
+        continue;
+      }
 
-      const canonAttempt = canonicalizeAttemptTest(attempt.testId || attempt.testCode, attempt.testCode || attempt.code, attempt.examType);
       const timeSec = attempt.timeTakenSeconds || (attempt.timeSpentTotal ? Math.round(attempt.timeSpentTotal) : 0);
       const payload: Record<string, any> = {
         id: attId,
@@ -464,12 +533,8 @@ export const studentStorage = {
         responses: attempt.responses || {},
         time_per_question: attempt.questionTimings || attempt.question_timings || attempt.timePerQuestion || {},
         question_timings: attempt.questionTimings || attempt.question_timings || attempt.timePerQuestion || {},
-        mistake_tags: {
-          ...(attempt.mistakeTags || {}),
-          submission_trigger: attempt.submissionTrigger || 'manual',
-          sync_recovery: true
-        },
-        submitted_at: attempt.completedAt || attempt.submittedAt || new Date().toISOString()
+        mistake_tags: this._buildAttemptMistakeTags(attempt, { sync_recovery: true }),
+        submitted_at: submittedIso
       };
 
       try {
@@ -481,27 +546,31 @@ export const studentStorage = {
         }
         if (!error) {
           existingIds.add(attId);
+          if (fp) existingByFingerprint.set(fp, attId);
+          if (origId) dropIds.add(origId);
+          dropIds.add(attId);
           syncedCount++;
+        } else if ((error as any).status === 403 || (error as any).code === '42501' || /row-level security/i.test(error.message || '')) {
+          attempt._cloudSyncBlocked = true;
+          localMutated = true;
+          if (origId) dropIds.add(origId);
+          dropIds.add(attId);
         }
       } catch (err) {}
     }
 
-    try {
-      const qRaw = localStorage.getItem('nelov_pending_sync_attempts');
-      if (qRaw) {
-        const list = JSON.parse(qRaw);
-        if (Array.isArray(list)) {
-          const remaining = list.filter((item: any) => !existingIds.has(item.id));
-          if (remaining.length > 0) {
-            localStorage.setItem('nelov_pending_sync_attempts', JSON.stringify(remaining));
-          } else {
-            localStorage.removeItem('nelov_pending_sync_attempts');
-          }
-        }
-      }
-    } catch (e) {}
+    if (localMutated && Array.isArray(userAttemptsList)) {
+      try {
+        localStorage.setItem(userAttemptKey, JSON.stringify(userAttemptsList));
+      } catch (e) {}
+    }
+
+    scrubPendingQueue(dropIds);
 
     return { synced: syncedCount, pending: candidates.length - syncedCount };
+    } finally {
+      this._isSyncingAttempts = false;
+    }
   },
 
   getAttempts(userId: string): TestAttemptRecord[] {

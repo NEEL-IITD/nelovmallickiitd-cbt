@@ -1022,29 +1022,45 @@
             }
           }
 
+          const rawStatuses = stamped.statuses || {};
+          const markedOnlyList = Object.keys(rawStatuses).filter((k) => rawStatuses[k] === 'marked' || rawStatuses[k] === 'marked_answered');
           const draftPayload = {
             ...(draftId ? { id: draftId } : {}),
             user_id: authUid,
             test_id: canon.testId,
             exam_type: canon.examType,
             test_type: canon.testType,
-            code: canon.code,
             status: 'in_progress',
+            code: canon.code,
             responses: stamped.responses || {},
-            marked_for_review: stamped.markedForReview || stamped.reviewSet || [],
-            time_remaining_seconds: stamped.timeLeftSeconds ?? stamped.timeRemainingSeconds ?? null,
-            time_spent_seconds: stamped.timeSpentSeconds ?? 0,
+            time_taken_seconds: stamped.timeSpentSeconds ?? 0,
             time_per_question: stamped.questionTimings || {},
+            question_timings: stamped.questionTimings || {},
             obtained_marks: 0,
             total_marks: stamped.totalMaxMarks || 300,
             percentage: 0,
             accuracy: 0,
+            mistake_tags: {
+              ...(stamped.mistakeTags || {}),
+              question_statuses: rawStatuses,
+              marked_for_review: markedOnlyList,
+              time_remaining_seconds: stamped.timeLeft ?? stamped.timeLeftSeconds ?? stamped.timeRemainingSeconds ?? null,
+              draft_current_q_index: stamped.currentQIndex ?? 0,
+              draft_exam_end_time: stamped.examEndTime ?? null
+            },
             updated_at: new Date().toISOString()
           };
 
-          const { error } = await supabaseClient
+          let { error } = await supabaseClient
             .from('test_attempts')
             .upsert(draftPayload, { onConflict: 'id' });
+          if (error && (error.status === 400 || error.code === '42703' || /column|schema cache/i.test(error.message || ''))) {
+            ['question_timings', 'test_type', 'updated_at', 'time_taken_seconds'].forEach((col) => {
+              if (col in draftPayload && String(error.message || '').includes(col)) delete draftPayload[col];
+            });
+            const resRetry = await supabaseClient.from('test_attempts').upsert(draftPayload, { onConflict: 'id' });
+            error = resRetry.error;
+          }
           if (!error) emitSyncStatus('saved', 'Session synced');
         } catch (e) {}
       }, 1400);
@@ -1105,6 +1121,27 @@
             .catch(() => {});
         }
       } catch (e) {}
+    },
+
+    /** Build genuine-schema `mistake_tags` metadata preserving review/status & evaluation counts. */
+    _buildAttemptMistakeTags(attemptRecord, extraFields = {}) {
+      const attemptStatuses = attemptRecord?.questionStatuses || attemptRecord?.statuses || {};
+      const markedAnsweredIds = Object.keys(attemptStatuses).filter((k) => attemptStatuses[k] === 'marked_answered');
+      const markedOnlyIds = Object.keys(attemptStatuses).filter((k) => attemptStatuses[k] === 'marked');
+      return {
+        ...(attemptRecord?.mistakeTags || {}),
+        submission_trigger: attemptRecord?.submissionTrigger || 'manual',
+        question_statuses: attemptStatuses,
+        marked_for_review: attemptRecord?.markedForReview || [...markedAnsweredIds, ...markedOnlyIds],
+        marked_answered_ids: markedAnsweredIds,
+        marked_only_ids: markedOnlyIds,
+        attempted_count: attemptRecord?.attemptedCount ?? null,
+        correct_count: attemptRecord?.correctCount ?? null,
+        partial_count: attemptRecord?.partialCount ?? null,
+        incorrect_count: attemptRecord?.incorrectCount ?? null,
+        unattempted_count: attemptRecord?.unattemptedCount ?? null,
+        ...extraFields
+      };
     },
 
     async saveAttempt(userId, attemptRecord) {
@@ -1208,22 +1245,15 @@
           code: canonicalCode,
           obtained_marks: obtainedMarksNum,
           total_marks: totalMarksNum,
-          score: obtainedMarksNum,
-          max_score: totalMarksNum,
           percentage: Number(attemptRecord.percentage ?? 0),
           accuracy: Number(attemptRecord.accuracy ?? 0),
           time_taken_seconds: timeSec,
-          time_spent_seconds: timeSec,
           estimated_rank_label: attemptRecord.predictedAirDisplay || 'AIR Qualified',
           subject_breakdown: attemptRecord.subjectStats || attemptRecord.subjectBreakdown || {},
           responses: attemptRecord.responses || {},
-          marked_for_review: attemptRecord.markedForReview || [],
           time_per_question: attemptRecord.questionTimings || attemptRecord.question_timings || attemptRecord.timePerQuestion || {},
           question_timings: attemptRecord.questionTimings || attemptRecord.question_timings || attemptRecord.timePerQuestion || {},
-          mistake_tags: {
-            ...(attemptRecord.mistakeTags || {}),
-            submission_trigger: attemptRecord.submissionTrigger || 'manual'
-          },
+          mistake_tags: this._buildAttemptMistakeTags(attemptRecord),
           submitted_at: attemptRecord.completedAt || attemptRecord.submittedAt || new Date().toISOString(),
           updated_at: new Date().toISOString()
         };
@@ -1235,10 +1265,10 @@
             const { data, error } = await supabaseClient.from('test_attempts').upsert(payload, { onConflict: 'id' });
             if (error) {
               console.warn(`[Supabase] saveAttempt try ${tryIdx + 1} warning:`, error.message);
-              // Fallback: If DB schema is missing additive columns yet, strip them and retry insert
+              // Fallback: If DB schema is missing additive columns yet, strip only columns named by error message
               if (error.status === 400 || error.code === '42703' || /column|schema cache/i.test(error.message || '')) {
-                ['question_timings', 'test_type', 'status', 'score', 'max_score', 'time_spent_seconds', 'marked_for_review', 'updated_at'].forEach((col) => {
-                  if (col in payload && (error.message?.includes(col) || col !== 'status')) {
+                ['question_timings', 'test_type', 'updated_at', 'time_taken_seconds'].forEach((col) => {
+                  if (col in payload && String(error.message || '').includes(col)) {
                     delete payload[col];
                   }
                 });
@@ -1311,7 +1341,11 @@
         this._inFlightSubmissions.delete(flightKey);
       }
     },
+    _isSyncingAttempts: false,
     async syncLocalAttemptsToSupabase() {
+      if (this._isSyncingAttempts) {
+        return { synced: 0, pending: 0 };
+      }
       if (!window.authService?.isCloudConnected() || !supabaseClient) {
         return { synced: 0, pending: 0 };
       }
@@ -1327,16 +1361,21 @@
         return { synced: 0, pending: 0 };
       }
 
-      // Collect local attempt candidates from pending sync and all student storage keys
+      this._isSyncingAttempts = true;
+      try {
+      // Collect local attempt candidates scoped strictly to current authenticated user
       const candidates = [];
       const seenCandIds = new Set();
+      const userAttemptKey = `nelov_${authUser.id}_attempts`;
+      let userAttemptsList = null;
+      let localMutated = false;
       try {
         const qRaw = localStorage.getItem('nelov_pending_sync_attempts');
         if (qRaw) {
           const list = JSON.parse(qRaw);
           if (Array.isArray(list)) {
             list.forEach(item => {
-              if (item && !seenCandIds.has(item.id)) {
+              if (item && item.userId === authUser.id && !item._cloudSyncBlocked && !seenCandIds.has(item.id)) {
                 if (item.id) seenCandIds.add(item.id);
                 candidates.push(item);
               }
@@ -1344,26 +1383,43 @@
           }
         }
 
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && key.startsWith('nelov_') && key.endsWith('_attempts')) {
-            const raw = localStorage.getItem(key);
-            if (raw) {
-              const list = JSON.parse(raw);
-              if (Array.isArray(list)) {
-                list.forEach(item => {
-                  if (item && item.id && !seenCandIds.has(item.id)) {
-                    seenCandIds.add(item.id);
-                    candidates.push(item);
-                  }
-                });
+        const rawUserAttempts = localStorage.getItem(userAttemptKey);
+        if (rawUserAttempts) {
+          const list = JSON.parse(rawUserAttempts);
+          if (Array.isArray(list)) {
+            userAttemptsList = list;
+            list.forEach(item => {
+              if (item && item.id && (!item.userId || item.userId === authUser.id) && !item._cloudSyncBlocked && !seenCandIds.has(item.id)) {
+                seenCandIds.add(item.id);
+                candidates.push(item);
               }
-            }
+            });
           }
         }
       } catch (e) {}
 
-      if (candidates.length === 0) return { synced: 0, pending: 0 };
+      // Even if candidates is empty, scrub any legacy unowned poison items from pending queue
+      const scrubPendingQueue = (dropIds = new Set()) => {
+        try {
+          const qRaw = localStorage.getItem('nelov_pending_sync_attempts');
+          if (!qRaw) return;
+          const list = JSON.parse(qRaw);
+          if (!Array.isArray(list)) return;
+          const remaining = list.filter(item => item && item.userId && !dropIds.has(item.id));
+          if (remaining.length !== list.length) {
+            if (remaining.length > 0) {
+              localStorage.setItem('nelov_pending_sync_attempts', JSON.stringify(remaining));
+            } else {
+              localStorage.removeItem('nelov_pending_sync_attempts');
+            }
+          }
+        } catch (e) {}
+      };
+
+      if (candidates.length === 0) {
+        scrubPendingQueue();
+        return { synced: 0, pending: 0 };
+      }
 
       // Ensure profile row exists
       try {
@@ -1375,20 +1431,48 @@
         }, { onConflict: 'id', ignoreDuplicates: true });
       } catch (pe) {}
 
-      // Check existing attempts in Supabase for this user
+      // Check existing attempts in Supabase for this user by both UUID & (test_id, submitted_at) fingerprint
       const existingIds = new Set();
+      const existingByFingerprint = new Map();
+      const toFp = (tid, ts) => {
+        if (!tid || !ts) return '';
+        const ms = Date.parse(ts);
+        return Number.isFinite(ms) ? `${tid}::${new Date(ms).toISOString()}` : '';
+      };
       try {
         const { data: userAttempts } = await supabaseClient
           .from('test_attempts')
-          .select('id')
+          .select('id, test_id, submitted_at')
           .eq('user_id', authUser.id);
         if (Array.isArray(userAttempts)) {
-          userAttempts.forEach(a => existingIds.add(a.id));
+          userAttempts.forEach(a => {
+            if (a?.id) existingIds.add(a.id);
+            const fp = toFp(a?.test_id, a?.submitted_at);
+            if (fp && a?.id) existingByFingerprint.set(fp, a.id);
+          });
         }
       } catch (e) {}
 
+      const dropIds = new Set();
       let syncedCount = 0;
       for (const attempt of candidates) {
+        const origId = attempt.id;
+        const canonRecovery = this._canonicalizeTestKey(attempt.testId || attempt.testCode, attempt.testCode || attempt.code);
+        const rawTs = attempt.completedAt || attempt.submittedAt;
+        const submittedIso = rawTs && Number.isFinite(Date.parse(rawTs)) ? new Date(Date.parse(rawTs)).toISOString() : new Date().toISOString();
+        const fp = rawTs ? toFp(canonRecovery.testId, submittedIso) : '';
+
+        if (fp && existingByFingerprint.has(fp)) {
+          const cloudUuid = existingByFingerprint.get(fp);
+          if (attempt.id !== cloudUuid) {
+            attempt.id = cloudUuid;
+            localMutated = true;
+          }
+          if (origId) dropIds.add(origId);
+          dropIds.add(cloudUuid);
+          continue;
+        }
+
         let attId = attempt.id;
         if (!attId || !uuidRegex.test(attId)) {
           attId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
@@ -1396,11 +1480,15 @@
             return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
           });
           attempt.id = attId;
+          localMutated = true;
         }
 
-        if (existingIds.has(attId)) continue;
+        if (existingIds.has(attId)) {
+          if (origId) dropIds.add(origId);
+          dropIds.add(attId);
+          continue;
+        }
 
-        const canonRecovery = this._canonicalizeTestKey(attempt.testId || attempt.testCode, attempt.testCode || attempt.code);
         const timeSec = attempt.timeTakenSeconds || (attempt.timeSpentTotal ? Math.round(attempt.timeSpentTotal) : 0);
         const payload = {
           id: attId,
@@ -1420,12 +1508,8 @@
           responses: attempt.responses || {},
           time_per_question: attempt.questionTimings || attempt.question_timings || attempt.timePerQuestion || {},
           question_timings: attempt.questionTimings || attempt.question_timings || attempt.timePerQuestion || {},
-          mistake_tags: {
-            ...(attempt.mistakeTags || {}),
-            submission_trigger: attempt.submissionTrigger || 'manual',
-            sync_recovery: true
-          },
-          submitted_at: attempt.completedAt || attempt.submittedAt || new Date().toISOString()
+          mistake_tags: this._buildAttemptMistakeTags(attempt, { sync_recovery: true }),
+          submitted_at: submittedIso
         };
 
         try {
@@ -1439,28 +1523,33 @@
           }
           if (!error) {
             existingIds.add(attId);
+            if (fp) existingByFingerprint.set(fp, attId);
+            if (origId) dropIds.add(origId);
+            dropIds.add(attId);
             syncedCount++;
+          } else if (error.status === 403 || error.code === '42501' || /row-level security/i.test(error.message || '')) {
+            // Foreign-owned UUID conflict: block future retries & drop from pending queue permanently
+            attempt._cloudSyncBlocked = true;
+            localMutated = true;
+            if (origId) dropIds.add(origId);
+            dropIds.add(attId);
           }
         } catch (err) {}
       }
 
-      // Clean up synced items from pending sync queue
-      try {
-        const qRaw = localStorage.getItem('nelov_pending_sync_attempts');
-        if (qRaw) {
-          const list = JSON.parse(qRaw);
-          if (Array.isArray(list)) {
-            const remaining = list.filter(item => !existingIds.has(item.id));
-            if (remaining.length > 0) {
-              localStorage.setItem('nelov_pending_sync_attempts', JSON.stringify(remaining));
-            } else {
-              localStorage.removeItem('nelov_pending_sync_attempts');
-            }
-          }
-        }
-      } catch (e) {}
+      if (localMutated && Array.isArray(userAttemptsList)) {
+        try {
+          localStorage.setItem(userAttemptKey, JSON.stringify(userAttemptsList));
+        } catch (e) {}
+      }
+
+      // Clean up synced, rejected & unowned items from pending sync queue
+      scrubPendingQueue(dropIds);
 
       return { synced: syncedCount, existing: existingIds.size };
+      } finally {
+        this._isSyncingAttempts = false;
+      }
     },
 
     getAttempts(userId) {
@@ -1808,23 +1897,40 @@
 
         if (!error && data) {
           const completedRows = data.filter(d => d.status !== 'in_progress');
-          const records = completedRows.map(d => ({
-            id: d.id,
-            testId: d.test_id,
-            testCode: d.code,
-            testTitle: `${d.exam_type} – ${d.code} Mock Test`,
-            examType: d.exam_type,
-            totalMarksScored: Number(d.obtained_marks),
-            totalMaxMarks: Number(d.total_marks),
-            percentage: Number(d.percentage),
-            accuracy: Number(d.accuracy),
-            predictedAirDisplay: d.estimated_rank_label,
-            completedAt: d.submitted_at,
-            subjectStats: d.subject_breakdown,
-            responses: d.responses,
-            timePerQuestion: d.time_per_question,
-            mistakeTags: d.mistake_tags
-          }));
+          const records = completedRows.map(d => {
+            const mTags = d.mistake_tags || {};
+            const qStatuses = mTags.question_statuses || {};
+            return {
+              id: d.id,
+              testId: d.test_id,
+              testCode: d.code,
+              testTitle: `${d.exam_type} – ${d.code} Mock Test`,
+              examType: d.exam_type,
+              testType: d.test_type || (String(d.test_id || '').includes('chapter') ? 'chapter_exercise' : 'mock'),
+              status: d.status || 'completed',
+              totalMarksScored: Number(d.obtained_marks),
+              totalMaxMarks: Number(d.total_marks),
+              percentage: Number(d.percentage),
+              accuracy: Number(d.accuracy),
+              attemptedCount: mTags.attempted_count ?? (d.responses ? Object.keys(d.responses).length : undefined),
+              correctCount: mTags.correct_count,
+              partialCount: mTags.partial_count,
+              incorrectCount: mTags.incorrect_count,
+              unattemptedCount: mTags.unattempted_count,
+              timeTakenSeconds: Number(d.time_taken_seconds ?? 0),
+              predictedAirDisplay: d.estimated_rank_label,
+              completedAt: d.submitted_at,
+              subjectStats: d.subject_breakdown,
+              responses: d.responses || {},
+              timePerQuestion: d.question_timings || d.time_per_question || {},
+              questionTimings: d.question_timings || d.time_per_question || {},
+              questionStatuses: qStatuses,
+              statuses: qStatuses,
+              markedForReview: mTags.marked_for_review || [],
+              submissionTrigger: mTags.submission_trigger || 'manual',
+              mistakeTags: mTags
+            };
+          });
           localStorage.setItem(`nelov_${userId}_attempts`, JSON.stringify(records));
           return records;
         }
@@ -4107,17 +4213,28 @@
             const localObj = localRaw ? JSON.parse(localRaw) : null;
             const cloudTs = draft.updated_at ? new Date(draft.updated_at).getTime() : 0;
             const localTs = localObj?.updatedAt ? new Date(localObj.updatedAt).getTime() : 0;
-            if (!localObj || cloudTs > localTs) {
+            const cloudTags = draft.mistake_tags || {};
+            const cloudStatuses = cloudTags.question_statuses || {};
+            if (!localObj || cloudTs > localTs + 2000) {
+              const localRespCount = localObj?.responses ? Object.keys(localObj.responses).length : 0;
+              const cloudRespCount = draft.responses ? Object.keys(draft.responses).length : 0;
+              // Never clobber an active fuller local session with an older/sparser cloud snapshot
+              if (localObj && localRespCount > cloudRespCount) return;
               localStorage.setItem(sessKey, JSON.stringify({
                 cloudDraftId: draft.id,
                 testId: draft.test_id,
                 testCode: draft.code,
                 responses: draft.responses || {},
-                markedForReview: draft.marked_for_review || [],
-                timeLeftSeconds: draft.time_remaining_seconds,
-                timeRemainingSeconds: draft.time_remaining_seconds,
-                timeSpentSeconds: draft.time_spent_seconds || 0,
-                questionTimings: draft.time_per_question || {},
+                statuses: cloudStatuses,
+                markedForReview: cloudTags.marked_for_review || draft.marked_for_review || [],
+                currentQIndex: cloudTags.draft_current_q_index ?? localObj?.currentQIndex ?? 0,
+                examEndTime: cloudTags.draft_exam_end_time ?? localObj?.examEndTime ?? null,
+                timeLeft: cloudTags.time_remaining_seconds ?? draft.time_remaining_seconds ?? localObj?.timeLeft,
+                timeLeftSeconds: cloudTags.time_remaining_seconds ?? draft.time_remaining_seconds ?? localObj?.timeLeftSeconds,
+                timeRemainingSeconds: cloudTags.time_remaining_seconds ?? draft.time_remaining_seconds ?? localObj?.timeRemainingSeconds,
+                timeSpentSeconds: draft.time_taken_seconds || draft.time_spent_seconds || 0,
+                questionTimes: draft.question_timings || draft.time_per_question || {},
+                questionTimings: draft.question_timings || draft.time_per_question || {},
                 updatedAt: draft.updated_at || new Date().toISOString()
               }));
             }

@@ -2631,6 +2631,8 @@ function PhysicsCbtTestShellModal({
   const [revealedSolutions, setRevealedSolutions] = useState({});
   const hasSubmittedRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const responsesRef = useRef({});
+  useEffect(() => { responsesRef.current = responses; }, [responses]);
 
   // Timer
   useEffect(() => {
@@ -2665,29 +2667,36 @@ function PhysicsCbtTestShellModal({
 
   // Response handlers
   const handleSingleSelect = (optIndex) => {
-    setResponses(prev => ({ ...prev, [selectedQuestion]: optIndex }));
+    const next = { ...responsesRef.current, [selectedQuestion]: optIndex };
+    responsesRef.current = next;
+    setResponses(next);
   };
 
   const handleMultiSelect = (optIndex) => {
-    setResponses(prev => {
-      const currentList = Array.isArray(prev[selectedQuestion]) ? [...prev[selectedQuestion]] : [];
-      const idx = currentList.indexOf(optIndex);
-      if (idx !== -1) {
-        currentList.splice(idx, 1);
-      } else {
-        currentList.push(optIndex);
-        currentList.sort((a, b) => a - b);
-      }
-      return { ...prev, [selectedQuestion]: currentList };
-    });
+    const prev = responsesRef.current;
+    const currentList = Array.isArray(prev[selectedQuestion]) ? [...prev[selectedQuestion]] : [];
+    const idx = currentList.indexOf(optIndex);
+    if (idx !== -1) {
+      currentList.splice(idx, 1);
+    } else {
+      currentList.push(optIndex);
+      currentList.sort((a, b) => a - b);
+    }
+    const next = { ...prev, [selectedQuestion]: currentList };
+    responsesRef.current = next;
+    setResponses(next);
   };
 
   const handleNumericalChange = (val) => {
-    setResponses(prev => ({ ...prev, [selectedQuestion]: val }));
+    const next = { ...responsesRef.current };
+    if (val === '') delete next[selectedQuestion];
+    else next[selectedQuestion] = val;
+    responsesRef.current = next;
+    setResponses(next);
   };
 
   const handleKeypadPress = (key) => {
-    const currentVal = String(responses[selectedQuestion] !== undefined ? responses[selectedQuestion] : '');
+    const currentVal = String(responsesRef.current[selectedQuestion] !== undefined ? responsesRef.current[selectedQuestion] : '');
     if (key === 'clear') {
       handleNumericalChange('');
     } else if (key === 'backspace') {
@@ -2708,11 +2717,10 @@ function PhysicsCbtTestShellModal({
   };
 
   const handleClearResponse = () => {
-    setResponses(prev => {
-      const copy = { ...prev };
-      delete copy[selectedQuestion];
-      return copy;
-    });
+    const copy = { ...responsesRef.current };
+    delete copy[selectedQuestion];
+    responsesRef.current = copy;
+    setResponses(copy);
   };
 
   const handleMarkForReview = () => {
@@ -2735,6 +2743,7 @@ function PhysicsCbtTestShellModal({
     hasSubmittedRef.current = true;
     setIsSubmitting(true);
     setShowSubmitModal(false);
+    const activeResponses = responsesRef.current || responses;
     const timeTaken = defaultDuration - timeLeft;
     let totalScore = 0;
     let totalMaxMarks = 0;
@@ -2748,7 +2757,7 @@ function PhysicsCbtTestShellModal({
     if (isRealJsonTest) {
       questionsList.forEach((q, idx) => {
         const qNum = idx + 1;
-        const resp = responses[qNum];
+        const resp = activeResponses[qNum] ?? activeResponses[String(qNum)];
         const defMarking = testData.defaultMarking || { correct: 4, incorrect: -1, unattempted: 0 };
         const qCorrectMarks = q.marking?.correct || defMarking.correct || 4;
         const qIncorrectMarks = q.marking?.incorrect || defMarking.incorrect || -1;
@@ -7939,7 +7948,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
     window.getFullTestPaperById = getFullTestPaperById;
 
     // Adaptive Scoring Engine: supports JEE Mains (+4 / -1) and JEE Advanced (multi-correct partials) with Time & Format Analytics
-    function evaluatePaper(testPaper, responses, questionTimes = {}) {
+    function evaluatePaper(testPaper, responses, questionTimes = {}, questionStatuses = {}) {
       const isJeeMains = testPaper.examType === 'JEE Mains' || testPaper.examCategory === 'jee-mains';
       let totalMarksScored = 0;
       let totalMaxMarks = testPaper.maxMarks || (isJeeMains ? 300 : 180);
@@ -8219,6 +8228,17 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         rankPrediction = window.predictJeeAdvancedRank(totalMarksScored, totalMaxMarks);
       }
 
+      const normalizedStatuses = {};
+      const annotatedBreakdown = questionBreakdown.map((item) => {
+        const qKey = String(item.question?.id ?? '');
+        const rawStat = (questionStatuses && (questionStatuses[qKey] || questionStatuses[item.question?.id])) || null;
+        const resolvedCbtStatus = rawStat === 'marked_answered' || (rawStat === 'marked' && item.status !== 'unattempted')
+          ? 'marked_answered'
+          : (rawStat || (item.status !== 'unattempted' ? 'answered' : 'not_answered'));
+        if (qKey) normalizedStatuses[qKey] = resolvedCbtStatus;
+        return { ...item, cbtStatus: resolvedCbtStatus };
+      });
+
       return {
         totalMarksScored,
         totalMaxMarks,
@@ -8233,7 +8253,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         questionTypeStats,
         timeAnalysis,
         rankPrediction,
-        questionBreakdown
+        questionStatuses: normalizedStatuses,
+        questionBreakdown: annotatedBreakdown
       };
     }
 
@@ -10939,6 +10960,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           }
         }
 
+        const attemptStatuses = attempt.questionStatuses || attempt.statuses || attempt.mistakeTags?.question_statuses || {};
         let qBreakdown = attempt.questionBreakdown || [];
         let reEval = null;
         if (!qBreakdown || qBreakdown.length === 0) {
@@ -10947,7 +10969,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               ? getFullTestPaperById(canonId)
               : (window.getFullTestPaperById ? window.getFullTestPaperById(canonId) : window.pta04Data);
             if (paper && typeof evaluatePaper === 'function') {
-              reEval = evaluatePaper(paper, attempt.responses || {}, attempt.questionTimings || attempt.timePerQuestion || {});
+              reEval = evaluatePaper(paper, attempt.responses || {}, attempt.questionTimings || attempt.timePerQuestion || {}, attemptStatuses);
               qBreakdown = reEval.questionBreakdown || [];
             }
           } catch (e) {
@@ -10957,6 +10979,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
         const evalData = {
           testId: canonId,
+          questionStatuses: reEval?.questionStatuses || attemptStatuses,
           totalMarksScored: attempt.totalMarksScored ?? reEval?.totalMarksScored ?? 0,
           totalMaxMarks: attempt.totalMaxMarks ?? reEval?.totalMaxMarks ?? 300,
           attemptedCount: attempt.attemptedCount ?? reEval?.attemptedCount ?? 0,
@@ -17193,6 +17216,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
     function buildAttemptEvaluationData(attempt) {
       if (!attempt) return null;
+      const attemptStatuses = attempt.questionStatuses || attempt.statuses || attempt.mistakeTags?.question_statuses || {};
       let qBreakdown = attempt.questionBreakdown || [];
       let reEval = null;
       if ((!qBreakdown || qBreakdown.length === 0) && attempt.responses) {
@@ -17201,7 +17225,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             ? getFullTestPaperById(attempt.testId || attempt.testCode)
             : (window.getFullTestPaperById ? window.getFullTestPaperById(attempt.testId || attempt.testCode) : window.pta04Data);
           if (paper && typeof evaluatePaper === 'function') {
-            reEval = evaluatePaper(paper, attempt.responses, attempt.timePerQuestion || attempt.questionTimings || {});
+            reEval = evaluatePaper(paper, attempt.responses, attempt.timePerQuestion || attempt.questionTimings || {}, attemptStatuses);
             qBreakdown = reEval.questionBreakdown || [];
           }
         } catch (e) {
@@ -17210,6 +17234,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       }
 
       return {
+        questionStatuses: reEval?.questionStatuses || attemptStatuses,
         totalMarksScored: attempt.totalMarksScored ?? reEval?.totalMarksScored ?? 0,
         totalMaxMarks: attempt.totalMaxMarks ?? reEval?.totalMaxMarks ?? 300,
         attemptedCount: attempt.attemptedCount ?? reEval?.attemptedCount ?? 0,
@@ -25408,6 +25433,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const [view, setView] = useState('home'); // 'home' | 'instructions' | 'exam' | 'result' | 'progress' | 'notebook'
       const [activeCategory, setActiveCategory] = useState('jee-advanced'); // 'jee-advanced' | 'jee-mains'
       const [activeTestId, setActiveTestId] = useState('jee-advanced-pta-04');
+      const viewRef = useRef('home');
+      const activeTestIdRef = useRef('jee-advanced-pta-04');
+      useEffect(() => { viewRef.current = view; }, [view]);
+      useEffect(() => { activeTestIdRef.current = activeTestId; }, [activeTestId]);
       const [authReady, setAuthReady] = useState(() => {
         try {
           return Boolean(window.authService?.isAuthReady?.() ?? true);
@@ -25880,7 +25909,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             redirectToLoginWithReturn('#/test/jee-advanced/pta-04');
             return;
           }
-          if (activeTestId === 'jee-advanced-pta-04' && (view === 'instructions' || view === 'exam' || view === 'result')) {
+          if (activeTestIdRef.current === 'jee-advanced-pta-04' && (viewRef.current === 'instructions' || viewRef.current === 'exam' || viewRef.current === 'result')) {
             return;
           }
           handleSelectTest('jee-advanced-pta-04', activeUser);
@@ -25893,7 +25922,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             redirectToLoginWithReturn('#/test/jee-advanced/pta-05');
             return;
           }
-          if (activeTestId === 'jee-advanced-pta-05' && (view === 'instructions' || view === 'exam' || view === 'result')) {
+          if (activeTestIdRef.current === 'jee-advanced-pta-05' && (viewRef.current === 'instructions' || viewRef.current === 'exam' || viewRef.current === 'result')) {
             return;
           }
           handleSelectTest('jee-advanced-pta-05', activeUser);
@@ -25906,7 +25935,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             redirectToLoginWithReturn('#/test/jee-advanced/pta-06');
             return;
           }
-          if (activeTestId === 'jee-advanced-pta-06' && (view === 'instructions' || view === 'exam' || view === 'result')) {
+          if (activeTestIdRef.current === 'jee-advanced-pta-06' && (viewRef.current === 'instructions' || viewRef.current === 'exam' || viewRef.current === 'result')) {
             return;
           }
           handleSelectTest('jee-advanced-pta-06', activeUser);
@@ -25922,7 +25951,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             redirectToLoginWithReturn(`#/test/jee-mains/ptm-${ptmNum}`);
             return;
           }
-          if (activeTestId === ptmId && (view === 'instructions' || view === 'exam' || view === 'result')) {
+          if (activeTestIdRef.current === ptmId && (viewRef.current === 'instructions' || viewRef.current === 'exam' || viewRef.current === 'result')) {
             return;
           }
           handleSelectTest(ptmId, activeUser);
@@ -26386,6 +26415,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           }
         }
 
+        activeTestIdRef.current = canonicalId;
         setActiveTestId(canonicalId);
         setShowInstructionsSyllabus(false);
         const targetHash = canonicalId.startsWith('jee-mains-')
@@ -26397,19 +26427,56 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           window.location.hash = targetHash;
         }
 
-        // Check if viewing completed results of this test (preserves Results on hard refresh)
+        // Check if viewing completed results of this test (preserves Results on hard refresh & re-hydrates from Supabase)
         const savedView = sessionStorage.getItem('nelov_active_view_' + canonicalId);
         const savedEvalRaw = sessionStorage.getItem('nelov_eval_' + canonicalId);
-        if (savedView === 'result' && savedEvalRaw) {
-          try {
-            const parsedEval = JSON.parse(savedEvalRaw);
-            if (parsedEval && parsedEval.questionBreakdown && parsedEval.questionBreakdown.length > 0) {
-              setEvaluationData(parsedEval);
-              setView('result');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-              return;
+        const savedAttemptId = sessionStorage.getItem('nelov_attempt_id_' + canonicalId);
+        if (savedView === 'result') {
+          let restoredInitial = false;
+          if (savedEvalRaw) {
+            try {
+              const parsedEval = JSON.parse(savedEvalRaw);
+              if (parsedEval && parsedEval.questionBreakdown && parsedEval.questionBreakdown.length > 0) {
+                setEvaluationData(parsedEval);
+                setView('result');
+                restoredInitial = true;
+              }
+            } catch (e) {}
+          }
+          if (window.studentStorage?.fetchAttemptsFromCloud) {
+            try {
+              const cloudList = await window.studentStorage.fetchAttemptsFromCloud(user.id);
+              const matchedAtt = (cloudList || []).find((a) => savedAttemptId && a.id === savedAttemptId)
+                || (cloudList || []).find((a) => String(a.testId || '').toLowerCase() === canonicalId.toLowerCase());
+              const paperForReEval = typeof getFullTestPaperById === 'function' ? getFullTestPaperById(canonicalId) : null;
+              if (matchedAtt && paperForReEval && typeof evaluatePaper === 'function') {
+                const cloudEval = evaluatePaper(
+                  paperForReEval,
+                  matchedAtt.responses || {},
+                  matchedAtt.questionTimings || matchedAtt.timePerQuestion || {},
+                  matchedAtt.questionStatuses || matchedAtt.statuses || matchedAtt.mistakeTags?.question_statuses || {}
+                );
+                cloudEval.testId = canonicalId;
+                cloudEval.completedAt = matchedAtt.completedAt || new Date().toISOString();
+                cloudEval.submissionTrigger = matchedAtt.submissionTrigger || matchedAtt.mistakeTags?.submission_trigger || 'manual';
+                try {
+                  sessionStorage.setItem('nelov_eval_' + canonicalId, JSON.stringify(cloudEval));
+                } catch (e) {}
+                if (!restoredInitial || sessionStorage.getItem('nelov_active_view_' + canonicalId) === 'result') {
+                  setEvaluationData(cloudEval);
+                  setView('result');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  return;
+                }
+              }
+            } catch (cloudReErr) {
+              console.warn('Cloud result refresh notice:', cloudReErr);
             }
-          } catch (e) {}
+          }
+          if (restoredInitial) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
         }
 
         answersRef.current = {};
@@ -26430,14 +26497,28 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         const saved = window.studentStorage.getSession(user.id, canonicalId);
         if (saved && saved.responses) {
           const restoredTimings = saved.questionTimings || saved.questionTimes || {};
-          answersRef.current = { ...saved.responses };
-          statusesRef.current = { ...(saved.statuses || {}) };
+          const normResponses = {};
+          Object.entries(saved.responses || {}).forEach(([k, v]) => {
+            if (isQuestionAttempted(v)) normResponses[String(k)] = v;
+          });
+          const normStatuses = {};
+          Object.entries(saved.statuses || {}).forEach(([k, v]) => {
+            if (v) normStatuses[String(k)] = v;
+          });
+          Object.keys(normResponses).forEach((k) => {
+            if (normStatuses[k] === 'marked') normStatuses[k] = 'marked_answered';
+            else if (!normStatuses[k]) normStatuses[k] = 'answered';
+          });
+          answersRef.current = { ...normResponses };
+          statusesRef.current = { ...normStatuses };
           questionTimesRef.current = { ...restoredTimings };
           questionTimingsRef.current = { ...restoredTimings };
           activeQuestionEnteredAtRef.current = Date.now();
-          setResponses(saved.responses);
-          setStatuses(saved.statuses || {});
-          setCurrentQIndex(saved.currentQIndex || 0);
+          setResponses(normResponses);
+          setStatuses(normStatuses);
+          const restoredQIdx = saved.currentQIndex || 0;
+          currentQIndexRef.current = restoredQIdx;
+          setCurrentQIndex(restoredQIdx);
           setQuestionTimes(restoredTimings);
 
           const isOngoingSession = Boolean(
@@ -26504,27 +26585,29 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         }
 
         const q1 = currentQuestions[0];
-        const q1Id = q1 ? q1.id : 1;
+        const q1Id = String(q1 ? q1.id : 1);
         if (!statusesRef.current[q1Id]) {
           statusesRef.current[q1Id] = 'not_answered';
           setStatuses((prev) => ({ ...prev, [q1Id]: 'not_answered' }));
         }
 
+        currentQIndexRef.current = currentQIndex || 0;
         setView('exam');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         syncSessionDraft(answersRef.current, statusesRef.current);
       };
 
-      // Answering handlers (Committed immediately to answersRef & statusesRef to prevent answer drop)
+      // Answering handlers (Committed immediately to answersRef & statusesRef under normalized String(q.id) keys)
       const handleOptionSelect = (optId) => {
         if (!currentQuestion) return;
-        const qId = currentQuestion.id;
+        const qKey = String(currentQuestion.id);
 
         let nextAns;
         if (currentQuestion.type === 'single_correct' || currentQuestion.type === 'matching_list') {
           nextAns = optId;
         } else if (currentQuestion.type === 'multiple_correct') {
-          const currentList = Array.isArray(answersRef.current[qId]) ? [...answersRef.current[qId]] : [];
+          const existingVal = answersRef.current[qKey] ?? answersRef.current[currentQuestion.id];
+          const currentList = Array.isArray(existingVal) ? [...existingVal] : [];
           const idx = currentList.indexOf(optId);
           if (idx > -1) {
             currentList.splice(idx, 1);
@@ -26534,42 +26617,68 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           nextAns = currentList.sort();
         }
 
-        answersRef.current[qId] = nextAns;
-        setResponses((prev) => ({ ...prev, [qId]: nextAns }));
+        const hasAnswer = isQuestionAttempted(nextAns);
+        if (hasAnswer) {
+          answersRef.current[qKey] = nextAns;
+          setResponses((prev) => ({ ...prev, [qKey]: nextAns }));
+        } else {
+          delete answersRef.current[qKey];
+          setResponses((prev) => {
+            const copy = { ...prev };
+            delete copy[qKey];
+            return copy;
+          });
+        }
 
-        const currStat = statusesRef.current[qId];
-        const nextStat = (currStat === 'marked' || currStat === 'marked_answered') ? 'marked_answered' : 'answered';
-        statusesRef.current[qId] = nextStat;
-        setStatuses((prev) => ({ ...prev, [qId]: nextStat }));
-
-        syncSessionDraft(answersRef.current, statusesRef.current);
-      };
-
-      const handleNumericalInput = (val) => {
-        if (!currentQuestion) return;
-        const qId = currentQuestion.id;
-        answersRef.current[qId] = val;
-        setResponses((prev) => ({ ...prev, [qId]: val }));
-
-        const hasAnswer = isQuestionAttempted(val);
-        const currStat = statusesRef.current[qId];
+        const currStat = statusesRef.current[qKey] || statusesRef.current[currentQuestion.id];
         let nextStat;
         if (currStat === 'marked' || currStat === 'marked_answered') {
           nextStat = hasAnswer ? 'marked_answered' : 'marked';
         } else {
           nextStat = hasAnswer ? 'answered' : 'not_answered';
         }
-        statusesRef.current[qId] = nextStat;
-        setStatuses((prev) => ({ ...prev, [qId]: nextStat }));
+        statusesRef.current[qKey] = nextStat;
+        setStatuses((prev) => ({ ...prev, [qKey]: nextStat }));
+
+        syncSessionDraft(answersRef.current, statusesRef.current);
+      };
+
+      const handleNumericalInput = (val) => {
+        if (!currentQuestion) return;
+        const qKey = String(currentQuestion.id);
+        const hasAnswer = isQuestionAttempted(val);
+
+        if (hasAnswer) {
+          answersRef.current[qKey] = val;
+          setResponses((prev) => ({ ...prev, [qKey]: val }));
+        } else {
+          delete answersRef.current[qKey];
+          setResponses((prev) => {
+            const copy = { ...prev };
+            delete copy[qKey];
+            return copy;
+          });
+        }
+
+        const currStat = statusesRef.current[qKey] || statusesRef.current[currentQuestion.id];
+        let nextStat;
+        if (currStat === 'marked' || currStat === 'marked_answered') {
+          nextStat = hasAnswer ? 'marked_answered' : 'marked';
+        } else {
+          nextStat = hasAnswer ? 'answered' : 'not_answered';
+        }
+        statusesRef.current[qKey] = nextStat;
+        setStatuses((prev) => ({ ...prev, [qKey]: nextStat }));
 
         syncSessionDraft(answersRef.current, statusesRef.current);
       };
 
       const handleKeypadPress = (char) => {
         if (!currentQuestion) return;
-        const qId = currentQuestion.id;
-        const prevVal = (answersRef.current[qId] !== undefined && answersRef.current[qId] !== null)
-          ? String(answersRef.current[qId])
+        const qKey = String(currentQuestion.id);
+        const rawCur = answersRef.current[qKey] ?? answersRef.current[currentQuestion.id];
+        const prevVal = (rawCur !== undefined && rawCur !== null)
+          ? String(rawCur)
           : '';
 
         let nextVal = prevVal;
@@ -26589,28 +26698,40 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       // Palette Actions
       const handleSaveAndNext = () => {
         if (!currentQuestion) return;
-        flushCurrentQuestionTime();
-        const qId = currentQuestion.id;
-        const resp = answersRef.current[qId];
+        const qKey = String(currentQuestion.id);
+        flushCurrentQuestionTime(qKey);
+        let resp = answersRef.current[qKey] ?? answersRef.current[currentQuestion.id] ?? responses[qKey];
+        if (currentQuestion.type === 'numerical' || currentQuestion.type === 'integer') {
+          const domNum = document.querySelector('[data-cbt-numerical-input="true"]');
+          if (domNum && domNum.value !== undefined) {
+            resp = domNum.value;
+          }
+        }
         const hasAnswer = isQuestionAttempted(resp);
+        if (hasAnswer) {
+          answersRef.current[qKey] = resp;
+          setResponses((prev) => ({ ...prev, [qKey]: resp }));
+        }
 
-        const currStat = statusesRef.current[qId];
+        const currStat = statusesRef.current[qKey] || statusesRef.current[currentQuestion.id];
         let nextStat;
         if (currStat === 'marked' || currStat === 'marked_answered') {
           nextStat = hasAnswer ? 'marked_answered' : 'marked';
         } else {
           nextStat = hasAnswer ? 'answered' : 'not_answered';
         }
-        statusesRef.current[qId] = nextStat;
-        setStatuses((prev) => ({ ...prev, [qId]: nextStat }));
+        statusesRef.current[qKey] = nextStat;
+        setStatuses((prev) => ({ ...prev, [qKey]: nextStat }));
 
         if (currentQIndex < currentQuestions.length - 1) {
           const nextIdx = currentQIndex + 1;
+          currentQIndexRef.current = nextIdx;
           setCurrentQIndex(nextIdx);
           const nextQ = currentQuestions[nextIdx];
-          if (!statusesRef.current[nextQ.id]) {
-            statusesRef.current[nextQ.id] = 'not_answered';
-            setStatuses((prev) => ({ ...prev, [nextQ.id]: 'not_answered' }));
+          const nextKey = String(nextQ.id);
+          if (!statusesRef.current[nextKey]) {
+            statusesRef.current[nextKey] = 'not_answered';
+            setStatuses((prev) => ({ ...prev, [nextKey]: 'not_answered' }));
           }
         }
         syncSessionDraft(answersRef.current, statusesRef.current);
@@ -26618,22 +26739,40 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
       const handleMarkForReviewAndNext = () => {
         if (!currentQuestion) return;
-        flushCurrentQuestionTime();
-        const qId = currentQuestion.id;
-        const resp = answersRef.current[qId];
+        const qKey = String(currentQuestion.id);
+        flushCurrentQuestionTime(qKey);
+
+        // Read committed ref/state value AND flush any active DOM numerical input before saving status
+        let resp = answersRef.current[qKey] ?? answersRef.current[currentQuestion.id] ?? responses[qKey] ?? responses[currentQuestion.id];
+        if (currentQuestion.type === 'numerical' || currentQuestion.type === 'integer') {
+          const domNum = document.querySelector('[data-cbt-numerical-input="true"]');
+          if (domNum && domNum.value !== undefined) {
+            resp = domNum.value;
+          }
+        }
         const hasAnswer = isQuestionAttempted(resp);
 
+        if (hasAnswer) {
+          answersRef.current[qKey] = resp;
+          setResponses((prev) => ({ ...prev, [qKey]: resp }));
+        } else {
+          delete answersRef.current[qKey];
+        }
+
+        // Strict NTA rule: If answered (even Option A or '0'), MUST be 'marked_answered' (never plain 'marked')
         const nextStat = hasAnswer ? 'marked_answered' : 'marked';
-        statusesRef.current[qId] = nextStat;
-        setStatuses((prev) => ({ ...prev, [qId]: nextStat }));
+        statusesRef.current[qKey] = nextStat;
+        setStatuses((prev) => ({ ...prev, [qKey]: nextStat }));
 
         if (currentQIndex < currentQuestions.length - 1) {
           const nextIdx = currentQIndex + 1;
+          currentQIndexRef.current = nextIdx;
           setCurrentQIndex(nextIdx);
           const nextQ = currentQuestions[nextIdx];
-          if (!statusesRef.current[nextQ.id]) {
-            statusesRef.current[nextQ.id] = 'not_answered';
-            setStatuses((prev) => ({ ...prev, [nextQ.id]: 'not_answered' }));
+          const nextKey = String(nextQ.id);
+          if (!statusesRef.current[nextKey]) {
+            statusesRef.current[nextKey] = 'not_answered';
+            setStatuses((prev) => ({ ...prev, [nextKey]: 'not_answered' }));
           }
         }
         syncSessionDraft(answersRef.current, statusesRef.current);
@@ -26641,18 +26780,20 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
       const handleClearResponse = () => {
         if (!currentQuestion) return;
-        const qId = currentQuestion.id;
-        delete answersRef.current[qId];
+        const qKey = String(currentQuestion.id);
+        delete answersRef.current[qKey];
+        delete answersRef.current[currentQuestion.id];
         setResponses((prev) => {
           const next = { ...prev };
-          delete next[qId];
+          delete next[qKey];
+          delete next[currentQuestion.id];
           return next;
         });
 
-        const currStat = statusesRef.current[qId];
+        const currStat = statusesRef.current[qKey] || statusesRef.current[currentQuestion.id];
         const nextStat = (currStat === 'marked' || currStat === 'marked_answered') ? 'marked' : 'not_answered';
-        statusesRef.current[qId] = nextStat;
-        setStatuses((prev) => ({ ...prev, [qId]: nextStat }));
+        statusesRef.current[qKey] = nextStat;
+        setStatuses((prev) => ({ ...prev, [qKey]: nextStat }));
 
         syncSessionDraft(answersRef.current, statusesRef.current);
       };
@@ -26661,16 +26802,18 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         const targetQ = currentQuestions[targetIdx];
         if (!targetQ) return;
         flushCurrentQuestionTime();
+        currentQIndexRef.current = targetIdx;
         setCurrentQIndex(targetIdx);
-        if (!statusesRef.current[targetQ.id]) {
-          statusesRef.current[targetQ.id] = 'not_answered';
-          setStatuses((prev) => ({ ...prev, [targetQ.id]: 'not_answered' }));
+        const targetKey = String(targetQ.id);
+        if (!statusesRef.current[targetKey]) {
+          statusesRef.current[targetKey] = 'not_answered';
+          setStatuses((prev) => ({ ...prev, [targetKey]: 'not_answered' }));
         }
         setMobilePaletteOpen(false);
         syncSessionDraft(answersRef.current, statusesRef.current);
       };
 
-      // Unified Robust Submit Function (Supports Manual Submit & 3-Hour Auto-Submit)
+      // Unified Robust Submit Function (Supports Manual Submit & 3-Hour Auto-Submit; evaluates BOTH 'answered' & 'marked_answered')
       const submitExam = async (trigger = 'manual') => {
         if (hasSubmittedRef.current) return;
         flushCurrentQuestionTime();
@@ -26679,19 +26822,55 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         setSubmitTrigger(trigger);
         setShowSubmitModal(false);
 
+        // Flush any in-focus active numerical input prior to reading finalAnswers
+        if (currentQuestion && (currentQuestion.type === 'numerical' || currentQuestion.type === 'integer')) {
+          try {
+            const domNum = document.querySelector('[data-cbt-numerical-input="true"]');
+            if (domNum && domNum.value !== undefined) {
+              const curKey = String(currentQuestion.id);
+              if (isQuestionAttempted(domNum.value)) {
+                answersRef.current[curKey] = domNum.value;
+              } else {
+                delete answersRef.current[curKey];
+              }
+            }
+          } catch (e) {}
+        }
+
         if (document.activeElement && typeof document.activeElement.blur === 'function') {
           document.activeElement.blur();
         }
 
         const paperToEval = currentPaper || (typeof getFullTestPaperById === 'function' ? getFullTestPaperById(activeTestId) : (window.getFullTestPaperById ? window.getFullTestPaperById(activeTestId) : window.pta04Data));
-        const finalAnswers = { ...answersRef.current };
+
+        // Normalize all attempted answers strictly (never drop 'answered' OR 'marked_answered' OR falsy '0'/0)
+        const mergedRaw = { ...(responses || {}), ...(answersRef.current || {}) };
+        const finalAnswers = {};
+        Object.entries(mergedRaw).forEach(([k, val]) => {
+          if (isQuestionAttempted(val)) {
+            finalAnswers[String(k)] = val;
+          }
+        });
+
+        const finalStatuses = {};
+        Object.entries(statusesRef.current || {}).forEach(([k, st]) => {
+          if (st) finalStatuses[String(k)] = st;
+        });
+        Object.keys(finalAnswers).forEach((k) => {
+          if (finalStatuses[k] === 'marked') finalStatuses[k] = 'marked_answered';
+          else if (!finalStatuses[k]) finalStatuses[k] = 'answered';
+        });
+        const markedAnsweredIds = Object.keys(finalStatuses).filter((k) => finalStatuses[k] === 'marked_answered');
+        const markedForReviewList = Object.keys(finalStatuses).filter((k) => finalStatuses[k] === 'marked' || finalStatuses[k] === 'marked_answered');
+
         const finalTimes = { ...questionTimingsRef.current };
         const durationSec = (paperToEval?.durationMinutes || 180) * 60;
         const remainingSec = Math.max(0, timeLeftRef.current);
         const timeTaken = Math.max(1, durationSec - remainingSec);
 
-        const evalResults = evaluatePaper(paperToEval, finalAnswers, finalTimes);
+        const evalResults = evaluatePaper(paperToEval, finalAnswers, finalTimes, finalStatuses);
         evalResults.questionTimings = finalTimes;
+        evalResults.questionStatuses = finalStatuses;
         evalResults.submissionTrigger = trigger;
         evalResults.testId = activeTestId;
         evalResults.completedAt = new Date().toISOString();
@@ -26730,6 +26909,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           rankPrediction: evalResults.rankPrediction,
           questionBreakdown: evalResults.questionBreakdown,
           responses: finalAnswers,
+          questionStatuses: finalStatuses,
+          statuses: finalStatuses,
+          markedForReview: markedForReviewList,
+          markedAnsweredIds,
           timePerQuestion: finalTimes,
           questionTimings: finalTimes,
           question_timings: finalTimes,
@@ -26739,6 +26922,9 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         if (window.studentStorage?.saveAttempt) {
           try {
             await window.studentStorage.saveAttempt(candidateUser.id, attemptRecord);
+            try {
+              sessionStorage.setItem('nelov_attempt_id_' + activeTestId, String(attemptRecord.id));
+            } catch (se) {}
           } catch (err) {
             console.error("Error saving attempt:", err);
           }
@@ -26760,7 +26946,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         submitExam('manual');
       };
 
-      // Palette Count Calculations (Always in sync with answersRef & statuses)
+      // Palette Count Calculations (Always in sync with normalized String(q.id) keys & responses)
       const paletteCounts = useMemo(() => {
         let answered = 0;
         let notAnswered = 0;
@@ -26769,8 +26955,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         let markedAnswered = 0;
 
         currentQuestions.forEach((q) => {
-          const s = statuses[q.id];
-          const hasAns = isQuestionAttempted(responses[q.id]);
+          const qKey = String(q.id);
+          const s = statuses[qKey] ?? statuses[q.id];
+          const resp = responses[qKey] ?? responses[q.id];
+          const hasAns = isQuestionAttempted(resp);
 
           if (s === 'marked_answered' || (s === 'marked' && hasAns)) {
             markedAnswered++;
@@ -26793,21 +26981,24 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       }, [currentQuestions, activeSubject]);
 
       const getButtonStatusClass = (qId) => {
-        const s = statuses[qId];
-        const isActive = currentQuestion && currentQuestion.id === qId;
+        const qKey = String(qId);
+        const s = statuses[qKey] ?? statuses[qId];
+        const resp = responses[qKey] ?? responses[qId];
+        const hasAns = isQuestionAttempted(resp);
+        const isActive = currentQuestion && String(currentQuestion.id) === qKey;
         const activeRing = isActive ? 'ring-2 ring-indigo-600 ring-offset-2 dark:ring-offset-black scale-105 z-10 font-black' : '';
 
-        if (s === 'answered') {
-          return `bg-emerald-600 hover:bg-emerald-700 text-white ${activeRing}`;
-        }
-        if (s === 'not_answered') {
-          return `bg-rose-500 hover:bg-rose-600 text-white ${activeRing}`;
+        if (s === 'marked_answered' || (s === 'marked' && hasAns)) {
+          return `bg-purple-700 hover:bg-purple-800 text-white relative rounded-full ${activeRing}`;
         }
         if (s === 'marked') {
           return `bg-purple-600 hover:bg-purple-700 text-white rounded-full ${activeRing}`;
         }
-        if (s === 'marked_answered') {
-          return `bg-purple-700 hover:bg-purple-800 text-white relative rounded-full ${activeRing}`;
+        if (s === 'answered' || hasAns) {
+          return `bg-emerald-600 hover:bg-emerald-700 text-white ${activeRing}`;
+        }
+        if (s === 'not_answered') {
+          return `bg-rose-500 hover:bg-rose-600 text-white ${activeRing}`;
         }
         return `bg-slate-200 hover:bg-slate-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 ${activeRing}`;
       };
@@ -26818,7 +27009,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       if (view === 'exam') {
         const q = currentQuestion;
         const qId = q ? q.id : 0;
-        const currentAns = q ? responses[qId] : null;
+        const qKey = String(qId);
+        const currentAns = q ? (responses[qKey] ?? responses[qId]) : null;
 
         return (
           <CBTErrorBoundary onReturnHome={() => { setView('home'); window.location.hash = '#/'; }}>
@@ -26881,7 +27073,11 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               <div className="max-w-7xl mx-auto pt-2.5 flex items-center gap-2 overflow-x-auto border-t border-slate-100 dark:border-zinc-800/80 mt-2">
                 {['Mathematics', 'Physics', 'Chemistry'].map((subj) => {
                   const subjQs = currentQuestions.filter((item) => item.subject === subj);
-                  const answeredInSubj = subjQs.filter((item) => statuses[item.id] === 'answered' || statuses[item.id] === 'marked_answered').length;
+                  const answeredInSubj = subjQs.filter((item) => {
+                    const iKey = String(item.id);
+                    const st = statuses[iKey] ?? statuses[item.id];
+                    return st === 'answered' || st === 'marked_answered' || isQuestionAttempted(responses[iKey] ?? responses[item.id]);
+                  }).length;
                   const isActive = activeSubject === subj;
 
                   return (
@@ -27153,6 +27349,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                         <div className="relative">
                           <input
                             type="text"
+                            data-cbt-numerical-input="true"
                             value={currentAns !== undefined && currentAns !== null ? currentAns : ''}
                             onChange={(e) => handleNumericalInput(e.target.value)}
                             placeholder="e.g. 135 or -2.5"
@@ -27305,6 +27502,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   <div className="grid grid-cols-5 sm:grid-cols-6 gap-2 max-h-72 overflow-y-auto p-1">
                     {subjectQuestions.map((item) => {
                       const actualIdx = currentQuestions.findIndex((q) => q.id === item.id);
+                      const iKey = String(item.id);
+                      const iStat = statuses[iKey] ?? statuses[item.id];
+                      const iHasAns = isQuestionAttempted(responses[iKey] ?? responses[item.id]);
+                      const isMarkedAnsweredBtn = iStat === 'marked_answered' || (iStat === 'marked' && iHasAns);
                       return (
                         <button
                           key={item.id}
@@ -27312,7 +27513,13 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                           onClick={() => handleJumpToQuestion(actualIdx)}
                           className={`h-10 rounded-xl text-xs font-bold flex items-center justify-center transition-all ${getButtonStatusClass(item.id)}`}
                         >
-                          {item.id}
+                          <span>{item.id}</span>
+                          {isMarkedAnsweredBtn && (
+                            <span
+                              title="Answered and Marked for Review (Will be evaluated)"
+                              className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white dark:border-[#12172A] shadow-sm"
+                            />
+                          )}
                         </button>
                       );
                     })}
@@ -27345,7 +27552,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                       Submit Your Examination?
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-zinc-400">
-                      Review your live attempt summary below. You can finish early anytime. Once submitted, your score and detailed solutions will be generated.
+                      Review your live attempt summary below. You can finish early anytime. Both <strong>Answered</strong> and <strong>Answered &amp; Marked for Review</strong> responses will be evaluated.
                     </p>
                   </div>
 
@@ -27363,8 +27570,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
                     <div className="p-3.5 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/80 flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-full bg-purple-600" />
-                        <span className="font-bold text-purple-800 dark:text-purple-300">Ans &amp; Marked:</span>
+                        <span className="w-3 h-3 rounded-full bg-purple-600 ring-2 ring-emerald-400" />
+                        <span className="font-bold text-purple-800 dark:text-purple-300">Ans &amp; Marked (Eval):</span>
                       </div>
                       <span className="text-base font-black text-purple-700 dark:text-purple-300 font-mono">
                         {paletteCounts.markedAnswered}
@@ -27374,7 +27581,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/80 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="w-3 h-3 rounded-full bg-rose-500" />
-                        <span className="font-bold text-rose-800 dark:text-rose-300">Not Answered:</span>
+                        <span className="font-bold text-rose-800 dark:text-rose-300">Not Answered ({paletteCounts.marked} Marked):</span>
                       </div>
                       <span className="text-base font-black text-rose-700 dark:text-rose-300 font-mono">
                         {paletteCounts.notAnswered + paletteCounts.marked}
@@ -27394,7 +27601,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     <div className="col-span-2 p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200/60 dark:border-zinc-800 text-[11px] text-slate-600 dark:text-zinc-400 flex items-center justify-between">
                       <span>Total Questions: <strong>{currentQuestions.length}</strong></span>
                       <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                        Evaluated Count: {paletteCounts.answered + paletteCounts.markedAnswered}
+                        Total Evaluated / Attempted: {paletteCounts.answered + paletteCounts.markedAnswered}
                       </span>
                     </div>
                   </div>
@@ -27748,6 +27955,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 <button
                   onClick={() => {
                     sessionStorage.removeItem('nelov_active_view_' + activeTestId);
+                    sessionStorage.removeItem('nelov_attempt_id_' + activeTestId);
                     setView('home');
                     window.location.hash = `#/tests/${currentPaper ? currentPaper.examCategory : activeCategory}`;
                   }}
@@ -28105,7 +28313,16 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                               )}
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {(item.cbtStatus === 'marked_answered' || ev.questionStatuses?.[String(qObj.id)] === 'marked_answered') && (
+                                <span
+                                  title="Saved as Answered and Marked for Review and evaluated under official NTA rules"
+                                  className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-purple-50 text-purple-700 border border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-700 flex items-center gap-1"
+                                >
+                                  <span>🟣</span>
+                                  <span>Answered &amp; Marked for Review</span>
+                                </span>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => handleOpenReportError(qObj, activeTestObj)}
@@ -28308,6 +28525,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     onClick={() => {
                       sessionStorage.removeItem('nelov_active_view_' + activeTestId);
                       sessionStorage.removeItem('nelov_eval_' + activeTestId);
+                      sessionStorage.removeItem('nelov_attempt_id_' + activeTestId);
                       handleSelectTest(activeTestId);
                     }}
                     className="px-6 py-3 rounded-xl border border-slate-300 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 font-bold text-xs transition-colors"
@@ -28319,6 +28537,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     type="button"
                     onClick={() => {
                       sessionStorage.removeItem('nelov_active_view_' + activeTestId);
+                      sessionStorage.removeItem('nelov_attempt_id_' + activeTestId);
                       setView('progress');
                       window.location.hash = '#/progress';
                     }}
