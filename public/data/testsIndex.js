@@ -207,7 +207,7 @@
     "examType": "JEE Mains",
     "code": "PTM 11",
     "title": "JEE Mains 2027 Test Series — PTM 11",
-    "subtitle": "Full Syllabus Comprehensive Mock Examination",
+    "subtitle": "Wave Optics • Electromagnetic Waves | Atomic Structure • Chemical Kinetics | Indefinite Integration",
     "status": "coming_soon",
     "durationMinutes": 180,
     "totalMarks": 300,
@@ -217,7 +217,7 @@
       "Chemistry (25 Qs)",
       "Mathematics (25 Qs)"
     ],
-    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject.",
+    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Physics: Wave Optics • Electromagnetic Waves; Chemistry: Atomic Structure • Chemical Kinetics; Mathematics: Indefinite Integration.",
     "isLive": false,
     "isFree": true
   },
@@ -227,7 +227,7 @@
     "examType": "JEE Mains",
     "code": "PTM 12",
     "title": "JEE Mains 2027 Test Series — PTM 12",
-    "subtitle": "Full Syllabus Comprehensive Mock Examination",
+    "subtitle": "Kinematics (Motion in 1D & 2D) • Laws of Motion & Friction | Electrochemistry | Definite Integration",
     "status": "coming_soon",
     "durationMinutes": 180,
     "totalMarks": 300,
@@ -237,7 +237,7 @@
       "Chemistry (25 Qs)",
       "Mathematics (25 Qs)"
     ],
-    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject.",
+    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Physics: Kinematics (Motion in 1D & 2D) • Laws of Motion & Friction; Chemistry: Electrochemistry; Mathematics: Definite Integration.",
     "isLive": false,
     "isFree": true
   },
@@ -247,7 +247,7 @@
     "examType": "JEE Mains",
     "code": "PTM 13",
     "title": "JEE Mains 2027 Test Series — PTM 13",
-    "subtitle": "Full Syllabus Comprehensive Mock Examination",
+    "subtitle": "Work, Energy & Power • Units & Dimensions | Liquid Solutions & Colligative Properties | Area Under Curves • Differential Equations",
     "status": "coming_soon",
     "durationMinutes": 180,
     "totalMarks": 300,
@@ -257,7 +257,7 @@
       "Chemistry (25 Qs)",
       "Mathematics (25 Qs)"
     ],
-    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject.",
+    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Physics: Work, Energy & Power • Units & Dimensions; Chemistry: Liquid Solutions & Colligative Properties; Mathematics: Area Under Curves • Differential Equations.",
     "isLive": false,
     "isFree": true
   },
