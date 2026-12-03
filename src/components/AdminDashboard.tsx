@@ -466,6 +466,7 @@ export const AdminDashboard: React.FC = () => {
       { testId: 'jee-mains-ptm-03', code: 'PTM 03', testType: 'mock' as const },
       { testId: 'jee-mains-ptm-04', code: 'PTM 04', testType: 'mock' as const },
       { testId: 'jee-mains-ptm-05', code: 'PTM 05', testType: 'mock' as const },
+      { testId: 'jee-mains-ptm-07', code: 'PTM 07', testType: 'mock' as const },
       { testId: 'jee-advanced-pta-04', code: 'PTA 04', testType: 'mock' as const },
       { testId: 'jee-advanced-pta-05', code: 'PTA 05', testType: 'mock' as const },
       { testId: 'jee-advanced-pta-06', code: 'PTA 06', testType: 'mock' as const }

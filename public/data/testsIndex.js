@@ -127,8 +127,8 @@
     "examType": "JEE Mains",
     "code": "PTM 07",
     "title": "JEE Mains 2027 Test Series — PTM 07",
-    "subtitle": "Full Syllabus Comprehensive Mock Examination",
-    "status": "coming_soon",
+    "subtitle": "Electromagnetic Induction, Alternating Current, Amines, Biomolecules, Binomial Theorem, Sets & Relations",
+    "status": "live",
     "durationMinutes": 180,
     "totalMarks": 300,
     "totalQuestions": 75,
@@ -137,8 +137,8 @@
       "Chemistry (25 Qs)",
       "Mathematics (25 Qs)"
     ],
-    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject.",
-    "isLive": false,
+    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Electromagnetic Induction, Alternating Current, Amines, Biomolecules, Binomial Theorem, Sets & Relations.",
+    "isLive": true,
     "isFree": true
   },
   {
@@ -596,6 +596,9 @@
     }
     if (cleanId.includes('ptm05') || cleanId.includes('ptm5')) {
       return window.ptm05Data;
+    }
+    if (cleanId.includes('ptm07') || cleanId.includes('ptm7')) {
+      return window.ptm07Data;
     }
     if (cleanId.includes('pta04') || cleanId.includes('pta4')) {
       return window.pta04Data;

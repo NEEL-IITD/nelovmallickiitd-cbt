@@ -182,7 +182,21 @@ export const JEE_MAINS_2027_SCHEDULE: ScheduleTestItem[] = [
     endIso: "2026-12-13T18:00:00+05:30",
     tag: "All-India",
     route: "/test/jee-mains/ptm-07",
-    hashRoute: "#/test/jee-mains/ptm-07"
+    hashRoute: "#/test/jee-mains/ptm-07",
+    syllabus: {
+      physics: [
+        "**Electromagnetic Induction:** Lenz's law for increasing inward magnetic flux & shrinking loops; motional EMF in sliding three-rail conductors, asymmetrically pivoted rotating rods (l/5–4l/5), rotating wheel diameters across parallel resistors, and tethered rotating rods; time-varying triangular flux EMF & branch potential difference; ΔΦ = L ΔI in LR switching; mutual inductance of concentric loops (R<sub>1</sub> ≫ R<sub>2</sub>); parallel plate self-inductance per unit length μ<sub>0</sub>h/b; current decay heat (1/2)LI<sub>0</sub><sup>2</sup>; solenoid–ring eddy current repulsion.",
+        "**Alternating Current & LC Oscillations:** Parallel ideal LC net current |I<sub>L</sub> − I<sub>C</sub>| & impedance; coil active power P = I<sub>rms</sub><sup>2</sup> R and inductance; series LCR resonance from symmetric L/C-removal phase shifts π/3, unity power factor, current lead below resonance, and f<sub>r</sub> ∝ 1/√C; RC impedance scaling at ω/3; power invariance 2ωL = 1/(ωC); 75% capacitor LC energy division; three-plate LC maximum current Q/(2√LC); t = 0<sup>+</sup> RLC switching transients; half-cycle sawtooth current average."
+      ],
+      chemistry: [
+        "**Amines & Nitrogen Compounds:** Hoffmann bromamide stoichiometry (4 mol NaOH + 1 mol Br<sub>2</sub>) & by-products; Gabriel phthalimide synthesis, LiAlH<sub>4</sub>, catalytic hydrogenation, and H<sub>3</sub>PO<sub>2</sub> deamination (H<sub>3</sub>PO<sub>3</sub> equivalent mass); basic strength rankings (benzylamine, anilines, benzamide, guanidine, acetamidine, piperidine, pyrrole); aliphatic vs. aromatic diazonium salt stability & α-naphthol azo-coupling; benzenediazonium fluoroborate properties; carbylamine test; Hinsberg's reagent reactivity; Stork enamine acylation; aniline–AlCl<sub>3</sub> complexation.",
+        "**Biomolecules (Carbohydrates, Amino Acids, Proteins & Nucleic Acids):** Classification of sucrose, lactose, maltose, and cellulose (α/β glycosidic bonds, C<sub>1</sub>–C<sub>2</sub> / C<sub>1</sub>–C<sub>4</sub> linkages, reducing vs. non-reducing sugars); osazone formation, per-acetylation (+210 mass shift), and Tollens' test; Haworth furanose anomers; α-D vs. β-D glucose crystallization (303 K vs. 371 K); aldotetrose D-erythrose Br<sub>2</sub>/H<sub>2</sub>O & HNO<sub>3</sub> stereochemistry; glutamic acid pI; glutamine/lysine/tyrosine/serine side-chain tests; Ala-Gly-Phe peptide bonds & stereoisomers; essential vs. non-essential amino acids; vitamins B<sub>1</sub>, B<sub>2</sub>, B<sub>6</sub>, C; sp<sup>2</sup> carbons in adenine."
+      ],
+      mathematics: [
+        "**Binomial Theorem:** Coefficient extraction in (1 + x<sup>2</sup>)<sup>40</sup>(x<sup>2</sup> + 2 + 1/x<sup>2</sup>)<sup>−5</sup> and (1 + x<sup>2</sup>)<sup>2</sup>(1 + x)<sup>n</sup> (A.P. condition); greatest integer & fractional part of (√2 + 1)<sup>2n+1</sup>; Pascal product (n + 1)<sup>n</sup>/n!; vanishing alternating finite-difference polynomial sums; odd-n alternating reciprocal binomial sum; sum of 5th & 6th terms; Pascal identity telescoping sum; equal consecutive term coefficients (2 + x/3)<sup>55</sup>; three successive coefficient ratios 1 : 7 : 42; geometric series ∑ x<sup>k</sup>(1 + x)<sup>2016−k</sup>; factorial sum mod 100; term independent of x; alternating sum f(2007) + f(2008) = 3<sup>9</sup>.",
+        "**Sets & Relations:** Survey Venn diagram counting; subsets of A × B with ≥ 3 elements; Cartesian product intersection (A × B) ∩ (B × A); De Morgan complement cardinality n((A ∪ B)<sup>C</sup>); set inclusion X = {4<sup>n</sup> − 3n − 1} ⊂ Y = {9(n − 1)}; reflexive, symmetric & transitive classification of explicit relations, sec<sup>2</sup>a − tan<sup>2</sup>b = 1 on R, and x<sup>2</sup> − 4xy + 3y<sup>2</sup> = 0 on N."
+      ]
+    }
   },
 
   // Phase 2 — Dec 15, 2026 to Jan 3, 2027 (3 Tests / Week)

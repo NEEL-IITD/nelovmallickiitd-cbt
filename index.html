@@ -74,8 +74,8 @@
 
   <!-- Loaded Test Registries and Test Papers -->
   <script src="/data/siteData.js"></script>
-  <script src="/data/testsIndex.js?v=ptm05-20261206"></script>
-  <script src="/data/scheduleData.js?v=ptm05-20261206"></script>
+  <script src="/data/testsIndex.js?v=ptm07-20261213"></script>
+  <script src="/data/scheduleData.js?v=ptm07-20261213"></script>
   <script src="/data/examCalendar2027.js?v=20261129"></script>
   <script src="/data/counsellingCalendarData.js?v=20261129"></script>
   <script src="/data/cutoffsAnalyticsData.js?v=20261129"></script>
@@ -7934,6 +7934,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
     function getFullTestPaperById(testId) {
       if (!testId) return window.pta04Data || null;
       const clean = String(testId).toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (clean.includes('ptm07') || clean.includes('ptm7')) return window.ptm07Data || null;
       if (clean.includes('ptm05') || clean.includes('ptm5')) return window.ptm05Data || null;
       if (clean.includes('ptm04') || clean.includes('ptm4')) return window.ptm04Data || null;
       if (clean.includes('ptm03') || clean.includes('ptm3')) return window.ptm03Data || null;
@@ -10944,7 +10945,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           ? `jee-mains-ptm-${String(parseInt(ptmM[1], 10)).padStart(2, '0')}`
           : (rawKey.includes('pta-05') || rawKey.includes('pta05') ? 'jee-advanced-pta-05' : rawKey.includes('pta-06') || rawKey.includes('pta06') ? 'jee-advanced-pta-06' : 'jee-advanced-pta-04');
 
-        if (canonId === 'jee-mains-ptm-03' || canonId === 'jee-mains-ptm-04' || canonId === 'jee-mains-ptm-05') {
+        if (canonId === 'jee-mains-ptm-03' || canonId === 'jee-mains-ptm-04' || canonId === 'jee-mains-ptm-05' || canonId === 'jee-mains-ptm-07') {
           const num = canonId.slice(-2);
           const dataKey = `ptm${num}Data`;
           if (!window[dataKey]) {
@@ -12108,6 +12109,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           { testId: 'jee-mains-ptm-03', code: 'PTM 03', testType: 'mock' },
           { testId: 'jee-mains-ptm-04', code: 'PTM 04', testType: 'mock' },
           { testId: 'jee-mains-ptm-05', code: 'PTM 05', testType: 'mock' },
+          { testId: 'jee-mains-ptm-07', code: 'PTM 07', testType: 'mock' },
           { testId: 'jee-advanced-pta-04', code: 'PTA 04', testType: 'mock' },
           { testId: 'jee-advanced-pta-05', code: 'PTA 05', testType: 'mock' },
           { testId: 'jee-advanced-pta-06', code: 'PTA 06', testType: 'mock' },
@@ -16441,7 +16443,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       };
 
       const isTestReady = (id) => {
-        return id === 'jee-mains-ptm-01' || id === 'jee-mains-ptm-02' || id === 'jee-mains-ptm-03' || id === 'jee-mains-ptm-04' || id === 'jee-mains-ptm-05' || id.includes('pta-04') || id.includes('pta-05') || id.includes('pta-06') || testConfigs[id] === 'live';
+        return id === 'jee-mains-ptm-01' || id === 'jee-mains-ptm-02' || id === 'jee-mains-ptm-03' || id === 'jee-mains-ptm-04' || id === 'jee-mains-ptm-05' || id === 'jee-mains-ptm-07' || id.includes('pta-04') || id.includes('pta-05') || id.includes('pta-06') || testConfigs[id] === 'live';
       };
 
       const handleAction = (item) => {
@@ -22981,7 +22983,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       };
 
       const isTestReady = (id) => {
-        return id === 'jee-mains-ptm-01' || id === 'jee-mains-ptm-02' || id === 'jee-mains-ptm-03' || id === 'jee-mains-ptm-04' || id === 'jee-mains-ptm-05' || id.includes('pta-04') || id.includes('pta-05') || id.includes('pta-06') || testConfigs[id] === 'live';
+        return id === 'jee-mains-ptm-01' || id === 'jee-mains-ptm-02' || id === 'jee-mains-ptm-03' || id === 'jee-mains-ptm-04' || id === 'jee-mains-ptm-05' || id === 'jee-mains-ptm-07' || id.includes('pta-04') || id.includes('pta-05') || id.includes('pta-06') || testConfigs[id] === 'live';
       };
 
       const hasStarted = (startIso) => {
@@ -25474,6 +25476,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         'jee-mains-ptm-03': 'live',
         'jee-mains-ptm-04': 'live',
         'jee-mains-ptm-05': 'live',
+        'jee-mains-ptm-07': 'live',
         'jee-advanced-pta-04': 'live',
         'jee-advanced-pta-05': 'live',
         'jee-advanced-pta-06': 'live'
@@ -25533,7 +25536,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       useEffect(() => {
         if (window.studentStorage?.getTestConfigs) {
           window.studentStorage.getTestConfigs().then(cfg => {
-            if (cfg) setTestConfigs({ ...cfg, 'jee-mains-ptm-01': 'live', 'jee-mains-ptm-02': 'live', 'jee-mains-ptm-03': 'live', 'jee-mains-ptm-04': 'live', 'jee-mains-ptm-05': 'live', 'jee-advanced-pta-04': 'live', 'jee-advanced-pta-05': 'live', 'jee-advanced-pta-06': 'live' });
+            if (cfg) setTestConfigs({ ...cfg, 'jee-mains-ptm-01': 'live', 'jee-mains-ptm-02': 'live', 'jee-mains-ptm-03': 'live', 'jee-mains-ptm-04': 'live', 'jee-mains-ptm-05': 'live', 'jee-mains-ptm-07': 'live', 'jee-advanced-pta-04': 'live', 'jee-advanced-pta-05': 'live', 'jee-advanced-pta-06': 'live' });
           });
         }
         if (window.studentStorage?.getTestConfigsDetails) {
@@ -25549,7 +25552,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         const handleConfigChange = () => {
           if (window.studentStorage?.getTestConfigs) {
             window.studentStorage.getTestConfigs().then(cfg => {
-              if (cfg) setTestConfigs({ ...cfg, 'jee-mains-ptm-01': 'live', 'jee-mains-ptm-02': 'live', 'jee-mains-ptm-03': 'live', 'jee-mains-ptm-04': 'live', 'jee-mains-ptm-05': 'live', 'jee-advanced-pta-04': 'live', 'jee-advanced-pta-05': 'live', 'jee-advanced-pta-06': 'live' });
+              if (cfg) setTestConfigs({ ...cfg, 'jee-mains-ptm-01': 'live', 'jee-mains-ptm-02': 'live', 'jee-mains-ptm-03': 'live', 'jee-mains-ptm-04': 'live', 'jee-mains-ptm-05': 'live', 'jee-mains-ptm-07': 'live', 'jee-advanced-pta-04': 'live', 'jee-advanced-pta-05': 'live', 'jee-advanced-pta-06': 'live' });
             });
           }
         };
@@ -25755,6 +25758,9 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const currentPaper = useMemo(() => {
         if (!activeTestId) return window.pta04Data || null;
         const clean = activeTestId.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (clean.includes('ptm07') || clean.includes('ptm7')) {
+          return window.ptm07Data || null;
+        }
         if (clean.includes('ptm05') || clean.includes('ptm5')) {
           return window.ptm05Data || null;
         }
@@ -26330,7 +26336,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
         // Standardize canonical ID
         let canonicalId = testId;
-        if (testId.includes('ptm-05') || testId.includes('ptm05')) canonicalId = 'jee-mains-ptm-05';
+        if (testId.includes('ptm-07') || testId.includes('ptm07')) canonicalId = 'jee-mains-ptm-07';
+        else if (testId.includes('ptm-05') || testId.includes('ptm05')) canonicalId = 'jee-mains-ptm-05';
         else if (testId.includes('ptm-04') || testId.includes('ptm04')) canonicalId = 'jee-mains-ptm-04';
         else if (testId.includes('ptm-03') || testId.includes('ptm03')) canonicalId = 'jee-mains-ptm-03';
         else if (testId.includes('ptm-02') || testId.includes('ptm02')) canonicalId = 'jee-mains-ptm-02';
@@ -26357,7 +26364,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           }
         }
 
-        const isVerifiedLive = canonicalId === 'jee-mains-ptm-05' || canonicalId === 'jee-mains-ptm-04' || canonicalId === 'jee-mains-ptm-03' || canonicalId === 'jee-mains-ptm-02' || canonicalId === 'jee-mains-ptm-01' || canonicalId.includes('pta-04') || canonicalId.includes('pta-05') || canonicalId.includes('pta-06');
+        const isVerifiedLive = canonicalId === 'jee-mains-ptm-07' || canonicalId === 'jee-mains-ptm-05' || canonicalId === 'jee-mains-ptm-04' || canonicalId === 'jee-mains-ptm-03' || canonicalId === 'jee-mains-ptm-02' || canonicalId === 'jee-mains-ptm-01' || canonicalId.includes('pta-04') || canonicalId.includes('pta-05') || canonicalId.includes('pta-06');
         const configuredStatus = isVerifiedLive ? 'live' : (testConfigs[canonicalId] || (meta ? meta.status : 'coming_soon'));
 
         if (!isVerifiedLive && configuredStatus === 'coming_soon') {
@@ -26369,8 +26376,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return;
         }
 
-        // Lazy-load scheduled PTM 03 / PTM 04 / PTM 05 payload after scheduled go-live (or via Admin JWT before go-live)
-        if ((canonicalId === 'jee-mains-ptm-03' || canonicalId === 'jee-mains-ptm-04' || canonicalId === 'jee-mains-ptm-05')) {
+        // Lazy-load scheduled PTM 03 / PTM 04 / PTM 05 / PTM 07 payload after scheduled go-live (or via Admin JWT before go-live)
+        if ((canonicalId === 'jee-mains-ptm-03' || canonicalId === 'jee-mains-ptm-04' || canonicalId === 'jee-mains-ptm-05' || canonicalId === 'jee-mains-ptm-07')) {
           const num = canonicalId.slice(-2);
           const dataKey = `ptm${num}Data`;
           if (!window[dataKey]) {
@@ -30230,7 +30237,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             previewTab={homePreviewTab}
             setPreviewTab={setHomePreviewTab}
             onClose={() => setHomePreviewItem(null)}
-            isTestReady={(id) => ['jee-mains-ptm-01', 'jee-mains-ptm-02', 'jee-mains-ptm-03', 'jee-mains-ptm-04', 'jee-mains-ptm-05'].includes(id) || testConfigs[id] === 'live'}
+            isTestReady={(id) => ['jee-mains-ptm-01', 'jee-mains-ptm-02', 'jee-mains-ptm-03', 'jee-mains-ptm-04', 'jee-mains-ptm-05', 'jee-mains-ptm-07'].includes(id) || testConfigs[id] === 'live'}
             isAdmin={Boolean(window.authService?.isAdmin ? window.authService.isAdmin() : currentUser?.role === 'admin')}
             started={homePreviewItem?.startIso ? Date.now() >= Date.parse(homePreviewItem.startIso) : true}
             countdown={(() => {
