@@ -276,7 +276,7 @@ export const jeeMainsTests: TestMetadata[] = [
     "examType": "JEE Mains",
     "code": "PTM 14",
     "title": "JEE Mains 2027 Test Series — PTM 14",
-    "subtitle": "Full Syllabus Comprehensive Mock Examination",
+    "subtitle": "Centre of Mass (COM) & System of Particles • Linear Momentum, Impulse & Collisions | Classification of Elements & Periodicity • Chemical Bonding & Molecular Structure | Applications of Derivatives (AOD)",
     "status": "coming_soon",
     "durationMinutes": 180,
     "totalMarks": 300,
@@ -286,7 +286,7 @@ export const jeeMainsTests: TestMetadata[] = [
       "Chemistry (25 Qs)",
       "Mathematics (25 Qs)"
     ],
-    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject.",
+    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Physics: Centre of Mass (COM) & System of Particles • Linear Momentum, Impulse & Collisions; Chemistry: Classification of Elements & Periodicity • Chemical Bonding & Molecular Structure; Mathematics: Applications of Derivatives (AOD).",
     "isLive": false,
     "isFree": true
   },
@@ -296,7 +296,7 @@ export const jeeMainsTests: TestMetadata[] = [
     "examType": "JEE Mains",
     "code": "PTM 15",
     "title": "JEE Mains 2027 Test Series — PTM 15",
-    "subtitle": "Full Syllabus Comprehensive Mock Examination",
+    "subtitle": "Rotational Motion I (Moment of Inertia, Torque & Rigid Body Equilibrium) | d- and f-Block Elements • Coordination Compounds | Straight Lines • Circles",
     "status": "coming_soon",
     "durationMinutes": 180,
     "totalMarks": 300,
@@ -306,7 +306,7 @@ export const jeeMainsTests: TestMetadata[] = [
       "Chemistry (25 Qs)",
       "Mathematics (25 Qs)"
     ],
-    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject.",
+    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Physics: Rotational Motion I (Moment of Inertia, Torque & Rigid Body Equilibrium); Chemistry: d- and f-Block Elements • Coordination Compounds; Mathematics: Straight Lines • Circles.",
     "isLive": false,
     "isFree": true
   },
@@ -316,7 +316,7 @@ export const jeeMainsTests: TestMetadata[] = [
     "examType": "JEE Mains",
     "code": "PTM 16",
     "title": "JEE Mains 2027 Test Series — PTM 16",
-    "subtitle": "Full Syllabus Comprehensive Mock Examination",
+    "subtitle": "Rotational Motion II (Angular Momentum & Rolling Motion) | Qualitative Inorganic Analysis (Salt Analysis) • p-Block Elements (Group 18 — Noble Gases) | Conic Sections (Parabola, Ellipse & Hyperbola)",
     "status": "coming_soon",
     "durationMinutes": 180,
     "totalMarks": 300,
@@ -326,7 +326,7 @@ export const jeeMainsTests: TestMetadata[] = [
       "Chemistry (25 Qs)",
       "Mathematics (25 Qs)"
     ],
-    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject.",
+    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Physics: Rotational Motion II (Angular Momentum & Rolling Motion); Chemistry: Qualitative Inorganic Analysis (Salt Analysis) • p-Block Elements (Group 18 — Noble Gases); Mathematics: Conic Sections (Parabola, Ellipse & Hyperbola).",
     "isLive": false,
     "isFree": true
   },
@@ -336,7 +336,7 @@ export const jeeMainsTests: TestMetadata[] = [
     "examType": "JEE Mains",
     "code": "PTM 17",
     "title": "JEE Mains 2027 Test Series — PTM 17",
-    "subtitle": "Full Syllabus Comprehensive Mock Examination",
+    "subtitle": "Fluid Mechanics (Hydrostatics & Hydrodynamics) | Alcohols, Phenols, Ethers, Carbonyls & Grignard Reagents • p-Block Elements (Groups 13 & 14) | Vector Algebra",
     "status": "coming_soon",
     "durationMinutes": 180,
     "totalMarks": 300,
@@ -346,7 +346,7 @@ export const jeeMainsTests: TestMetadata[] = [
       "Chemistry (25 Qs)",
       "Mathematics (25 Qs)"
     ],
-    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject.",
+    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Physics: Fluid Mechanics (Hydrostatics & Hydrodynamics); Chemistry: Alcohols, Phenols, Ethers, Carbonyls & Grignard Reagents • p-Block Elements (Groups 13 & 14); Mathematics: Vector Algebra.",
     "isLive": false,
     "isFree": true
   },

@@ -349,7 +349,20 @@
       startIso: "2026-12-29T09:00:00+05:30",
       endIso: "2026-12-29T21:00:00+05:30",
       route: "/test/jee-mains/ptm-14",
-      hashRoute: "#/test/jee-mains/ptm-14"
+      hashRoute: "#/test/jee-mains/ptm-14",
+      syllabus: {
+        "physics": [
+          "**1. Centre of Mass (COM) & System of Particles**\n**COM Calculations:** Discrete masses at right-triangle corners, non-uniform rod (λ = α + βx), bent wire (60°), L-shaped composite plate, and cavity/cut-out bodies (shifted disc cut-out, square plate with one-fourth removed, rectangle with semicircular cut-out).\n**Motion of COM:** Velocity of COM for multi-particle systems, zero external force invariance (blocks moving in opposite directions, wedge displacement with a ball sliding in a hemispherical groove), and landing distance after mid-air projectile explosion at maximum height.",
+          "**2. Linear Momentum, Impulse & Collisions**\n**Impulse & Explosions:** Impulse from periodic position–time (x–t) graphs, kinetic energy–momentum percentage relation, and 2D explosion of stationary bombs/shells into three fragments.\n**Elastic & Inelastic Collisions:** 1D elastic collisions of identical masses (marble row / Newton's cradle, repeated collisions on a circular track), oblique bounce inside a smooth circular wall (e = tan<sup>2</sup>α), ballistic pendulum (bullet emerging vs. embedded), 2D completely inelastic collisions (final direction & kinetic energy loss), sequential inelastic block collisions (m, 2m, 4m, 8m), and elastic collisions coupled with spring compression (frictionless two-block spring system and rough-surface pendulum–block–spring system)."
+        ],
+        "chemistry": [
+          "**1. Classification of Elements & Periodicity**\n**Periodic Trends & Anomalies:** Moseley's law (√ν vs. Z), transuranium/superheavy elements (Z = 117), block identification (s, p, d, f) from atomic numbers, low-melting metals (Ga, Cs), isoelectronic ionic radii, Period 3 first ionization enthalpy anomalies (Na, Mg, Al, Si), electron gain enthalpy (Δ<sub>eg</sub>H) trends and exceptions, hydration enthalpy order, amphoteric oxides (Be, Al, Sn, Pb, Zn), and anomalous properties of second-period elements.",
+          "**2. Chemical Bonding & Molecular Structure**\n**Ionic & Covalent Concepts:** Fajans' rules, σ vs. π orbital overlap and bond rotation, electron-deficient monomers (BF<sub>3</sub>, BeCl<sub>2</sub>, AlCl<sub>3</sub>), formal charges and bond length/energy equivalence in Cr<sub>2</sub>O<sub>7</sub><sup>2−</sup>, and maximum coplanar atoms in butane.\n**VSEPR, Hybridization & Geometry:** Lone pair counts on central atoms (IF<sub>7</sub>, SCl<sub>4</sub>, ICl<sub>2</sub><sup>−</sup>, XeF<sub>4</sub>, XeF<sub>6</sub>, XeO<sub>2</sub>F<sub>2</sub>, XeOF<sub>4</sub>, XeO<sub>3</sub>, XeO<sub>6</sub><sup>4−</sup>), Bent's rule & axial vs. equatorial stability in TBP (ClF<sub>3</sub>, SF<sub>4</sub>), counting 90° bond angles, octahedral SF<sub>6</sub>, and identifying planar molecules.\n**Polarity, Hydrogen Bonding & MOT:** Dipole moment order (H<sub>2</sub>O, HF, NH<sub>3</sub>, HCl, CHCl<sub>3</sub>, H<sub>2</sub>S), boiling point anomalies from intermolecular H-bonding, and Molecular Orbital Theory (paramagnetism, bond length/energy order across B<sub>2</sub>–F<sub>2</sub>, and non-existence of Ne<sub>2</sub>)."
+        ],
+        "mathematics": [
+          "**1. Applications of Derivatives (AOD)**\n**Rate of Change:** Related rates for cones (semi-vertical angle & base radius), sliding ladder, expanding cube volume vs. surface area, perpendicular separating paths, and vertical missile height.\n**Monotonicity:** Intervals of increase/decrease for logarithmic, polynomial, trigonometric, and rational-log functions (ln(π + x) / ln(e + x)), strict monotonicity parameters (cos x + a<sup>2</sup>x + b), and counting/locating real roots of cubic and transcendental equations via monotonicity and MVT/IVT.\n**Maxima & Minima:** First and second derivative tests for polynomial, trigonometric, exponential-polynomial, and piecewise modulus functions, parameter bounds from extrema, AM–GM constrained optimization (3x + 2y with xy<sup>2</sup> = 10), geometric optimization (right triangle area, wire cut into square + circle, shortest distance between circle and ellipse), and minimizing symmetric quadratic root expressions."
+        ]
+      }
     },
     {
       id: "jee-mains-ptm-15",
@@ -361,7 +374,20 @@
       startIso: "2026-12-31T09:00:00+05:30",
       endIso: "2026-12-31T21:00:00+05:30",
       route: "/test/jee-mains/ptm-15",
-      hashRoute: "#/test/jee-mains/ptm-15"
+      hashRoute: "#/test/jee-mains/ptm-15",
+      syllabus: {
+        "physics": [
+          "**1. Rotational Motion (Part I — Moment of Inertia, Torque & Rigid Body Equilibrium)**\n**Moment of Inertia (MOI):** Standard bodies (ring, disc, sphere, rod, square lamina), parallel and perpendicular axes theorems, cavity subtraction (solid sphere with off-center cavity), quarter disc sector, right-angled and isosceles triangular plates, circular wire loops about tangents and diameters, square wire frames, tilted axis through center of a ring (45°) and in-plane axis of a square plate, four spheres at square corners, and H/I-shaped rod assemblies.\n**Rotational Kinematics & Torque Dynamics:** Constant angular deceleration (ceiling fan rotations to rest) and initial angular/linear acceleration of hinged rods and flagpoles released from inclined, horizontal, or unstable vertical equilibrium.\n**Static Rotational Equilibrium:** Torque balance and hinge/cable reactions (right triangular plate, stick held by string and horizontal force, hinged beam with cable and load, two-person beam load sharing), tipping/overturning thresholds (wheel pulled over a step, overhanging meter scale), and minimum friction for equilibrium (thin hoop on rough incline, rod against smooth wall and 45° incline)."
+        ],
+        "chemistry": [
+          "**1. d- and f-Block Elements**\n**3d Transition Elements & KMnO<sub>4</sub>:** Standard reduction potentials (E°) and reducing agent order, colored salts, interstitial compounds, amphoteric vs. acidic/basic oxides, mixed oxides (Mn<sub>3</sub>O<sub>4</sub>, Fe<sub>3</sub>O<sub>4</sub>, Co<sub>3</sub>O<sub>4</sub>), industrial catalysts (syngas, Co/Ni catalysts, brine), KMnO<sub>4</sub> oxidations in acidic (H<sub>2</sub>S, I<sup>−</sup>, interference of HCl), faintly alkaline (I<sup>−</sup>, S<sub>2</sub>O<sub>3</sub><sup>2−</sup>), and strongly alkaline media, and explosive Mn<sub>2</sub>O<sub>7</sub> formation.\n**Lanthanoids & Actinoids:** Identifying actinoid vs. lanthanoid members, 4f<sup>7</sup> elemental configurations, and chemical reactivity of lanthanoids (acids, O<sub>2</sub>, N<sub>2</sub>, water).",
+          "**2. Coordination Compounds**\n**Oxidation States, Coordination Number & Werner's Theory:** Oxidation state and coordination number across complexes (including metal carbonyls and Prussian blue Fe<sub>4</sub>[Fe(CN)<sub>6</sub>]<sub>3</sub>) and AgCl precipitation stoichiometry.\n**Isomerism, CFT, Colour & Magnetism:** Geometrical and optical isomerism ([NiCl<sub>2</sub>Br<sub>2</sub>]<sup>2−</sup> vs. [PtCl<sub>2</sub>Br<sub>2</sub>]<sup>2−</sup>, cis/trans chelates), fac-isomer bond angles, spectrochemical series and wavelength absorption, unpaired electrons under strong-field vs. weak-field ligands, spin-only magnetic moments, diamagnetism, and CFSE (Δ<sub>0</sub>) calculations."
+        ],
+        "mathematics": [
+          "**1. Straight Lines**\n**Line Geometry & Triangles:** Harmonic division by quadratic roots, triangle centres (centroid, circumcentre, orthocentre / Euler line), equilateral triangle area between parallel lines, normal form, rotation of lines, point-side conditions, perpendicular intersections, optical ray reflection, angle bisectors, family of lines (locus of point reflection), and midpoint locus of axis intercepts.",
+          "**2. Circles**\n**Circle Equations, Tangency & Chords:** Circles touching coordinate axes (external tangency, quadrant containment, radii identity 1/√a = 1/√b + 1/√c for three mutually tangent circles), diameter-intersection centres, chord lengths from axis intercepts and subtended central angles, bisected chords, diameter of one circle as chord of another, locus of intersecting perpendicular-arc chords, and mirror image of a circle across a line."
+        ]
+      }
     },
     {
       id: "jee-mains-ptm-16",
@@ -374,7 +400,19 @@
       endIso: "2027-01-03T18:00:00+05:30",
       tag: "All-India",
       route: "/test/jee-mains/ptm-16",
-      hashRoute: "#/test/jee-mains/ptm-16"
+      hashRoute: "#/test/jee-mains/ptm-16",
+      syllabus: {
+        "physics": [
+          "**1. Rotational Motion (Part II — Angular Momentum & Rolling Motion)**\n**Angular Momentum & Conservation:** ln L vs. ln P graphs, angular momentum of a conical pendulum, frame independence when P<sub>net</sub> = 0, rolling spherical shell angular momentum about origin, coaxial dropping of a stationary disc onto a rotating disc (energy loss), rim-to-rim coupling of parallel discs, contracting Earth (duration of day), and impact on rods (bullet embedded in hinged rod, elastic hit on free rod).\n**Pure Rolling Dynamics & Energy:** Translational vs. rotational kinetic energy split, radius of gyration from rolling vs. frictionless sliding speeds, incline climbing height ratios (h<sub>sph</sub>/h<sub>cyl</sub>), rolling vs. slipping descent time ratio, tangential force at top of sphere/ring (acceleration and friction force), maximum incline angle for pure rolling, mechanical energy conservation in pure rolling, and acceleration–time graph on an incline.\n**Impulse & Transition to Pure Rolling:** Horizontal impulse height (h/R) for immediate pure rolling, impulse on a hinged rod, sphere with backward spin reaching pure rolling, elastic collision of a rolling cylinder with a frictionless wall, and elastic head-on collision between rolling and stationary spheres on a rough floor."
+        ],
+        "chemistry": [
+          "**1. Qualitative Inorganic Analysis (Salt Analysis)**\n**Anion Analysis:** dil. H<sub>2</sub>SO<sub>4</sub> effervescence (CO<sub>3</sub><sup>2−</sup>), Zn + acidified SO<sub>3</sub><sup>2−</sup> (H<sub>2</sub>S lead acetate test), chromyl chloride test (Cl<sup>−</sup>), nitrate solubility and brown ring test exceptions (Pb(NO<sub>3</sub>)<sub>2</sub>).\n**Cation Analysis & Confirmatory Tests:** Group I (dil. HCl, Pb<sup>2+</sup> with K<sub>2</sub>CrO<sub>4</sub>/NaOH, Ag<sup>+</sup> tests), Group II separation with yellow ammonium sulphide (CdS vs. As<sub>2</sub>S<sub>3</sub>), Group III (Fe<sup>3+</sup> one-step separation with NH<sub>3</sub>, NaAlO<sub>2</sub> + NH<sub>4</sub>Cl, Fe<sup>3+</sup> with K<sub>3</sub>[Fe(CN)<sub>6</sub>] and sodium acetate), Group IV (Ni<sup>2+</sup>–DMG rose-red complex, amphoteric Zn(OH)<sub>2</sub>), Group V (Na<sub>2</sub>CO<sub>3</sub> vs. (NH<sub>4</sub>)<sub>2</sub>CO<sub>3</sub> precipitating MgCO<sub>3</sub>), dry borax bead test (metaborates), and K<sub>4</sub>[Fe(CN)<sub>6</sub>] detection across cations.",
+          "**2. p-Block Elements — Group 18 (Noble Gases)**\n**Properties & Xenon Compounds:** Atmospheric abundance (Ar), radioactive Rn, boiling point order, water solubility, liquefiability, monoatomic γ = 1.66, xenon fluoride redox vs. hydrolysis/donor reactions (XeF<sub>4</sub> + O<sub>2</sub>F<sub>2</sub>, XeF<sub>4</sub> + SbF<sub>5</sub>, XeF<sub>6</sub> hydrolysis), lone pairs (XeOF<sub>4</sub>), and molecular shapes ([XeF<sub>5</sub>]<sup>−</sup>, XeO<sub>3</sub>F<sub>2</sub>)."
+        ],
+        "mathematics": [
+          "**1. Conic Sections (Parabola, Ellipse & Hyperbola)**\n**Parabola:** Focus, directrix, and latus rectum of shifted parabolas, focal chord properties (SP, SQ, internal ratio division), parametric chord length and PA · PB product, angle subtended by a chord at the vertex, and area of an inscribed equilateral triangle.\n**Ellipse:** Real ellipse parameter condition, foci, directrices, eccentricity, and latus rectum, focal-distance sum locus and enclosed area (πab), eccentricity from optimization, and ellipse passing through four foci of confocal/linked conics.\n**Hyperbola:** Standard equation from vertex–focus midpoint, eccentricity from conjugate axis & focal distance, angle subtended by latus rectum at the other focus, directrix-based eccentricity equations, parametric line-intersection locus, confocal ellipse–hyperbola relations, and focal triangle ΔPSS' area."
+        ]
+      }
     },
 
     // Phase 3 — Jan 6 to Jan 17, 2027 (NTA Shift Simulation)
@@ -389,7 +427,19 @@
       endIso: "2027-01-06T12:00:00+05:30",
       tag: "Shift 1 Sim",
       route: "/test/jee-mains/ptm-17",
-      hashRoute: "#/test/jee-mains/ptm-17"
+      hashRoute: "#/test/jee-mains/ptm-17",
+      syllabus: {
+        "physics": [
+          "**1. Fluid Mechanics (Hydrostatics & Hydrodynamics)**\n**Fluid Pressure & Pascal's Law:** U-tube manometers with immiscible liquids, connected hydraulic cylinders with pistons (h<sub>1</sub> + h<sub>2</sub>), hydrostatic force on vertical walls, hydrostatic paradox (conical flask bottom force vs. liquid weight), isothermal atmospheric pressure and density variation (P = P<sub>0</sub> e<sup>−kh</sup>), and liquid surface tilt under 2D horizontal acceleration.\n**Buoyancy & Archimedes' Principle:** Weighing-machine reading for a spring-suspended submerged cylinder, floating depth invariance in an accelerating elevator, fractional weight loss on submersion, apparent weight across three different fluids, cavity volume in a hollow iron sphere, and floating rectangular plank displacement.\n**Continuity & Bernoulli's Principle:** Streamline properties, aerofoil lift, pressure–velocity relation in variable-diameter tubes, work done by gravity vs. pressure in an inclined tapered pipe, piezometer heights in an inclined uniform tube, kinetic head vs. mercury column, venturimeter speed and U-tube immiscible-liquid flow rate, and Torricelli's theorem (efflux with weighted piston, efflux thrust on a balanced draining cylinder, steady-state inflow–outflow height, and equal-range hole depths)."
+        ],
+        "chemistry": [
+          "**1. Organic Chemistry (Alcohols, Phenols, Ethers, Carbonyls & Grignard Reagents)**\n**Reactions, Mechanisms & Diagnostic Tests:** Comparative dehydration of alcohols (conc. H<sub>2</sub>SO<sub>4</sub> [E1], Al<sub>2</sub>O<sub>3</sub> [E2], ThO<sub>2</sub> [E1cb]) and relative dehydration rates, alkene hydration (acid-catalyzed, oxymercuration–demercuration, hydroboration–oxidation), selective PCC oxidation, peracid anti-hydroxylation (CF<sub>3</sub>CO<sub>3</sub>H/H<sub>3</sub>O<sup>+</sup>), ether cleavage with excess HI and HBr, diagnostic tests (ceric ammonium nitrate + iodoform test), quantitative Grignard protonation, allylic bromination + Grignard + dehydration, 1,4-conjugate addition of CH<sub>3</sub>MgBr/CuCl, acetal protection of aldehydes, hydrate formation K<sub>eq</sub>, Kolbe–Schmitt + bromination (Br<sub>2</sub>/CS<sub>2</sub>), and nitrile hydrolysis → SOCl<sub>2</sub> → Rosenmund reduction.",
+          "**2. p-Block Elements — Groups 13 & 14 (Boron & Carbon Families)**\n**Group 13:** Atomic/covalent radius anomalies (Ga vs. Al, d-orbital shielding), electronegativity, standard reduction potentials (E°<sub>M<sup>3+</sup>/M</sub>), boron isotope neutron count and oxide formation, inability of B to form [BF<sub>6</sub>]<sup>3−</sup>, [Al(H<sub>2</sub>O)<sub>6</sub>]<sup>3+</sup> hybridization, passivity of Al in conc. HNO<sub>3</sub>, and inert-pair effect (Tl<sup>3+</sup> as oxidizing agent).\n**Group 14:** Ionization enthalpy and stable oxidation states (Ge, Sn, Pb), catenation bond enthalpy order (C–C to Sn–Sn), fullerene (C<sub>60</sub>) rings, carbon hybridization in CO, CO<sub>2</sub>, C<sub>3</sub>O<sub>2</sub>, and oxidizing tendency of Pb<sup>4+</sup>."
+        ],
+        "mathematics": [
+          "**1. Vector Algebra**\n**Basic Operations, Section Formula & Linear Systems:** Section formula with magnitude inequalities, internal angle bisector length, non-trivial solution of linear vector equations (determinant condition), and triangle/parallelogram vector geometry (orthocentre reflection HD = DT, diagonal ratio intersections, right-triangle condition from unit vectors).\n**Dot Product & Projections:** Orthogonal vector projection from vertex to side, angle between rotated vectors, counting integer perpendicular vectors, unit-vector squared-difference extrema, orthogonal rectangle side relations, scalar projection, and Cauchy–Schwarz minimum projection length.\n**Cross Product, Scalar & Vector Triple Products:** Constructing perpendicular vectors via a × b, solving a × b + c = 0 with a · b, parallel conditions from cross products, triangle area via (1/2)|AB × AC| and interior-point area ratios, scalar triple product (a × b) · c, and vector triple product (a × b) × c identities."
+        ]
+      }
     },
     {
       id: "jee-mains-ptm-18",
