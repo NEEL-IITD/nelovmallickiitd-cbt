@@ -2134,11 +2134,22 @@
       }
       const allowedTypes = ['typo', 'broken_equation', 'wrong_answer_key', 'missing_diagram', 'other'];
       const cleanType = allowedTypes.includes(report.issueType) ? report.issueType : 'other';
+      const generateReportUuid = () => {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+          return crypto.randomUUID();
+        }
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+          const r = (Math.random() * 16) | 0;
+          const v = c === 'x' ? r : (r & 0x3) | 0x8;
+          return v.toString(16);
+        });
+      };
       const item = {
-        id: 'rep_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
+        id: generateReportUuid(),
         userId: report.userId || null,
         reporterName: String(report.reporterName || 'Anonymous Aspirant').trim().slice(0, 120),
         reporterEmail: String(report.reporterEmail || '').trim().slice(0, 160),
+        reporterContactNumber: report.reporterContactNumber ? String(report.reporterContactNumber).trim().slice(0, 30) : '',
         testId: String(report.testId || '').trim().slice(0, 80),
         examType: String(report.examType || '').trim().slice(0, 60),
         testCode: String(report.testCode || '').trim().slice(0, 40),
@@ -2152,9 +2163,27 @@
       };
 
       if (window.authService.isCloudConnected()) {
-        try {
-          await supabaseClient.from('error_reports').insert({
-            user_id: item.userId,
+        let resolvedUserId = item.userId && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(item.userId))
+          ? item.userId
+          : null;
+        if (!resolvedUserId && supabaseClient?.auth?.getUser) {
+          try {
+            const { data: authData } = await supabaseClient.auth.getUser();
+            if (authData?.user?.id) {
+              resolvedUserId = authData.user.id;
+              item.userId = resolvedUserId;
+              if (!item.reporterEmail && authData.user.email) {
+                item.reporterEmail = authData.user.email;
+              }
+            }
+          } catch (authErr) {}
+        }
+
+        const { data: insertedRows, error } = await supabaseClient
+          .from('error_reports')
+          .insert({
+            id: item.id,
+            user_id: resolvedUserId,
             reporter_name: item.reporterName,
             reporter_email: item.reporterEmail,
             test_id: item.testId,
@@ -2166,9 +2195,15 @@
             description: item.description,
             status: 'open',
             created_at: item.createdAt
-          });
-        } catch (e) {
-          console.warn('Failed to insert error report in cloud:', e);
+          })
+          .select('id, created_at');
+
+        if (error) {
+          console.warn('Failed to insert error report in cloud:', error);
+          throw new Error(error.message || 'Unable to submit error report. Please make sure you are signed in and try again.');
+        }
+        if (Array.isArray(insertedRows) && insertedRows[0]?.id) {
+          item.id = insertedRows[0].id;
         }
       }
 
@@ -2196,6 +2231,7 @@
               userId: d.user_id,
               reporterName: d.reporter_name,
               reporterEmail: d.reporter_email,
+              reporterContactNumber: d.reporter_contact_number || '',
               testId: d.test_id,
               examType: d.exam_type,
               testCode: d.test_code,
@@ -2221,15 +2257,16 @@
 
     async updateErrorReportStatus(reportId, status, adminNote) {
       if (window.authService.isCloudConnected()) {
-        try {
-          await supabaseClient
-            .from('error_reports')
-            .update({
-              status,
-              admin_note: adminNote
-            })
-            .eq('id', reportId);
-        } catch (e) {}
+        const { error } = await supabaseClient
+          .from('error_reports')
+          .update({
+            status,
+            admin_note: adminNote
+          })
+          .eq('id', reportId);
+        if (error) {
+          throw new Error(error.message || 'Failed to update error report status.');
+        }
       }
 
       try {

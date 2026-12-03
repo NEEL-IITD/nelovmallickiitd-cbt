@@ -801,29 +801,49 @@ export const studentStorage = {
 
     // 1. Cloud insert into Supabase `error_reports`
     if (isSupabaseConfigured && supabase) {
-      try {
-        const { error } = await supabase.from('error_reports').insert({
-          id: reportItem.id.startsWith('rep_') ? undefined : reportItem.id,
-          user_id: report.userId && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(report.userId) ? report.userId : null,
-          reporter_name: String(report.reporterName || 'Aspirant').slice(0, 120),
-          reporter_email: String(report.reporterEmail || '').slice(0, 160),
-          reporter_contact_number: report.reporterContactNumber ? String(report.reporterContactNumber).slice(0, 30) : null,
-          test_id: parsed.data.testId,
-          exam_type: String(report.examType || 'General').slice(0, 80),
-          test_code: String(report.testCode || 'General').slice(0, 80),
-          question_id: String(report.questionId || '0').slice(0, 80),
-          question_number: Number(report.questionNumber) || 0,
-          issue_type: parsed.data.issueType,
-          description: parsed.data.description,
-          status: 'open',
-          created_at: reportItem.createdAt
-        });
+      let resolvedUserId =
+        report.userId && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(report.userId)
+          ? report.userId
+          : null;
+      if (!resolvedUserId) {
+        try {
+          const { data: authData } = await supabase.auth.getUser();
+          if (authData?.user?.id) {
+            resolvedUserId = authData.user.id;
+          }
+        } catch {}
+      }
 
-        if (error) {
-          console.warn('[Supabase] Error report insert failed, falling back to local store:', error.message);
-        }
-      } catch (e) {
-        console.warn('[Supabase] Error reporting exception:', e);
+      const reportUuid =
+        reportItem.id && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(reportItem.id)
+          ? reportItem.id
+          : (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+              ? crypto.randomUUID()
+              : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+                  const r = (Math.random() * 16) | 0;
+                  const v = c === 'x' ? r : (r & 0x3) | 0x8;
+                  return v.toString(16);
+                }));
+
+      const { error } = await supabase.from('error_reports').insert({
+        id: reportUuid,
+        user_id: resolvedUserId,
+        reporter_name: String(report.reporterName || 'Aspirant').slice(0, 120),
+        reporter_email: String(report.reporterEmail || '').slice(0, 160),
+        test_id: parsed.data.testId,
+        exam_type: String(report.examType || 'General').slice(0, 80),
+        test_code: String(report.testCode || 'General').slice(0, 80),
+        question_id: String(report.questionId || '0').slice(0, 80),
+        question_number: Number(report.questionNumber) || 0,
+        issue_type: parsed.data.issueType,
+        description: parsed.data.description,
+        status: 'open',
+        created_at: reportItem.createdAt
+      });
+
+      if (error) {
+        console.warn('[Supabase] Error report insert failed:', error.message);
+        throw new Error(error.message || 'Unable to submit error report. Please make sure you are signed in.');
       }
     }
 
