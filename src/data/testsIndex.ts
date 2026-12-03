@@ -136,7 +136,7 @@ export const jeeMainsTests: TestMetadata[] = [
     "examType": "JEE Mains",
     "code": "PTM 07",
     "title": "JEE Mains 2027 Test Series — PTM 07",
-    "subtitle": "Electromagnetic Induction, Alternating Current, Amines, Biomolecules, Binomial Theorem, Sets & Relations",
+    "subtitle": "Electromagnetic Induction (EMI) & LR/LC Circuits • Alternating Current (AC) | Amines & Diazonium Salts • Biomolecules | Binomial Theorem • Sets & Relations",
     "status": "live",
     "durationMinutes": 180,
     "totalMarks": 300,
@@ -146,7 +146,7 @@ export const jeeMainsTests: TestMetadata[] = [
       "Chemistry (25 Qs)",
       "Mathematics (25 Qs)"
     ],
-    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Electromagnetic Induction, Alternating Current, Amines, Biomolecules, Binomial Theorem, Sets & Relations.",
+    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Physics: Electromagnetic Induction (EMI) & LR/LC Circuits • Alternating Current (AC); Chemistry: Amines & Diazonium Salts • Biomolecules; Mathematics: Binomial Theorem • Sets & Relations.",
     "isLive": true,
     "isFree": true
   },
