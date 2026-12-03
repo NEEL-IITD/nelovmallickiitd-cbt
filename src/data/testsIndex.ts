@@ -156,7 +156,7 @@ export const jeeMainsTests: TestMetadata[] = [
     "examType": "JEE Mains",
     "code": "PTM 08",
     "title": "JEE Mains 2027 Test Series — PTM 08",
-    "subtitle": "Full Syllabus Comprehensive Mock Examination",
+    "subtitle": "Ray Optics & Optical Instruments | Mole Concept & Stoichiometry • Redox Reactions & Volumetric Analysis | Complex Numbers",
     "status": "coming_soon",
     "durationMinutes": 180,
     "totalMarks": 300,
@@ -166,7 +166,7 @@ export const jeeMainsTests: TestMetadata[] = [
       "Chemistry (25 Qs)",
       "Mathematics (25 Qs)"
     ],
-    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject.",
+    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Physics: Ray Optics & Optical Instruments; Chemistry: Mole Concept & Stoichiometry • Redox Reactions & Volumetric Analysis; Mathematics: Complex Numbers.",
     "isLive": false,
     "isFree": true
   },
@@ -176,7 +176,7 @@ export const jeeMainsTests: TestMetadata[] = [
     "examType": "JEE Mains",
     "code": "PTM 09",
     "title": "JEE Mains 2027 Test Series — PTM 09",
-    "subtitle": "Full Syllabus Comprehensive Mock Examination",
+    "subtitle": "Units, Measurements, Errors & Experimental Physics • Simple Harmonic Motion (SHM) | Chemical Thermodynamics • Thermochemistry | Functions • Inverse Trigonometric Functions (ITF)",
     "status": "coming_soon",
     "durationMinutes": 180,
     "totalMarks": 300,
@@ -186,7 +186,7 @@ export const jeeMainsTests: TestMetadata[] = [
       "Chemistry (25 Qs)",
       "Mathematics (25 Qs)"
     ],
-    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject.",
+    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Physics: Units, Measurements, Errors & Experimental Physics • Simple Harmonic Motion (SHM); Chemistry: Chemical Thermodynamics • Thermochemistry; Mathematics: Functions • Inverse Trigonometric Functions (ITF).",
     "isLive": false,
     "isFree": true
   },
@@ -196,7 +196,7 @@ export const jeeMainsTests: TestMetadata[] = [
     "examType": "JEE Mains",
     "code": "PTM 10",
     "title": "JEE Mains 2027 Test Series — PTM 10",
-    "subtitle": "Full Syllabus Comprehensive Mock Examination",
+    "subtitle": "Mechanical Waves & Waves on a String • Sound Waves & Acoustics | Chemical Equilibrium • Ionic Equilibrium | Limits • Continuity • Differentiability & Methods of Differentiation",
     "status": "coming_soon",
     "durationMinutes": 180,
     "totalMarks": 300,
@@ -206,7 +206,7 @@ export const jeeMainsTests: TestMetadata[] = [
       "Chemistry (25 Qs)",
       "Mathematics (25 Qs)"
     ],
-    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject.",
+    "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Physics: Mechanical Waves & Waves on a String • Sound Waves & Acoustics; Chemistry: Chemical Equilibrium • Ionic Equilibrium; Mathematics: Limits • Continuity • Differentiability & Methods of Differentiation.",
     "isLive": false,
     "isFree": true
   },
