@@ -65,9 +65,9 @@ BEGIN
   END IF;
 
   IF v_canonical_id ~ '^(jee-mains-)?ptm[-_ ]?0*([0-9]+)$' THEN
-    v_canonical_id := 'jee-mains-ptm-' || pg_catalog.lpad(pg_catalog.substring(v_canonical_id FROM '[0-9]+$'), 2, '0');
+    v_canonical_id := 'jee-mains-ptm-' || pg_catalog.lpad(pg_catalog.substring(v_canonical_id, '[0-9]+$'), 2, '0');
   ELSIF v_canonical_id ~ '^(jee-advanced-)?pta[-_ ]?0*([0-9]+)$' THEN
-    v_canonical_id := 'jee-advanced-pta-' || pg_catalog.lpad(pg_catalog.substring(v_canonical_id FROM '[0-9]+$'), 2, '0');
+    v_canonical_id := 'jee-advanced-pta-' || pg_catalog.lpad(pg_catalog.substring(v_canonical_id, '[0-9]+$'), 2, '0');
   END IF;
   v_alias_id := pg_catalog.replace(pg_catalog.replace(v_canonical_id, 'jee-mains-', ''), 'jee-advanced-', '');
   v_compact_id := pg_catalog.regexp_replace(v_canonical_id, '[^a-z0-9]', '', 'g');
@@ -148,11 +148,11 @@ BEGIN
     SELECT pg_catalog.jsonb_object_keys(COALESCE(p_answer_key, '{}'::jsonb)) AS k
     UNION
     SELECT pg_catalog.regexp_replace(rk, '^[qQ]', '') AS k
-    FROM unnest(v_attempts) AS att_row,
+    FROM pg_catalog.unnest(v_attempts) AS att_row,
          pg_catalog.jsonb_object_keys(COALESCE(att_row -> 'responses', '{}'::jsonb)) AS rk
     UNION
     SELECT pg_catalog.regexp_replace(tk, '^[qQ]', '') AS k
-    FROM unnest(v_attempts) AS att_row,
+    FROM pg_catalog.unnest(v_attempts) AS att_row,
          pg_catalog.jsonb_object_keys(COALESCE(att_row -> 'timings', '{}'::jsonb)) AS tk
   ) AS keys_sub
   WHERE k IS NOT NULL AND pg_catalog.btrim(k) <> '';
@@ -280,7 +280,7 @@ BEGIN
           SELECT pg_catalog.array_agg(DISTINCT pg_catalog.upper(pg_catalog.btrim(x)) ORDER BY pg_catalog.upper(pg_catalog.btrim(x)))
           INTO v_target_set
           FROM (
-            SELECT unnest(pg_catalog.string_to_array(v_primary_ans, ',')) AS x
+            SELECT pg_catalog.unnest(pg_catalog.string_to_array(v_primary_ans, ',')) AS x
             UNION ALL
             SELECT elem AS x FROM pg_catalog.jsonb_array_elements_text(v_accepted) AS elem
           ) ts
@@ -294,7 +294,7 @@ BEGIN
           ELSE
             SELECT pg_catalog.array_agg(DISTINCT pg_catalog.upper(pg_catalog.btrim(el)) ORDER BY pg_catalog.upper(pg_catalog.btrim(el)))
             INTO v_student_arr
-            FROM unnest(pg_catalog.string_to_array(v_resp_text, ',')) AS el
+            FROM pg_catalog.unnest(pg_catalog.string_to_array(v_resp_text, ',')) AS el
             WHERE pg_catalog.btrim(el) <> '';
           END IF;
 
@@ -306,7 +306,7 @@ BEGIN
           SELECT pg_catalog.array_agg(DISTINCT pg_catalog.upper(pg_catalog.btrim(x)))
           INTO v_valid_arr
           FROM (
-            SELECT unnest(pg_catalog.string_to_array(v_primary_ans, ',')) AS x
+            SELECT pg_catalog.unnest(pg_catalog.string_to_array(v_primary_ans, ',')) AS x
             UNION ALL
             SELECT elem AS x FROM pg_catalog.jsonb_array_elements_text(v_accepted) AS elem
           ) sq
