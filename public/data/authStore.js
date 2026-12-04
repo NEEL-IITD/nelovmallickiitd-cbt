@@ -1694,7 +1694,12 @@
               subjectStats: d.subject_breakdown || {},
               subjectBreakdown: d.subject_breakdown || {},
               responses: d.responses || {},
+              timePerQuestion: d.question_timings || d.time_per_question || {},
+              questionTimings: d.question_timings || d.time_per_question || {},
+              questionStatuses: (d.mistake_tags && d.mistake_tags.question_statuses) || {},
+              statuses: (d.mistake_tags && d.mistake_tags.question_statuses) || {},
               mistakeTags: d.mistake_tags || {},
+              regradedAt: d.regraded_at || (d.mistake_tags && d.mistake_tags.regraded_at) || null,
               submittedAt: d.submitted_at,
               completedAt: d.submitted_at
             });
@@ -1928,6 +1933,7 @@
               statuses: qStatuses,
               markedForReview: mTags.marked_for_review || [],
               submissionTrigger: mTags.submission_trigger || 'manual',
+              regradedAt: d.regraded_at || mTags.regraded_at || null,
               mistakeTags: mTags
             };
           });
@@ -2279,6 +2285,307 @@
           localStorage.setItem(ERROR_REPORTS_KEY, JSON.stringify(list));
         }
       } catch (e) {}
+    },
+
+    // --------------------------------------------------------------------------
+    // QUESTION OVERRIDES, IMAGE UPLOAD & ADMIN LIVE RE-GRADING ENGINE
+    // --------------------------------------------------------------------------
+    _questionOverridesCache: {},
+    _questionOverridesKey: 'nelov_question_overrides_cache_v1',
+
+    _getCanonicalOverrideTestId(testId) {
+      return this._canonicalizeTestKey(testId || '').testId;
+    },
+
+    _readLocalOverridesMap() {
+      try {
+        const raw = localStorage.getItem(this._questionOverridesKey);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    },
+
+    _writeLocalOverridesMap(map) {
+      try {
+        localStorage.setItem(this._questionOverridesKey, JSON.stringify(map || {}));
+      } catch (e) {}
+    },
+
+    async getQuestionOverrides(testId, forceRefresh = false) {
+      const canonTestId = this._getCanonicalOverrideTestId(testId);
+      if (!canonTestId) return [];
+
+      if (!forceRefresh && Array.isArray(this._questionOverridesCache[canonTestId])) {
+        return this._questionOverridesCache[canonTestId];
+      }
+
+      if (window.authService.isCloudConnected() && supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('question_overrides')
+            .select('*')
+            .eq('test_id', canonTestId)
+            .order('question_id', { ascending: true });
+
+          if (!error && Array.isArray(data)) {
+            this._questionOverridesCache[canonTestId] = data;
+            const localMap = this._readLocalOverridesMap();
+            localMap[canonTestId] = data;
+            this._writeLocalOverridesMap(localMap);
+            return data;
+          }
+          if (error) {
+            console.warn('[Supabase] getQuestionOverrides notice:', error.message);
+          }
+        } catch (e) {
+          console.warn('[Supabase] getQuestionOverrides exception:', e);
+        }
+      }
+
+      const localMap = this._readLocalOverridesMap();
+      const fallbackList = Array.isArray(localMap[canonTestId]) ? localMap[canonTestId] : [];
+      this._questionOverridesCache[canonTestId] = fallbackList;
+      return fallbackList;
+    },
+
+    async getAllQuestionOverrideCounts() {
+      const counts = {};
+      if (window.authService.isCloudConnected() && supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('question_overrides')
+            .select('test_id, question_id');
+          if (!error && Array.isArray(data)) {
+            data.forEach(row => {
+              const tid = this._getCanonicalOverrideTestId(row.test_id);
+              if (tid) counts[tid] = (counts[tid] || 0) + 1;
+            });
+            return counts;
+          }
+        } catch (e) {}
+      }
+      const localMap = this._readLocalOverridesMap();
+      Object.entries(localMap).forEach(([tid, list]) => {
+        if (Array.isArray(list) && list.length > 0) {
+          counts[tid] = list.length;
+        }
+      });
+      return counts;
+    },
+
+    async upsertQuestionOverride(overrideInput) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access (mallicknelov@gmail.com) is required to edit questions.');
+      }
+
+      const canonTestId = this._getCanonicalOverrideTestId(overrideInput.test_id || overrideInput.testId);
+      const qIdStr = String(overrideInput.question_id ?? overrideInput.questionId ?? '').trim();
+      if (!canonTestId || !qIdStr) {
+        throw new Error('Missing valid test_id or question_id for question override.');
+      }
+
+      const currentUser = window.authService.getCurrentUser();
+      const rowPayload = {
+        test_id: canonTestId,
+        question_id: qIdStr,
+        question_text: overrideInput.question_text !== undefined ? overrideInput.question_text : null,
+        options: Array.isArray(overrideInput.options) ? overrideInput.options : null,
+        correct_answer: overrideInput.correct_answer !== undefined && overrideInput.correct_answer !== ''
+          ? String(overrideInput.correct_answer).trim()
+          : null,
+        accepted_answers: Array.isArray(overrideInput.accepted_answers) && overrideInput.accepted_answers.length > 0
+          ? overrideInput.accepted_answers
+          : null,
+        is_bonus: Boolean(overrideInput.is_bonus),
+        bonus_mode: overrideInput.bonus_mode === 'all' ? 'all' : 'attempted',
+        explanation: overrideInput.explanation !== undefined ? overrideInput.explanation : null,
+        question_image_url: overrideInput.question_image_url !== undefined ? overrideInput.question_image_url : null,
+        option_image_urls: overrideInput.option_image_urls && typeof overrideInput.option_image_urls === 'object'
+          ? overrideInput.option_image_urls
+          : null,
+        solution_image_url: overrideInput.solution_image_url !== undefined ? overrideInput.solution_image_url : null,
+        change_note: overrideInput.change_note ? String(overrideInput.change_note).trim() : null,
+        updated_by: currentUser?.email || ADMIN_EMAIL,
+        updated_at: new Date().toISOString()
+      };
+
+      let savedRow = rowPayload;
+      if (window.authService.isCloudConnected() && supabaseClient) {
+        const { data, error } = await supabaseClient
+          .from('question_overrides')
+          .upsert(rowPayload, { onConflict: 'test_id,question_id' })
+          .select()
+          .single();
+
+        if (error) {
+          throw new Error(error.message || 'Failed to save question override to Supabase.');
+        }
+        if (data) savedRow = data;
+      }
+
+      // Refresh memory & localStorage cache immediately
+      delete this._questionOverridesCache[canonTestId];
+      const localMap = this._readLocalOverridesMap();
+      const list = Array.isArray(localMap[canonTestId]) ? localMap[canonTestId] : [];
+      const existingIdx = list.findIndex(r => String(r.question_id) === qIdStr);
+      if (existingIdx >= 0) list[existingIdx] = savedRow;
+      else list.push(savedRow);
+      localMap[canonTestId] = list;
+      this._writeLocalOverridesMap(localMap);
+      this._questionOverridesCache[canonTestId] = list;
+
+      try {
+        window.dispatchEvent(new CustomEvent('nelov_question_overrides_updated', {
+          detail: { testId: canonTestId, questionId: qIdStr, override: savedRow }
+        }));
+      } catch (e) {}
+
+      return savedRow;
+    },
+
+    async deleteQuestionOverride(testId, questionId) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access (mallicknelov@gmail.com) is required.');
+      }
+
+      const canonTestId = this._getCanonicalOverrideTestId(testId);
+      const qIdStr = String(questionId ?? '').trim();
+      if (!canonTestId || !qIdStr) return;
+
+      if (window.authService.isCloudConnected() && supabaseClient) {
+        const { error } = await supabaseClient
+          .from('question_overrides')
+          .delete()
+          .match({ test_id: canonTestId, question_id: qIdStr });
+
+        if (error) {
+          throw new Error(error.message || 'Failed to delete question override from Supabase.');
+        }
+      }
+
+      delete this._questionOverridesCache[canonTestId];
+      const localMap = this._readLocalOverridesMap();
+      if (Array.isArray(localMap[canonTestId])) {
+        localMap[canonTestId] = localMap[canonTestId].filter(r => String(r.question_id) !== qIdStr);
+        this._writeLocalOverridesMap(localMap);
+        this._questionOverridesCache[canonTestId] = localMap[canonTestId];
+      }
+
+      try {
+        window.dispatchEvent(new CustomEvent('nelov_question_overrides_updated', {
+          detail: { testId: canonTestId, questionId: qIdStr, deleted: true }
+        }));
+      } catch (e) {}
+    },
+
+    async uploadQuestionImage(file, testId, questionId, slotLabel = 'stem') {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Only Admin (mallicknelov@gmail.com) can upload question images.');
+      }
+      if (!file) throw new Error('No image file selected.');
+
+      const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        throw new Error('Unsupported image format. Please upload PNG, JPEG, or WebP.');
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error('Image exceeds the 5 MB size limit.');
+      }
+
+      const canonTestId = this._getCanonicalOverrideTestId(testId || 'general');
+      const safeQ = String(questionId || '0').replace(/[^a-zA-Z0-9_-]/g, '');
+      const safeSlot = String(slotLabel || 'stem').replace(/[^a-zA-Z0-9_-]/g, '');
+      const ext = file.type === 'image/jpeg' ? 'jpg' : (file.type === 'image/webp' ? 'webp' : 'png');
+      const objectPath = `${canonTestId}/q${safeQ}_${safeSlot}_${Date.now()}.${ext}`;
+
+      if (!window.authService.isCloudConnected() || !supabaseClient) {
+        throw new Error('Supabase Cloud is not connected. Cannot upload image to Storage.');
+      }
+
+      const { error: uploadError } = await supabaseClient.storage
+        .from('question-images')
+        .upload(objectPath, file, {
+          cacheControl: '3600',
+          contentType: file.type,
+          upsert: true
+        });
+
+      if (uploadError) {
+        throw new Error(uploadError.message || 'Image upload to Supabase Storage failed.');
+      }
+
+      const { data: pubData } = supabaseClient.storage
+        .from('question-images')
+        .getPublicUrl(objectPath);
+
+      const publicUrl = pubData?.publicUrl || '';
+      if (!publicUrl) {
+        throw new Error('Could not resolve public URL for uploaded image.');
+      }
+      return { publicUrl, path: objectPath };
+    },
+
+    async removeQuestionImage(publicUrlOrPath) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) return;
+      if (!window.authService.isCloudConnected() || !supabaseClient || !publicUrlOrPath) return;
+      try {
+        let storagePath = String(publicUrlOrPath);
+        const marker = '/object/public/question-images/';
+        const idx = storagePath.indexOf(marker);
+        if (idx >= 0) {
+          storagePath = decodeURIComponent(storagePath.slice(idx + marker.length).split('?')[0]);
+        }
+        if (storagePath && !storagePath.startsWith('http') && !storagePath.startsWith('/images/')) {
+          await supabaseClient.storage.from('question-images').remove([storagePath]);
+        }
+      } catch (e) {}
+    },
+
+    async getCompletedAttemptsByTestForAdmin(testId) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access required.');
+      }
+      const canon = this._canonicalizeTestKey(testId || '');
+      const all = await this.getAllAttempts();
+      return (all || []).filter(a => {
+        if (!a || a.status === 'in_progress' || !a.submittedAt) return false;
+        const aCanon = this._canonicalizeTestKey(a.testId || a.rawTestId, a.testCode || a.code);
+        return aCanon.testId === canon.testId;
+      });
+    },
+
+    async adminUpdateRegradedAttempts(updates) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access required for live re-grading.');
+      }
+      if (!Array.isArray(updates) || updates.length === 0) {
+        return { updated_count: 0, total_requested: 0 };
+      }
+
+      if (window.authService.isCloudConnected() && supabaseClient) {
+        const CHUNK_SIZE = 100;
+        let totalUpdated = 0;
+        let lastRegradedAt = new Date().toISOString();
+        for (let i = 0; i < updates.length; i += CHUNK_SIZE) {
+          const chunk = updates.slice(i, i + CHUNK_SIZE);
+          const { data, error } = await supabaseClient.rpc('admin_update_regraded_attempts', {
+            p_updates: chunk
+          });
+          if (error) {
+            throw new Error(error.message || 'Retroactive re-grading RPC failed.');
+          }
+          totalUpdated += Number(data?.updated_count ?? chunk.length);
+          if (data?.regraded_at) lastRegradedAt = data.regraded_at;
+        }
+        return {
+          updated_count: totalUpdated,
+          total_requested: updates.length,
+          regraded_at: lastRegradedAt
+        };
+      }
+
+      return { updated_count: 0, total_requested: updates.length };
     },
 
     // --------------------------------------------------------------------------

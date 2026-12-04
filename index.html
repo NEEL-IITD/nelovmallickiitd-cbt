@@ -7930,25 +7930,218 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
     }
     window.isQuestionAttempted = isQuestionAttempted;
 
+    // Helper to merge Supabase `question_overrides` over base test paper cleanly (never mutating base window data)
+    function mergePaperWithOverrides(basePaper, overridesList = []) {
+      if (!basePaper || !Array.isArray(basePaper.questions)) return basePaper || null;
+      const ovArr = Array.isArray(overridesList) ? overridesList : [];
+      if (ovArr.length === 0) {
+        return basePaper;
+      }
+      const ovByQid = {};
+      ovArr.forEach((ov) => {
+        if (ov && ov.question_id !== undefined && ov.question_id !== null) {
+          ovByQid[String(ov.question_id).trim()] = ov;
+        }
+      });
+      const mergedQuestions = basePaper.questions.map((origQ) => {
+        const qKey = String(origQ?.id ?? origQ?.qNo ?? '').trim();
+        const ov = ovByQid[qKey];
+        if (!ov) return origQ;
+
+        const nextQ = { ...origQ, _originalQuestion: origQ, overrideMeta: ov };
+
+        if (ov.question_text !== null && ov.question_text !== undefined) {
+          nextQ.question = ov.question_text;
+        }
+
+        // Stem diagram override: empty string explicitly removes, non-empty string sets diagram, null keeps original
+        if (ov.question_image_url !== null && ov.question_image_url !== undefined) {
+          const cleanStemUrl = String(ov.question_image_url).trim();
+          if (cleanStemUrl === '') {
+            nextQ.images = [];
+            nextQ.image = null;
+          } else {
+            nextQ.images = [cleanStemUrl];
+            nextQ.image = cleanStemUrl;
+          }
+        }
+
+        // Options text & option-level diagrams override
+        const baseOpts = Array.isArray(origQ.options) ? origQ.options.map((o) => ({ ...o })) : [];
+        let nextOpts = baseOpts;
+        if (Array.isArray(ov.options) && ov.options.length > 0) {
+          nextOpts = baseOpts.length > 0
+            ? baseOpts.map((baseOpt, idx) => {
+                const matchOv = ov.options.find((oo) => oo && oo.id && String(oo.id).toUpperCase() === String(baseOpt.id).toUpperCase())
+                  || (typeof ov.options[idx] === 'object' ? ov.options[idx] : { text: ov.options[idx] });
+                if (!matchOv) return baseOpt;
+                return {
+                  ...baseOpt,
+                  text: matchOv.text !== undefined && matchOv.text !== null ? matchOv.text : baseOpt.text,
+                  image: matchOv.image !== undefined ? matchOv.image : baseOpt.image
+                };
+              })
+            : ov.options.map((oo, idx) => (typeof oo === 'object' ? oo : { id: String.fromCharCode(65 + idx), text: String(oo || '') }));
+        }
+        if (ov.option_image_urls && typeof ov.option_image_urls === 'object') {
+          nextOpts = nextOpts.map((opt) => {
+            const oId = String(opt.id || '').toUpperCase();
+            if (Object.prototype.hasOwnProperty.call(ov.option_image_urls, oId)) {
+              const rawUrl = ov.option_image_urls[oId];
+              const trimmed = rawUrl !== null && rawUrl !== undefined ? String(rawUrl).trim() : '';
+              return { ...opt, image: trimmed === '' ? null : trimmed };
+            }
+            return opt;
+          });
+        }
+        if (nextOpts.length > 0) nextQ.options = nextOpts;
+
+        // Solution / explanation text & diagram override
+        if (ov.explanation !== null && ov.explanation !== undefined) {
+          nextQ.explanation = ov.explanation;
+          nextQ.solution = ov.explanation;
+        }
+        if (ov.solution_image_url !== null && ov.solution_image_url !== undefined) {
+          const cleanSolUrl = String(ov.solution_image_url).trim();
+          if (cleanSolUrl === '') {
+            nextQ.solutionImages = [];
+            nextQ.solutionImage = null;
+          } else {
+            nextQ.solutionImages = [cleanSolUrl];
+            nextQ.solutionImage = cleanSolUrl;
+          }
+        }
+
+        // Answer key / accepted keys / bonus override
+        if (ov.correct_answer !== null && ov.correct_answer !== undefined && String(ov.correct_answer).trim() !== '') {
+          if (origQ.type === 'multiple_correct') {
+            nextQ.answer = String(ov.correct_answer).split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+          } else {
+            nextQ.answer = String(ov.correct_answer).trim();
+          }
+        }
+        if (Array.isArray(ov.accepted_answers) && ov.accepted_answers.length > 0) {
+          nextQ.acceptedAnswers = ov.accepted_answers.map((x) => String(x).trim()).filter(Boolean);
+        } else if (ov.accepted_answers !== null && Array.isArray(ov.accepted_answers) && ov.accepted_answers.length === 0) {
+          nextQ.acceptedAnswers = [];
+        }
+        nextQ.isBonus = Boolean(ov.is_bonus);
+        nextQ.bonusMode = ov.bonus_mode === 'all' ? 'all' : 'attempted';
+        return nextQ;
+      });
+      return {
+        ...basePaper,
+        questions: mergedQuestions,
+        _overridesAppliedCount: ovArr.length,
+        _hasAnswerKeyOverrides: ovArr.some((o) => Boolean(o.is_bonus || o.correct_answer || (Array.isArray(o.accepted_answers) && o.accepted_answers.length > 0))),
+        _latestOverrideAt: ovArr.reduce((acc, o) => (!acc || (o.updated_at && o.updated_at > acc) ? o.updated_at : acc), null)
+      };
+    }
+    window.mergePaperWithOverrides = mergePaperWithOverrides;
+
+    // Async paper loader for Admin Editor, Results Re-Evaluation, and dynamic papers
+    async function ensureTestPaperLoadedAsync(testId, isStrictAdminPreview = false) {
+      if (!testId) return window.pta04Data || null;
+      const existing = getFullTestPaperById(testId);
+      const clean = String(testId).toLowerCase().replace(/[^a-z0-9]/g, '');
+      const isPlaceholderFallback = existing === window.pta04Data && !clean.includes('pta04') && !clean.includes('pta4');
+      if (existing && !isPlaceholderFallback && Array.isArray(existing.questions) && existing.questions.length > 0) {
+        return existing;
+      }
+
+      const mPtm = clean.match(/ptm0*([0-9]+)/);
+      if (mPtm) {
+        const num = String(parseInt(mPtm[1], 10)).padStart(2, '0');
+        const dataKey = `ptm${num}Data`;
+        if (window[dataKey] && Array.isArray(window[dataKey].questions)) return window[dataKey];
+        try {
+          if (isStrictAdminPreview) {
+            let token = '';
+            try {
+              const sb = window.authStore?.getSupabaseClient ? window.authStore.getSupabaseClient() : null;
+              if (sb?.auth?.getSession) {
+                const { data: sessData } = await sb.auth.getSession();
+                token = sessData?.session?.access_token || '';
+              }
+            } catch (e) {}
+            const resp = await fetch(`/data/tests/jee-main-2027/ptm-${num}.json`, {
+              headers: token ? { Authorization: `Bearer ${token}` } : {}
+            });
+            if (resp.ok) {
+              window[dataKey] = await resp.json();
+              return window[dataKey];
+            }
+          }
+          await new Promise((resolve, reject) => {
+            const sc = document.createElement('script');
+            sc.src = `/data/jee-mains/ptm${num}.js`;
+            sc.onload = resolve;
+            sc.onerror = reject;
+            document.head.appendChild(sc);
+          });
+          if (window[dataKey]) return window[dataKey];
+        } catch (e) {}
+      }
+
+      const mPta = clean.match(/pta0*([0-9]+)/);
+      if (mPta) {
+        const num = String(parseInt(mPta[1], 10)).padStart(2, '0');
+        const dataKey = `pta${num}Data`;
+        if (window[dataKey] && Array.isArray(window[dataKey].questions)) return window[dataKey];
+        try {
+          await new Promise((resolve, reject) => {
+            const sc = document.createElement('script');
+            sc.src = `/data/jee-advanced/pta${num}.js`;
+            sc.onload = resolve;
+            sc.onerror = reject;
+            document.head.appendChild(sc);
+          });
+          if (window[dataKey]) return window[dataKey];
+        } catch (e) {}
+      }
+      return null;
+    }
+    window.ensureTestPaperLoadedAsync = ensureTestPaperLoadedAsync;
+
     // Helper to resolve full test paper with questions by any testId/code/alias
     function getFullTestPaperById(testId) {
       if (!testId) return window.pta04Data || null;
       const clean = String(testId).toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (clean.includes('ptm07') || clean.includes('ptm7')) return window.ptm07Data || null;
-      if (clean.includes('ptm05') || clean.includes('ptm5')) return window.ptm05Data || null;
-      if (clean.includes('ptm04') || clean.includes('ptm4')) return window.ptm04Data || null;
-      if (clean.includes('ptm03') || clean.includes('ptm3')) return window.ptm03Data || null;
-      if (clean.includes('ptm02') || clean.includes('ptm2')) return window.ptm02Data || null;
-      if (clean.includes('ptm01') || clean.includes('ptm1')) return window.ptm01Data || null;
-      if (clean.includes('pta06') || clean.includes('pta6')) return window.pta06Data || null;
-      if (clean.includes('pta05') || clean.includes('pta5')) return window.pta05Data || null;
-      if (clean.includes('pta04') || clean.includes('pta4')) return window.pta04Data || null;
+      const mPtm = clean.match(/ptm0*([0-9]+)/);
+      if (mPtm) {
+        const num = String(parseInt(mPtm[1], 10)).padStart(2, '0');
+        if (window[`ptm${num}Data`]) return window[`ptm${num}Data`];
+      }
+      const mPta = clean.match(/pta0*([0-9]+)/);
+      if (mPta) {
+        const num = String(parseInt(mPta[1], 10)).padStart(2, '0');
+        if (window[`pta${num}Data`]) return window[`pta${num}Data`];
+      }
       const meta = window.getTestById ? window.getTestById(testId) : null;
       return (meta && meta.questions && meta.questions.length > 0) ? meta : (window.pta04Data || null);
     }
     window.getFullTestPaperById = getFullTestPaperById;
 
-    // Adaptive Scoring Engine: supports JEE Mains (+4 / -1) and JEE Advanced (multi-correct partials) with Time & Format Analytics
+    // Helper for numerical range ("1.4-1.6" / "1.4 to 1.6") or tolerance match
+    function matchesNumericalTarget(studentFloat, targetRaw) {
+      if (isNaN(studentFloat) || targetRaw === undefined || targetRaw === null) return false;
+      const str = String(targetRaw).trim();
+      if (!str) return false;
+      const rangeMatch = str.match(/^(-?\d+(?:\.\d+)?)\s*(?:-|to|\.\.)\s*(-?\d+(?:\.\d+)?)$/i);
+      if (rangeMatch) {
+        const lo = parseFloat(rangeMatch[1]);
+        const hi = parseFloat(rangeMatch[2]);
+        if (!isNaN(lo) && !isNaN(hi)) {
+          const minV = Math.min(lo, hi);
+          const maxV = Math.max(lo, hi);
+          return studentFloat >= minV - 1e-6 && studentFloat <= maxV + 1e-6;
+        }
+      }
+      const exactVal = parseFloat(str);
+      return !isNaN(exactVal) && Math.abs(studentFloat - exactVal) < 0.05;
+    }
+
+    // Adaptive Scoring Engine: supports JEE Mains (+4 / -1), JEE Advanced (multi-correct partials), Multiple Accepted Keys, and Bonus/Drop Questions
     function evaluatePaper(testPaper, responses, questionTimes = {}, questionStatuses = {}) {
       const isJeeMains = testPaper.examType === 'JEE Mains' || testPaper.examCategory === 'jee-mains';
       let totalMarksScored = 0;
@@ -7992,6 +8185,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         const pos = marking.positive !== undefined ? marking.positive : (isJeeMains ? 4 : (q.type === 'multiple_correct' ? 4 : 3));
         const neg = marking.negative !== undefined ? marking.negative : (isJeeMains ? 1 : (q.type === 'multiple_correct' ? 2 : 1));
         const correctAns = q.answer;
+        const extraAccepted = Array.isArray(q.acceptedAnswers) ? q.acceptedAnswers : [];
         const qTime = (questionTimes && (questionTimes[q.id] || questionTimes[String(q.id)])) || 0;
         totalTimeSpent += qTime;
 
@@ -8012,6 +8206,40 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         // Check if attempted using strict helper
         const isAttempted = isQuestionAttempted(studentResp);
 
+        // 0. Bonus / Drop Question Evaluation (Zero negative penalty)
+        if (q.isBonus) {
+          const bMode = q.bonusMode === 'all' ? 'all' : 'attempted';
+          if (bMode === 'all' || isAttempted) {
+            totalMarksScored += pos;
+            subjectStats[subj].scored += pos;
+            questionTypeStats[typeKey].scored += pos;
+            correctCount++;
+            subjectStats[subj].correct++;
+            questionTypeStats[typeKey].correct++;
+            if (isAttempted) {
+              attemptedCount++;
+              subjectStats[subj].attempted++;
+              questionTypeStats[typeKey].attempted++;
+              correctTime += qTime;
+              correctTimeCount++;
+            } else {
+              unattemptedCount++;
+              unattemptedTime += qTime;
+              unattemptedTimeCount++;
+            }
+            return {
+              question: q,
+              studentResp: isAttempted ? studentResp : null,
+              correctAns: bMode === 'all' ? 'BONUS (All Students)' : 'BONUS (Attempted)',
+              marksAwarded: pos,
+              status: 'correct',
+              statusLabel: bMode === 'all' ? `Bonus (+${pos} All)` : `Bonus (+${pos})`,
+              isBonusAwarded: true,
+              timeSpent: qTime
+            };
+          }
+        }
+
         if (!isAttempted) {
           unattemptedCount++;
           unattemptedTime += qTime;
@@ -8019,7 +8247,9 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return {
             question: q,
             studentResp: null,
-            correctAns,
+            correctAns: extraAccepted.length > 0 && (q.type === 'single_correct' || q.type === 'matching_list')
+              ? Array.from(new Set([String(correctAns || '').trim().toUpperCase(), ...extraAccepted.map(s => String(s).trim().toUpperCase())].filter(Boolean)))
+              : correctAns,
             marksAwarded: 0,
             status: 'unattempted',
             statusLabel: 'Unattempted',
@@ -8031,9 +8261,14 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         subjectStats[subj].attempted++;
         questionTypeStats[typeKey].attempted++;
 
-        // 1. Single Correct & Matching List
+        // 1. Single Correct & Matching List (supports multiple accepted single-correct keys)
         if (q.type === 'single_correct' || q.type === 'matching_list') {
-          const isCorrect = String(studentResp).trim().toUpperCase() === String(correctAns).trim().toUpperCase();
+          const validKeys = Array.from(new Set([
+            ...(String(correctAns || '').split(',').map(s => s.trim().toUpperCase())),
+            ...extraAccepted.map(s => String(s).trim().toUpperCase())
+          ].filter(Boolean)));
+          const studentKey = String(studentResp).trim().toUpperCase();
+          const isCorrect = validKeys.includes(studentKey);
           const marks = isCorrect ? pos : -neg;
           totalMarksScored += marks;
           subjectStats[subj].scored += marks;
@@ -8056,7 +8291,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return {
             question: q,
             studentResp,
-            correctAns,
+            correctAns: validKeys.length > 1 ? validKeys : correctAns,
             marksAwarded: marks,
             status: isCorrect ? 'correct' : 'incorrect',
             statusLabel: isCorrect ? `Full Marks (+${pos})` : `Incorrect (-${neg})`,
@@ -8064,11 +8299,11 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           };
         }
 
-        // 2. Numerical / Integer
+        // 2. Numerical / Integer (supports range "a-b" & multiple accepted values)
         if (q.type === 'numerical' || q.type === 'integer') {
           const sVal = parseFloat(String(studentResp).trim());
-          const cVal = parseFloat(String(correctAns).trim());
-          const isCorrect = !isNaN(sVal) && !isNaN(cVal) && Math.abs(sVal - cVal) < 0.05;
+          const targets = [correctAns, ...extraAccepted].filter(v => v !== undefined && v !== null && String(v).trim() !== '');
+          const isCorrect = !isNaN(sVal) && targets.some(t => matchesNumericalTarget(sVal, t));
           const marks = isCorrect ? pos : -neg;
           totalMarksScored += marks;
           subjectStats[subj].scored += marks;
@@ -8091,7 +8326,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return {
             question: q,
             studentResp,
-            correctAns,
+            correctAns: extraAccepted.length > 0 ? targets.join(' or ') : correctAns,
             marksAwarded: marks,
             status: isCorrect ? 'correct' : 'incorrect',
             statusLabel: isCorrect ? `Correct (+${pos})` : `Incorrect (-${neg})`,
@@ -8101,11 +8336,13 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
         // 3. Multiple Correct Option (JEE Advanced Official Partial Marking)
         if (q.type === 'multiple_correct') {
-          const correctArr = Array.isArray(correctAns) ? correctAns : [correctAns];
+          const correctArr = Array.isArray(correctAns)
+            ? correctAns
+            : String(correctAns || '').split(',').map(s => s.trim()).filter(Boolean);
           const studentArr = Array.isArray(studentResp) ? studentResp : [studentResp];
 
-          const correctSet = new Set(correctArr.map(s => String(s).trim().toUpperCase()));
-          const studentSet = new Set(studentArr.map(s => String(s).trim().toUpperCase()));
+          const correctSet = new Set([...correctArr, ...extraAccepted].map(s => String(s).trim().toUpperCase()).filter(Boolean));
+          const studentSet = new Set(studentArr.map(s => String(s).trim().toUpperCase()).filter(Boolean));
 
           let hasWrong = false;
           for (const opt of studentSet) {
@@ -10962,15 +11199,20 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         }
 
         const attemptStatuses = attempt.questionStatuses || attempt.statuses || attempt.mistakeTags?.question_statuses || {};
+        let liveOverrides = [];
+        if (window.studentStorage?.getQuestionOverrides) {
+          try { liveOverrides = await window.studentStorage.getQuestionOverrides(canonId, true); } catch (e) {}
+        }
         let qBreakdown = attempt.questionBreakdown || [];
         let reEval = null;
-        if (!qBreakdown || qBreakdown.length === 0) {
+        if (!qBreakdown || qBreakdown.length === 0 || (Array.isArray(liveOverrides) && liveOverrides.length > 0)) {
           try {
-            const paper = (typeof getFullTestPaperById === 'function')
+            const basePaper = await ensureTestPaperLoadedAsync(canonId, false) || (typeof getFullTestPaperById === 'function'
               ? getFullTestPaperById(canonId)
-              : (window.getFullTestPaperById ? window.getFullTestPaperById(canonId) : window.pta04Data);
-            if (paper && typeof evaluatePaper === 'function') {
-              reEval = evaluatePaper(paper, attempt.responses || {}, attempt.questionTimings || attempt.timePerQuestion || {}, attemptStatuses);
+              : (window.getFullTestPaperById ? window.getFullTestPaperById(canonId) : window.pta04Data));
+            const mergedPaper = basePaper ? mergePaperWithOverrides(basePaper, liveOverrides) : null;
+            if (mergedPaper && typeof evaluatePaper === 'function' && attempt.responses) {
+              reEval = evaluatePaper(mergedPaper, attempt.responses || {}, attempt.questionTimings || attempt.timePerQuestion || {}, attemptStatuses);
               qBreakdown = reEval.questionBreakdown || [];
             }
           } catch (e) {
@@ -10980,16 +11222,22 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
         const evalData = {
           testId: canonId,
+          completedAt: attempt.completedAt || attempt.submittedAt || null,
+          regradedAt: attempt.regradedAt || null,
+          hasAnswerKeyCorrectionNotice: Boolean(
+            attempt.regradedAt ||
+            (Array.isArray(liveOverrides) && liveOverrides.some((o) => Boolean(o.is_bonus || o.correct_answer || (Array.isArray(o.accepted_answers) && o.accepted_answers.length > 0))))
+          ),
           questionStatuses: reEval?.questionStatuses || attemptStatuses,
-          totalMarksScored: attempt.totalMarksScored ?? reEval?.totalMarksScored ?? 0,
-          totalMaxMarks: attempt.totalMaxMarks ?? reEval?.totalMaxMarks ?? 300,
-          attemptedCount: attempt.attemptedCount ?? reEval?.attemptedCount ?? 0,
-          correctCount: attempt.correctCount ?? reEval?.correctCount ?? 0,
-          partialCount: attempt.partialCount ?? reEval?.partialCount ?? 0,
-          incorrectCount: attempt.incorrectCount ?? reEval?.incorrectCount ?? 0,
-          unattemptedCount: attempt.unattemptedCount ?? reEval?.unattemptedCount ?? 0,
-          percentage: attempt.percentage ?? reEval?.percentage ?? 0,
-          accuracy: attempt.accuracy ?? reEval?.accuracy ?? 0,
+          totalMarksScored: reEval ? reEval.totalMarksScored : (attempt.totalMarksScored ?? 0),
+          totalMaxMarks: reEval ? reEval.totalMaxMarks : (attempt.totalMaxMarks ?? 300),
+          attemptedCount: reEval ? reEval.attemptedCount : (attempt.attemptedCount ?? 0),
+          correctCount: reEval ? reEval.correctCount : (attempt.correctCount ?? 0),
+          partialCount: reEval ? reEval.partialCount : (attempt.partialCount ?? 0),
+          incorrectCount: reEval ? reEval.incorrectCount : (attempt.incorrectCount ?? 0),
+          unattemptedCount: reEval ? reEval.unattemptedCount : (attempt.unattemptedCount ?? 0),
+          percentage: reEval ? reEval.percentage : (attempt.percentage ?? 0),
+          accuracy: reEval ? reEval.accuracy : (attempt.accuracy ?? 0),
           submissionTrigger: attempt.submissionTrigger || attempt.mistakeTags?.submission_trigger || 'manual',
           subjectStats: attempt.subjectStats || reEval?.subjectStats || {
             Mathematics: { scored: 0, max: 100, attempted: 0, correct: 0, partial: 0, incorrect: 0, timeSpent: 0 },
@@ -11628,6 +11876,1021 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
     }
 
     // =========================================================================
+    // ADMIN SUB-PANEL: Test & Question Editor + Live Answer Key Re-Evaluation Engine
+    // Strictly Admin-Locked to mallicknelov@gmail.com
+    // =========================================================================
+    function AdminQuestionEditorPanel({
+      allTestsList = [],
+      perTestBreakdownMap = {},
+      initialTestId = 'jee-mains-ptm-01',
+      initialQuestionId = null,
+      linkedReport = null,
+      onClearLinkedReport,
+      onResolveLinkedReport,
+      onAfterRegrade
+    }) {
+      const isStrictAdmin = window.authService?.isAdmin ? window.authService.isAdmin() : false;
+      if (!isStrictAdmin) return null;
+
+      const [selectedTestId, setSelectedTestId] = useState(initialTestId || 'jee-mains-ptm-01');
+      const [basePaper, setBasePaper] = useState(null);
+      const [overridesList, setOverridesList] = useState([]);
+      const [overrideCounts, setOverrideCounts] = useState({});
+      const [loadingPaper, setLoadingPaper] = useState(false);
+
+      // Question Navigator Filters
+      const [subjectFilter, setSubjectFilter] = useState('All');
+      const [searchQ, setSearchQ] = useState('');
+      const [modifiedOnly, setModifiedOnly] = useState(false);
+      const [selectedQId, setSelectedQId] = useState(initialQuestionId ? String(initialQuestionId) : '1');
+
+      // Draft Editor Fields
+      const [draftStem, setDraftStem] = useState('');
+      const [draftStemImage, setDraftStemImage] = useState('');
+      const [draftOptions, setDraftOptions] = useState([]);
+      const [draftPrimaryAnswer, setDraftPrimaryAnswer] = useState('');
+      const [draftAcceptedAnswers, setDraftAcceptedAnswers] = useState('');
+      const [showExtraAccepted, setShowExtraAccepted] = useState(false);
+      const [draftBonusMode, setDraftBonusMode] = useState('none'); // 'none' | 'attempted' | 'all'
+      const [draftExplanation, setDraftExplanation] = useState('');
+      const [draftSolutionImage, setDraftSolutionImage] = useState('');
+      const [draftChangeNote, setDraftChangeNote] = useState('');
+
+      // Action & Feedback States
+      const [autoRegrade, setAutoRegrade] = useState(true);
+      const [resolveLinkedReport, setResolveLinkedReport] = useState(true);
+      const [uploadingSlot, setUploadingSlot] = useState(null);
+      const [saving, setSaving] = useState(false);
+      const [regrading, setRegrading] = useState(false);
+      const [bannerMsg, setBannerMsg] = useState(null);
+      const [errorMsg, setErrorMsg] = useState(null);
+
+      // React to deep-link from Error Reports inbox
+      useEffect(() => {
+        if (initialTestId) {
+          const canon = window.studentStorage?._getCanonicalOverrideTestId
+            ? window.studentStorage._getCanonicalOverrideTestId(initialTestId)
+            : initialTestId;
+          setSelectedTestId(canon || initialTestId);
+        }
+        if (initialQuestionId) {
+          setSelectedQId(String(initialQuestionId));
+          setSubjectFilter('All');
+          setModifiedOnly(false);
+          setSearchQ('');
+        }
+        if (linkedReport) {
+          setResolveLinkedReport(true);
+        }
+      }, [initialTestId, initialQuestionId, linkedReport]);
+
+      const refreshOverrideCounts = async () => {
+        if (window.studentStorage?.getAllQuestionOverrideCounts) {
+          try {
+            const c = await window.studentStorage.getAllQuestionOverrideCounts();
+            setOverrideCounts(c || {});
+          } catch (e) {}
+        }
+      };
+
+      const loadSelectedTest = async (tid) => {
+        setLoadingPaper(true);
+        setErrorMsg(null);
+        try {
+          const [paper, ovs] = await Promise.all([
+            ensureTestPaperLoadedAsync(tid, true),
+            window.studentStorage?.getQuestionOverrides
+              ? window.studentStorage.getQuestionOverrides(tid, true)
+              : Promise.resolve([])
+          ]);
+          setBasePaper(paper || null);
+          setOverridesList(Array.isArray(ovs) ? ovs : []);
+          await refreshOverrideCounts();
+          if (paper && Array.isArray(paper.questions) && paper.questions.length > 0) {
+            const targetId = initialQuestionId && (window.studentStorage?._getCanonicalOverrideTestId(initialTestId) === window.studentStorage?._getCanonicalOverrideTestId(tid))
+              ? String(initialQuestionId)
+              : String(selectedQId || paper.questions[0].id);
+            const hasTarget = paper.questions.some(q => String(q.id) === targetId);
+            setSelectedQId(hasTarget ? targetId : String(paper.questions[0].id));
+          }
+        } catch (err) {
+          setErrorMsg(err?.message || 'Unable to load test paper.');
+        } finally {
+          setLoadingPaper(false);
+        }
+      };
+
+      useEffect(() => {
+        loadSelectedTest(selectedTestId);
+      }, [selectedTestId]);
+
+      const overridesByQid = useMemo(() => {
+        const m = {};
+        (overridesList || []).forEach(ov => {
+          if (ov && ov.question_id !== undefined) m[String(ov.question_id).trim()] = ov;
+        });
+        return m;
+      }, [overridesList]);
+
+      const mergedPaper = useMemo(() => {
+        if (!basePaper) return null;
+        return mergePaperWithOverrides(basePaper, overridesList);
+      }, [basePaper, overridesList]);
+
+      const allQuestions = mergedPaper?.questions || [];
+
+      const filteredQuestions = useMemo(() => {
+        return allQuestions.filter((q) => {
+          const qIdStr = String(q.id);
+          if (subjectFilter !== 'All' && String(q.subject || '').toLowerCase() !== subjectFilter.toLowerCase()) {
+            return false;
+          }
+          if (modifiedOnly && !overridesByQid[qIdStr]) {
+            return false;
+          }
+          if (searchQ.trim()) {
+            const needle = searchQ.trim().toLowerCase();
+            const matchNum = qIdStr === needle.replace(/^q/i, '') || (`q${qIdStr}`).includes(needle);
+            const matchTxt = String(q.question || '').toLowerCase().includes(needle);
+            if (!matchNum && !matchTxt) return false;
+          }
+          return true;
+        });
+      }, [allQuestions, subjectFilter, modifiedOnly, searchQ, overridesByQid]);
+
+      const activeQ = useMemo(() => {
+        return allQuestions.find(q => String(q.id) === String(selectedQId)) || allQuestions[0] || null;
+      }, [allQuestions, selectedQId]);
+
+      // Hydrate form inputs whenever active question or its override changes
+      useEffect(() => {
+        if (!activeQ) return;
+        const qIdStr = String(activeQ.id);
+        const origQ = activeQ._originalQuestion || activeQ;
+        const ov = overridesByQid[qIdStr] || null;
+
+        setDraftStem(activeQ.question || '');
+        if (ov && ov.question_image_url !== null && ov.question_image_url !== undefined) {
+          setDraftStemImage(ov.question_image_url);
+        } else {
+          const baseImg = Array.isArray(origQ.images) && origQ.images.length > 0 ? origQ.images[0] : (origQ.image || '');
+          setDraftStemImage(baseImg || '');
+        }
+
+        const mergedOpts = Array.isArray(activeQ.options) ? activeQ.options : [];
+        setDraftOptions(mergedOpts.map(o => ({
+          id: String(o.id || ''),
+          text: o.text || '',
+          image: o.image || ''
+        })));
+
+        const ansRaw = Array.isArray(activeQ.answer)
+          ? activeQ.answer.map(x => String(x).trim().toUpperCase()).sort().join(',')
+          : String(activeQ.answer ?? '');
+        setDraftPrimaryAnswer(ansRaw);
+
+        const extraArr = Array.isArray(ov?.accepted_answers)
+          ? ov.accepted_answers
+          : (Array.isArray(activeQ.acceptedAnswers) ? activeQ.acceptedAnswers : []);
+        setDraftAcceptedAnswers(extraArr.join(', '));
+        setShowExtraAccepted(extraArr.length > 0);
+
+        if (ov?.is_bonus) {
+          setDraftBonusMode(ov.bonus_mode === 'all' ? 'all' : 'attempted');
+        } else {
+          setDraftBonusMode('none');
+        }
+
+        setDraftExplanation(activeQ.explanation || activeQ.solution || '');
+        if (ov && ov.solution_image_url !== null && ov.solution_image_url !== undefined) {
+          setDraftSolutionImage(ov.solution_image_url);
+        } else {
+          const baseSolImg = Array.isArray(origQ.solutionImages) && origQ.solutionImages.length > 0
+            ? origQ.solutionImages[0]
+            : (origQ.solutionImage || '');
+          setDraftSolutionImage(baseSolImg || '');
+        }
+        setDraftChangeNote(ov?.change_note || '');
+      }, [activeQ?.id, selectedTestId, overridesList]);
+
+      const runBatchRegradeForTest = async (testIdToRegrade, latestOverrides, basePaperRef) => {
+        if (!basePaperRef || typeof evaluatePaper !== 'function') {
+          return { totalAttempts: 0, updatedScoresCount: 0, rpcUpdatedCount: 0 };
+        }
+        const mergedForGrade = mergePaperWithOverrides(basePaperRef, latestOverrides || []);
+        const testAttempts = await window.studentStorage.getCompletedAttemptsByTestForAdmin(testIdToRegrade);
+        if (!Array.isArray(testAttempts) || testAttempts.length === 0) {
+          return { totalAttempts: 0, updatedScoresCount: 0, rpcUpdatedCount: 0 };
+        }
+
+        let updatedScoresCount = 0;
+        const nowIso = new Date().toISOString();
+        const updatesPayload = testAttempts.map((att) => {
+          const prevMarks = Number(att.obtainedMarks ?? att.totalMarksScored ?? 0);
+          const qStatuses = att.questionStatuses || att.statuses || att.mistakeTags?.question_statuses || {};
+          const qTimings = att.questionTimings || att.timePerQuestion || {};
+          const reEval = evaluatePaper(mergedForGrade, att.responses || {}, qTimings, qStatuses);
+
+          if (Math.abs(Number(reEval.totalMarksScored) - prevMarks) > 0.001) {
+            updatedScoresCount += 1;
+          }
+
+          return {
+            attempt_id: att.id,
+            score: reEval.totalMarksScored,
+            obtained_marks: reEval.totalMarksScored,
+            total_marks: reEval.totalMaxMarks,
+            percentage: reEval.percentage,
+            accuracy: reEval.accuracy,
+            estimated_rank_label: reEval.rankPrediction?.predictedAirDisplay || att.predictedAirDisplay || 'AIR Qualified',
+            subject_scores: reEval.subjectStats,
+            attempted_count: reEval.attemptedCount,
+            correct_count: reEval.correctCount,
+            partial_count: reEval.partialCount,
+            wrong_count: reEval.incorrectCount,
+            incorrect_count: reEval.incorrectCount,
+            unattempted_count: reEval.unattemptedCount,
+            regraded_at: nowIso
+          };
+        });
+
+        const rpcRes = await window.studentStorage.adminUpdateRegradedAttempts(updatesPayload);
+        if (onAfterRegrade) {
+          await onAfterRegrade(testIdToRegrade);
+        }
+        return {
+          totalAttempts: testAttempts.length,
+          updatedScoresCount,
+          rpcUpdatedCount: rpcRes?.updated_count ?? updatesPayload.length
+        };
+      };
+
+      const handleImageUpload = async (file, slotLabel, onSuccessUrl) => {
+        if (!file || !activeQ) return;
+        setUploadingSlot(slotLabel);
+        setErrorMsg(null);
+        try {
+          const res = await window.studentStorage.uploadQuestionImage(file, selectedTestId, activeQ.id, slotLabel);
+          if (res?.publicUrl) {
+            onSuccessUrl(res.publicUrl);
+          }
+        } catch (err) {
+          setErrorMsg(err?.message || 'Image upload failed.');
+        } finally {
+          setUploadingSlot(null);
+        }
+      };
+
+      const handleSaveQuestion = async (forceRegradeAll = false) => {
+        if (!activeQ || !basePaper) return;
+        setSaving(true);
+        setErrorMsg(null);
+        setBannerMsg(null);
+        try {
+          const origQ = activeQ._originalQuestion || activeQ;
+          const origAnsStr = Array.isArray(origQ.answer)
+            ? origQ.answer.map(x => String(x).trim().toUpperCase()).sort().join(',')
+            : String(origQ.answer ?? '').trim();
+          const prevAnsStr = Array.isArray(activeQ.answer)
+            ? activeQ.answer.map(x => String(x).trim().toUpperCase()).sort().join(',')
+            : String(activeQ.answer ?? '').trim();
+          const normalizedPrimaryAns = activeQ.type === 'multiple_correct'
+            ? String(draftPrimaryAnswer || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean).sort().join(',')
+            : String(draftPrimaryAnswer || '').trim();
+
+          const parsedAccepted = draftAcceptedAnswers
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean);
+
+          const isBonusNext = draftBonusMode === 'attempted' || draftBonusMode === 'all';
+          const bonusModeNext = draftBonusMode === 'all' ? 'all' : 'attempted';
+
+          // Check whether grading logic changed vs current active question state
+          const prevAcceptedStr = (Array.isArray(activeQ.acceptedAnswers) ? activeQ.acceptedAnswers : []).join(',');
+          const prevIsBonus = Boolean(activeQ.isBonus);
+          const prevBonusMode = activeQ.bonusMode === 'all' ? 'all' : 'attempted';
+          const gradingChanged =
+            normalizedPrimaryAns !== (activeQ.type === 'multiple_correct' ? prevAnsStr : prevAnsStr) ||
+            parsedAccepted.join(',') !== prevAcceptedStr ||
+            isBonusNext !== prevIsBonus ||
+            (isBonusNext && bonusModeNext !== prevBonusMode);
+
+          // Stem image: if unchanged vs original, send null; if explicitly cleared to '', send ''
+          const origStemImg = (Array.isArray(origQ.images) && origQ.images[0]) ? origQ.images[0] : (origQ.image || '');
+          const nextStemImageUrl = draftStemImage === origStemImg ? null : draftStemImage;
+
+          // Option images map: record any changed or removed option images
+          const origOpts = Array.isArray(origQ.options) ? origQ.options : [];
+          const optImageMap = {};
+          draftOptions.forEach((opt) => {
+            const oId = String(opt.id || '').toUpperCase();
+            const origOpt = origOpts.find(oo => String(oo.id || '').toUpperCase() === oId);
+            const origOptImg = origOpt?.image || '';
+            if ((opt.image || '') !== origOptImg) {
+              optImageMap[oId] = opt.image || '';
+            }
+          });
+
+          // Solution image: if unchanged vs original, send null; if explicitly cleared to '', send ''
+          const origSolImg = (Array.isArray(origQ.solutionImages) && origQ.solutionImages[0]) ? origQ.solutionImages[0] : (origQ.solutionImage || '');
+          const nextSolImageUrl = draftSolutionImage === origSolImg ? null : draftSolutionImage;
+
+          const overridePayload = {
+            test_id: selectedTestId,
+            question_id: String(activeQ.id),
+            question_text: draftStem !== (origQ.question || '') ? draftStem : null,
+            options: draftOptions.length > 0 ? draftOptions.map(o => ({ id: o.id, text: o.text })) : null,
+            correct_answer: normalizedPrimaryAns !== origAnsStr ? normalizedPrimaryAns : (normalizedPrimaryAns || null),
+            accepted_answers: parsedAccepted,
+            is_bonus: isBonusNext,
+            bonus_mode: bonusModeNext,
+            explanation: draftExplanation !== (origQ.explanation || origQ.solution || '') ? draftExplanation : null,
+            question_image_url: nextStemImageUrl,
+            option_image_urls: Object.keys(optImageMap).length > 0 ? optImageMap : null,
+            solution_image_url: nextSolImageUrl,
+            change_note: draftChangeNote.trim() || null
+          };
+
+          await window.studentStorage.upsertQuestionOverride(overridePayload);
+          const freshOverrides = await window.studentStorage.getQuestionOverrides(selectedTestId, true);
+          setOverridesList(freshOverrides || []);
+          await refreshOverrideCounts();
+
+          if (linkedReport && resolveLinkedReport && onResolveLinkedReport) {
+            const noteText = draftChangeNote.trim() || `Fixed Q#${activeQ.id} in Admin Question Editor`;
+            await onResolveLinkedReport(linkedReport.id, noteText);
+          }
+
+          if ((gradingChanged || forceRegradeAll) && autoRegrade) {
+            setRegrading(true);
+            const stats = await runBatchRegradeForTest(selectedTestId, freshOverrides, basePaper);
+            setRegrading(false);
+            setBannerMsg(
+              `Saved Q${activeQ.id} & re-evaluated ${stats.totalAttempts} submitted student attempt${stats.totalAttempts === 1 ? '' : 's'} (${stats.updatedScoresCount} score${stats.updatedScoresCount === 1 ? '' : 's'} updated). Leaderboard refreshed.`
+            );
+          } else {
+            setBannerMsg(`Saved changes to Q${activeQ.id} (${selectedTestId}). Students see updates immediately.`);
+          }
+        } catch (err) {
+          setErrorMsg(err?.message || 'Failed to save question override.');
+          setRegrading(false);
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      const handleRevertQuestion = async () => {
+        if (!activeQ || !basePaper) return;
+        const qIdStr = String(activeQ.id);
+        const hadKeyOverride = Boolean(overridesByQid[qIdStr] && (overridesByQid[qIdStr].correct_answer || overridesByQid[qIdStr].is_bonus || (overridesByQid[qIdStr].accepted_answers || []).length > 0));
+        setSaving(true);
+        setErrorMsg(null);
+        setBannerMsg(null);
+        try {
+          await window.studentStorage.deleteQuestionOverride(selectedTestId, qIdStr);
+          const freshOverrides = await window.studentStorage.getQuestionOverrides(selectedTestId, true);
+          setOverridesList(freshOverrides || []);
+          await refreshOverrideCounts();
+          if (hadKeyOverride && autoRegrade) {
+            setRegrading(true);
+            const stats = await runBatchRegradeForTest(selectedTestId, freshOverrides, basePaper);
+            setRegrading(false);
+            setBannerMsg(`Reverted Q${qIdStr} to original & re-evaluated ${stats.totalAttempts} student attempts (${stats.updatedScoresCount} scores updated).`);
+          } else {
+            setBannerMsg(`Reverted Q${qIdStr} back to its original paper content.`);
+          }
+        } catch (err) {
+          setErrorMsg(err?.message || 'Failed to revert question.');
+          setRegrading(false);
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      const handleManualRegradeAll = async () => {
+        if (!basePaper) return;
+        setRegrading(true);
+        setErrorMsg(null);
+        setBannerMsg(null);
+        try {
+          const freshOverrides = await window.studentStorage.getQuestionOverrides(selectedTestId, true);
+          const stats = await runBatchRegradeForTest(selectedTestId, freshOverrides, basePaper);
+          setBannerMsg(`Re-evaluated all ${stats.totalAttempts} submitted student attempt${stats.totalAttempts === 1 ? '' : 's'} for ${selectedTestId} (${stats.updatedScoresCount} scores updated). Leaderboard refreshed.`);
+        } catch (err) {
+          setErrorMsg(err?.message || 'Batch re-evaluation failed.');
+        } finally {
+          setRegrading(false);
+        }
+      };
+
+      const toggleMultiOption = (optLetter) => {
+        const cur = String(draftPrimaryAnswer || '')
+          .split(',')
+          .map(s => s.trim().toUpperCase())
+          .filter(Boolean);
+        const set = new Set(cur);
+        if (set.has(optLetter)) set.delete(optLetter);
+        else set.add(optLetter);
+        setDraftPrimaryAnswer(Array.from(set).sort().join(','));
+      };
+
+      const currentTestAttemptsCount = perTestBreakdownMap[selectedTestId]?.completedCount || 0;
+      const modifiedCountOnTest = overridesList.length;
+
+      return (
+        <div className="space-y-6 animate-in fade-in" data-testid="admin-question-editor-panel">
+          {/* Linked Report Context Banner */}
+          {linkedReport && (
+            <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs space-y-1">
+                <div className="flex items-center gap-2 font-black text-amber-800 dark:text-amber-300">
+                  <span>🚩 Fixing Linked Student Error Report:</span>
+                  <span>{linkedReport.testCode} · Q#{linkedReport.questionNumber}</span>
+                </div>
+                <p className="text-amber-700 dark:text-amber-200/90">
+                  Reported by <strong>{linkedReport.reporterName}</strong>: "{linkedReport.description}"
+                </p>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={resolveLinkedReport}
+                    onChange={(e) => setResolveLinkedReport(e.target.checked)}
+                    className="rounded border-amber-400 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span>Mark report Resolved on save</span>
+                </label>
+                {onClearLinkedReport && (
+                  <button
+                    type="button"
+                    onClick={onClearLinkedReport}
+                    className="px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-700 text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                  >
+                    Unlink
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Header & Test Selector */}
+          <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#121318] border border-slate-200/80 dark:border-zinc-800/80 shadow-sm space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-zinc-50">
+                    ✏️ Live Test &amp; Question Editor + Re-Grading Engine
+                  </h3>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    Admin Exclusive
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                  Edit questions, options, diagrams, and official keys on any test. Answer key changes automatically re-evaluate all submitted student attempts and refresh rankings.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Select Test Paper"
+                  data-testid="admin-editor-test-select"
+                  value={selectedTestId}
+                  onChange={(e) => {
+                    setSelectedTestId(e.target.value);
+                    setBannerMsg(null);
+                    setErrorMsg(null);
+                  }}
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-xs font-bold text-slate-900 dark:text-zinc-100 min-w-[240px]"
+                >
+                  {allTestsList.map((t) => {
+                    const tid = t.testId || t.id;
+                    const ovCnt = overrideCounts[tid] || 0;
+                    const attCnt = perTestBreakdownMap[tid]?.completedCount || 0;
+                    return (
+                      <option key={tid} value={tid}>
+                        {t.code} ({t.examType || (tid.includes('ptm') ? 'JEE Mains' : 'JEE Adv')}) · {ovCnt} edits · {attCnt} attempts
+                      </option>
+                    );
+                  })}
+                </select>
+
+                <button
+                  type="button"
+                  disabled={regrading || loadingPaper || !basePaper}
+                  onClick={handleManualRegradeAll}
+                  data-testid="admin-regrade-all-btn"
+                  className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-extrabold text-xs shadow-sm transition-all flex items-center gap-1.5"
+                >
+                  <span>{regrading ? '⏳' : '⚡'}</span>
+                  <span>{regrading ? 'Re-Evaluating...' : `Re-Evaluate All Attempts (${currentTestAttemptsCount})`}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Live Stats Row */}
+            <div className="flex flex-wrap items-center gap-2 text-[11px] pt-1">
+              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-bold">
+                Questions: {allQuestions.length}
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-bold">
+                Modified Overrides: {modifiedCountOnTest}
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold">
+                Submitted Student Attempts: {currentTestAttemptsCount}
+              </span>
+              <label className="ml-auto inline-flex items-center gap-2 font-bold text-slate-700 dark:text-zinc-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoRegrade}
+                  onChange={(e) => setAutoRegrade(e.target.checked)}
+                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <span>Auto re-grade all submitted student accounts on key change</span>
+              </label>
+            </div>
+
+            {bannerMsg && (
+              <div data-testid="admin-editor-success-banner" className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+                <span>✓</span>
+                <span>{bannerMsg}</span>
+              </div>
+            )}
+            {errorMsg && (
+              <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center gap-2">
+                <span>⚠️</span>
+                <span>{errorMsg}</span>
+              </div>
+            )}
+          </div>
+
+          {loadingPaper ? (
+            <div className="p-12 rounded-3xl bg-white dark:bg-[#121318] border border-slate-200 dark:border-zinc-800 text-center text-xs font-bold text-slate-500">
+              Loading test paper &amp; live Supabase overrides...
+            </div>
+          ) : !basePaper || allQuestions.length === 0 ? (
+            <div className="p-12 rounded-3xl bg-white dark:bg-[#121318] border border-slate-200 dark:border-zinc-800 text-center space-y-2">
+              <div className="text-3xl">📄</div>
+              <h4 className="text-sm font-black text-slate-900 dark:text-zinc-100">Base Paper Not Uploaded Yet for {selectedTestId}</h4>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                Select any live/digitized paper (e.g. PTM 01–05, PTM 07, PTA 04–06) from the selector above to inspect and edit its questions.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* LEFT: Question Navigator & Filters */}
+              <div className="lg:col-span-4 rounded-3xl bg-white dark:bg-[#121318] border border-slate-200/80 dark:border-zinc-800/80 p-5 shadow-sm space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-black text-slate-900 dark:text-zinc-100">Question Palette</h4>
+                  <button
+                    type="button"
+                    onClick={() => setModifiedOnly(m => !m)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+                      modifiedOnly
+                        ? 'bg-amber-500 text-white border-amber-500'
+                        : 'bg-slate-50 dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-zinc-700'
+                    }`}
+                  >
+                    ★ Modified ({modifiedCountOnTest})
+                  </button>
+                </div>
+
+                {/* Subject Pills */}
+                <div className="flex flex-wrap gap-1.5">
+                  {['All', 'Physics', 'Chemistry', 'Mathematics'].map(subj => (
+                    <button
+                      key={subj}
+                      type="button"
+                      onClick={() => setSubjectFilter(subj)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                        subjectFilter === subj
+                          ? 'bg-indigo-600 text-white border-indigo-600'
+                          : 'bg-slate-50 dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-zinc-800'
+                      }`}
+                    >
+                      {subj}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Search Box */}
+                <input
+                  type="text"
+                  value={searchQ}
+                  onChange={(e) => setSearchQ(e.target.value)}
+                  placeholder="Jump to Q# (e.g. 14) or keyword..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+
+                {/* Question Grid */}
+                <div className="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-1.5 max-h-[420px] overflow-y-auto pr-1">
+                  {filteredQuestions.map((q) => {
+                    const qStr = String(q.id);
+                    const isSelected = activeQ && String(activeQ.id) === qStr;
+                    const isMod = Boolean(overridesByQid[qStr]);
+                    return (
+                      <button
+                        key={qStr}
+                        type="button"
+                        onClick={() => setSelectedQId(qStr)}
+                        data-testid={`admin-q-btn-${qStr}`}
+                        className={`relative py-2 rounded-xl text-xs font-extrabold border transition-all ${
+                          isSelected
+                            ? 'bg-indigo-600 text-white border-indigo-600 ring-2 ring-indigo-400/40'
+                            : isMod
+                            ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-400 dark:border-amber-700'
+                            : 'bg-slate-50 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-slate-200 dark:border-zinc-800 hover:border-indigo-400'
+                        }`}
+                        title={`${q.subject || ''} · Q${qStr}${isMod ? ' (Modified)' : ''}`}
+                      >
+                        Q{qStr}
+                        {isMod && (
+                          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-500 border border-white dark:border-zinc-900" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* RIGHT: Full Question Editor + Live KaTeX Preview */}
+              {activeQ && (
+                <div className="lg:col-span-8 rounded-3xl bg-white dark:bg-[#121318] border border-slate-200/80 dark:border-zinc-800/80 p-5 sm:p-7 shadow-sm space-y-6">
+                  {/* Question Metadata & Save Header */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-zinc-800 pb-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-3 py-1 rounded-xl bg-indigo-600 text-white text-xs font-black">
+                        Question #{activeQ.id}
+                      </span>
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-xs font-bold">
+                        {activeQ.subject}
+                      </span>
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 text-[11px] font-mono">
+                        {activeQ.type}
+                      </span>
+                      {overridesByQid[String(activeQ.id)] && (
+                        <span className="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-black uppercase">
+                          ★ Override Active
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {overridesByQid[String(activeQ.id)] && (
+                        <button
+                          type="button"
+                          disabled={saving || regrading}
+                          onClick={handleRevertQuestion}
+                          data-testid="admin-revert-q-btn"
+                          className="px-3 py-2 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 font-bold text-xs hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50"
+                        >
+                          Revert to Original
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={saving || regrading}
+                        onClick={() => handleSaveQuestion(false)}
+                        data-testid="admin-save-q-btn"
+                        className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md shadow-emerald-600/25 disabled:opacity-50 transition-all"
+                      >
+                        {saving ? 'Saving...' : 'Save Question Changes ✓'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 1. Question Stem Editor + Live KaTeX Preview */}
+                  <div className="space-y-3">
+                    <label className="block text-xs font-black uppercase tracking-wider text-slate-500">
+                      Question Stem (LaTeX $...$ Supported)
+                    </label>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <textarea
+                        rows={4}
+                        data-testid="admin-editor-stem-input"
+                        value={draftStem}
+                        onChange={(e) => setDraftStem(e.target.value)}
+                        className="w-full p-3 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-xs font-mono text-slate-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                      <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900/50 text-xs space-y-2 overflow-auto max-h-40">
+                        <span className="text-[10px] font-extrabold uppercase text-indigo-600 dark:text-indigo-400 block">
+                          Live KaTeX Preview
+                        </span>
+                        <RichMathContent text={draftStem || '(Empty question stem)'} />
+                      </div>
+                    </div>
+
+                    {/* Question Stem Image Upload / Replace / Remove */}
+                    <div className="p-3.5 rounded-2xl border border-dashed border-slate-300 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 block">
+                          Question Stem Diagram (PNG / JPEG / WebP, max 5 MB)
+                        </span>
+                        {draftStemImage ? (
+                          <DiagramImage src={draftStemImage} alt={`Q${activeQ.id} Preview`} maxHeightClass="max-h-36" compact />
+                        ) : (
+                          <span className="text-[11px] text-slate-400">No stem diagram attached</span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm">
+                          <span>{uploadingSlot === 'stem' ? 'Uploading...' : (draftStemImage ? 'Replace Image' : 'Upload Image')}</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            data-testid="admin-stem-image-input"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              e.target.value = '';
+                              if (f) handleImageUpload(f, 'stem', (url) => setDraftStemImage(url));
+                            }}
+                          />
+                        </label>
+                        {draftStemImage && (
+                          <button
+                            type="button"
+                            onClick={() => setDraftStemImage('')}
+                            className="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 2. Options Editor (A / B / C / D) */}
+                  {draftOptions.length > 0 && (
+                    <div className="space-y-3">
+                      <label className="block text-xs font-black uppercase tracking-wider text-slate-500">
+                        Options (A / B / C / D Text, KaTeX &amp; Option Images)
+                      </label>
+                      <div className="space-y-3">
+                        {draftOptions.map((opt, idx) => (
+                          <div key={opt.id} className="p-3.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/40 space-y-2.5">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+                              <div className="flex items-center gap-2">
+                                <span className="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-black flex items-center justify-center shrink-0">
+                                  {opt.id}
+                                </span>
+                                <input
+                                  type="text"
+                                  data-testid={`admin-editor-opt-${opt.id}`}
+                                  value={opt.text}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setDraftOptions(prev => prev.map((item, i) => i === idx ? { ...item, text: val } : item));
+                                  }}
+                                  className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-mono"
+                                  placeholder={`Option ${opt.id} text...`}
+                                />
+                              </div>
+                              <div className="p-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs">
+                                <RichMathContent text={opt.text || `(Empty Option ${opt.id})`} />
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 pl-9">
+                              {opt.image ? (
+                                <DiagramImage src={opt.image} alt={`Option ${opt.id}`} maxHeightClass="max-h-24" compact />
+                              ) : (
+                                <span className="text-[11px] text-slate-400">No Option {opt.id} image</span>
+                              )}
+                              <div className="flex items-center gap-2">
+                                <label className="cursor-pointer px-2.5 py-1 rounded-lg bg-slate-800 dark:bg-zinc-700 hover:bg-slate-700 text-white font-bold text-[11px]">
+                                  <span>{uploadingSlot === `opt_${opt.id}` ? 'Uploading...' : (opt.image ? 'Replace' : '+ Image')}</span>
+                                  <input
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0];
+                                      e.target.value = '';
+                                      if (f) {
+                                        handleImageUpload(f, `opt_${opt.id}`, (url) => {
+                                          setDraftOptions(prev => prev.map((item, i) => i === idx ? { ...item, image: url } : item));
+                                        });
+                                      }
+                                    }}
+                                  />
+                                </label>
+                                {opt.image && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setDraftOptions(prev => prev.map((item, i) => i === idx ? { ...item, image: '' } : item))}
+                                    className="px-2 py-1 rounded-lg border border-rose-200 text-rose-600 text-[11px] font-bold"
+                                  >
+                                    Remove
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 3. Answer Key, Multi-Key & Bonus Controls */}
+                  <div className="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-900/50 space-y-4">
+                    <h5 className="text-xs font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                      Official Answer Key &amp; Bonus / Re-Grading Controls
+                    </h5>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Primary Correct Answer */}
+                      <div className="space-y-2">
+                        <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300">
+                          Primary Correct Answer {activeQ.type === 'multiple_correct' ? '(Select all correct options)' : ''}
+                        </label>
+                        {(activeQ.type === 'numerical' || activeQ.type === 'integer') ? (
+                          <input
+                            type="text"
+                            data-testid="admin-editor-answer-input"
+                            value={draftPrimaryAnswer}
+                            onChange={(e) => setDraftPrimaryAnswer(e.target.value)}
+                            placeholder="e.g. 42 or 1.4-1.6"
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-mono font-bold"
+                          />
+                        ) : activeQ.type === 'multiple_correct' ? (
+                          <div className="flex flex-wrap gap-2">
+                            {['A', 'B', 'C', 'D'].map((letter) => {
+                              const checked = String(draftPrimaryAnswer || '').toUpperCase().split(',').map(s => s.trim()).includes(letter);
+                              return (
+                                <button
+                                  key={letter}
+                                  type="button"
+                                  data-testid={`admin-editor-key-${letter}`}
+                                  onClick={() => toggleMultiOption(letter)}
+                                  className={`px-4 py-2 rounded-xl text-xs font-black border transition-all ${
+                                    checked
+                                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                                      : 'bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-slate-200 dark:border-zinc-700'
+                                  }`}
+                                >
+                                  {checked ? `✓ ${letter}` : letter}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap gap-2">
+                            {['A', 'B', 'C', 'D'].map((letter) => {
+                              const selected = String(draftPrimaryAnswer || '').trim().toUpperCase() === letter;
+                              return (
+                                <button
+                                  key={letter}
+                                  type="button"
+                                  data-testid={`admin-editor-key-${letter}`}
+                                  onClick={() => setDraftPrimaryAnswer(letter)}
+                                  className={`px-4 py-2 rounded-xl text-xs font-black border transition-all ${
+                                    selected
+                                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                                      : 'bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-slate-200 dark:border-zinc-700'
+                                  }`}
+                                >
+                                  Option {letter}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Bonus / Drop Question Toggle */}
+                      <div className="space-y-2">
+                        <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300">
+                          Bonus / Drop Question Status
+                        </label>
+                        <select
+                          value={draftBonusMode}
+                          data-testid="admin-editor-bonus-select"
+                          onChange={(e) => setDraftBonusMode(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-bold"
+                        >
+                          <option value="none">Normal Evaluation (+4 / -1 or section marking)</option>
+                          <option value="attempted">Bonus (+Full Marks to all who attempted, no negative)</option>
+                          <option value="all">Bonus / Drop (+Full Marks to ALL students)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Additional Accepted Answers */}
+                    <div className="space-y-2 pt-1">
+                      <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-zinc-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={showExtraAccepted}
+                          onChange={(e) => {
+                            setShowExtraAccepted(e.target.checked);
+                            if (!e.target.checked) setDraftAcceptedAnswers('');
+                          }}
+                          className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        />
+                        <span>Accept additional valid keys / numerical range</span>
+                      </label>
+                      {showExtraAccepted && (
+                        <input
+                          type="text"
+                          value={draftAcceptedAnswers}
+                          onChange={(e) => setDraftAcceptedAnswers(e.target.value)}
+                          placeholder="Comma-separated extra keys (e.g. C or 1.4-1.6, 1.5)"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-mono"
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 4. Solution / Explanation Editor + Solution Diagram */}
+                  <div className="space-y-3">
+                    <label className="block text-xs font-black uppercase tracking-wider text-slate-500">
+                      Official Solution / Step-by-Step Explanation
+                    </label>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <textarea
+                        rows={4}
+                        data-testid="admin-editor-explanation-input"
+                        value={draftExplanation}
+                        onChange={(e) => setDraftExplanation(e.target.value)}
+                        className="w-full p-3 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-xs font-mono"
+                        placeholder="Step-by-step derivation with KaTeX ($...$)..."
+                      />
+                      <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-indigo-50/40 dark:bg-indigo-950/20 text-xs space-y-2 overflow-auto max-h-40">
+                        <span className="text-[10px] font-extrabold uppercase text-indigo-600 dark:text-indigo-400 block">
+                          Solution Preview
+                        </span>
+                        <RichMathContent text={draftExplanation || '(No explanation text)'} />
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-2xl border border-dashed border-slate-300 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 block">
+                          Solution Diagram (Optional)
+                        </span>
+                        {draftSolutionImage ? (
+                          <DiagramImage src={draftSolutionImage} alt="Solution Preview" maxHeightClass="max-h-32" compact />
+                        ) : (
+                          <span className="text-[11px] text-slate-400">No solution diagram attached</span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm">
+                          <span>{uploadingSlot === 'solution' ? 'Uploading...' : (draftSolutionImage ? 'Replace Image' : 'Upload Solution Image')}</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              e.target.value = '';
+                              if (f) handleImageUpload(f, 'solution', (url) => setDraftSolutionImage(url));
+                            }}
+                          />
+                        </label>
+                        {draftSolutionImage && (
+                          <button
+                            type="button"
+                            onClick={() => setDraftSolutionImage('')}
+                            className="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 text-xs font-bold"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 5. Change Note & Bottom Save Action */}
+                  <div className="pt-2 border-t border-slate-100 dark:border-zinc-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <input
+                      type="text"
+                      value={draftChangeNote}
+                      data-testid="admin-editor-change-note"
+                      onChange={(e) => setDraftChangeNote(e.target.value)}
+                      placeholder="Short audit note shown on student Results (e.g., Corrected key to Option A)..."
+                      className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={saving || regrading}
+                      onClick={() => handleSaveQuestion(false)}
+                      className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md shadow-emerald-600/25 disabled:opacity-50 whitespace-nowrap"
+                    >
+                      {saving ? (regrading ? 'Re-Evaluating...' : 'Saving...') : 'Save & Sync Live 🚀'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
     // VIEW: Private Admin Dashboard Component (/admin)
     // Full Visibility for Admin Gmail (Students, Contact Numbers, Attempts, Lectures, Bookmarks, Reports)
     // =========================================================================
@@ -11671,6 +12934,11 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const [reportFilter, setReportFilter] = useState('All');
       const [adminNotes, setAdminNotes] = useState({});
       const [savedNoteId, setSavedNoteId] = useState(null);
+
+      // Question Editor Deep-Link State
+      const [editorTargetTestId, setEditorTargetTestId] = useState('jee-mains-ptm-01');
+      const [editorTargetQuestionId, setEditorTargetQuestionId] = useState(null);
+      const [editorLinkedReport, setEditorLinkedReport] = useState(null);
 
       // Test Configs Modal
       const [confirmModal, setConfirmModal] = useState(null);
@@ -12300,6 +13568,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 sm:gap-2 overflow-x-auto pt-2">
               {[
                 { id: 'overview', label: 'Overview & Analytics', icon: '📊' },
+                { id: 'editor', label: 'Test & Question Editor', icon: '✏️' },
                 { id: 'vault', label: 'Vault Exercises & Theory', icon: '⚡' },
                 { id: 'students', label: `All Students (${totalStudentsCount})`, icon: '👥', badge: totalStudentsCount },
                 { id: 'attempts', label: `All Attempts (${totalAttemptsCount})`, icon: '📝' },
@@ -12380,6 +13649,37 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 <span>{loading ? 'Refreshing...' : 'Refresh Live Counts'}</span>
               </button>
             </div>
+
+            {/* TEST & QUESTION EDITOR + LIVE RE-EVALUATION ENGINE TAB */}
+            {adminTab === 'editor' && (
+              <AdminQuestionEditorPanel
+                allTestsList={[...(jeeMainsTestsList || []), ...(jeeAdvancedTestsList || [])]}
+                perTestBreakdownMap={perTestBreakdownMap}
+                initialTestId={editorTargetTestId}
+                initialQuestionId={editorTargetQuestionId}
+                linkedReport={editorLinkedReport}
+                onClearLinkedReport={() => setEditorLinkedReport(null)}
+                onResolveLinkedReport={async (repId, noteText) => {
+                  try {
+                    if (window.studentStorage?.updateErrorReportStatus) {
+                      await window.studentStorage.updateErrorReportStatus(repId, 'resolved', noteText);
+                    }
+                    setReports(prev => prev.map(r => r.id === repId ? { ...r, status: 'resolved', adminNote: noteText } : r));
+                    setAdminNotes(prev => ({ ...prev, [repId]: noteText }));
+                    setEditorLinkedReport(null);
+                  } catch (e) {}
+                }}
+                onAfterRegrade={async (regradedTid) => {
+                  await loadData();
+                  if (adminLeaderboardTestId === regradedTid && window.studentStorage?.getTestLeaderboard) {
+                    try {
+                      const lb = await window.studentStorage.getTestLeaderboard(regradedTid);
+                      setAdminLeaderboardData(lb);
+                    } catch (e) {}
+                  }
+                }}
+              />
+            )}
 
             {/* 1. OVERVIEW & ANALYTICS TAB */}
             {adminTab === 'overview' && (
@@ -13375,7 +14675,23 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                               </button>
                             </div>
 
-                            <div className="flex items-center justify-end gap-2">
+                            <div className="flex flex-wrap items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const targetTid = report.testId || report.testCode || 'jee-mains-ptm-01';
+                                  const canonTid = window.studentStorage?._getCanonicalOverrideTestId
+                                    ? window.studentStorage._getCanonicalOverrideTestId(targetTid)
+                                    : targetTid;
+                                  setEditorTargetTestId(canonTid);
+                                  setEditorTargetQuestionId(String(report.questionNumber || report.questionId || '1'));
+                                  setEditorLinkedReport(report);
+                                  setAdminTab('editor');
+                                }}
+                                className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm"
+                              >
+                                Fix Question →
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handleReportStatusChange(report.id, 'in_review')}
@@ -17241,13 +18557,22 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const attemptStatuses = attempt.questionStatuses || attempt.statuses || attempt.mistakeTags?.question_statuses || {};
       let qBreakdown = attempt.questionBreakdown || [];
       let reEval = null;
-      if ((!qBreakdown || qBreakdown.length === 0) && attempt.responses) {
+      let mergedPaper = null;
+      const canonId = window.studentStorage?._getCanonicalOverrideTestId
+        ? window.studentStorage._getCanonicalOverrideTestId(attempt.testId || attempt.testCode)
+        : (attempt.testId || attempt.testCode);
+      const cachedOverrides = window.studentStorage?._questionOverridesCache?.[canonId] ||
+        (window.studentStorage?._readLocalOverridesMap ? window.studentStorage._readLocalOverridesMap()[canonId] : []) || [];
+      if ((!qBreakdown || qBreakdown.length === 0 || cachedOverrides.length > 0 || attempt.regradedAt) && attempt.responses) {
         try {
-          const paper = (typeof getFullTestPaperById === 'function')
-            ? getFullTestPaperById(attempt.testId || attempt.testCode)
-            : (window.getFullTestPaperById ? window.getFullTestPaperById(attempt.testId || attempt.testCode) : window.pta04Data);
-          if (paper && typeof evaluatePaper === 'function') {
-            reEval = evaluatePaper(paper, attempt.responses, attempt.timePerQuestion || attempt.questionTimings || {}, attemptStatuses);
+          const basePaper = (typeof getFullTestPaperById === 'function')
+            ? getFullTestPaperById(canonId)
+            : (window.getFullTestPaperById ? window.getFullTestPaperById(canonId) : window.pta04Data);
+          mergedPaper = basePaper && typeof mergePaperWithOverrides === 'function'
+            ? mergePaperWithOverrides(basePaper, cachedOverrides)
+            : basePaper;
+          if (mergedPaper && typeof evaluatePaper === 'function') {
+            reEval = evaluatePaper(mergedPaper, attempt.responses, attempt.timePerQuestion || attempt.questionTimings || {}, attemptStatuses);
             qBreakdown = reEval.questionBreakdown || [];
           }
         } catch (e) {
@@ -17256,18 +18581,21 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       }
 
       return {
+        testId: canonId,
+        regradedAt: attempt.regradedAt || null,
+        hasAnswerKeyCorrectionNotice: Boolean(attempt.regradedAt || mergedPaper?._hasAnswerKeyOverrides),
         questionStatuses: reEval?.questionStatuses || attemptStatuses,
-        totalMarksScored: attempt.totalMarksScored ?? reEval?.totalMarksScored ?? 0,
-        totalMaxMarks: attempt.totalMaxMarks ?? reEval?.totalMaxMarks ?? 300,
-        attemptedCount: attempt.attemptedCount ?? reEval?.attemptedCount ?? 0,
-        correctCount: attempt.correctCount ?? reEval?.correctCount ?? 0,
-        partialCount: attempt.partialCount ?? reEval?.partialCount ?? 0,
-        incorrectCount: attempt.incorrectCount ?? reEval?.incorrectCount ?? 0,
-        unattemptedCount: attempt.unattemptedCount ?? reEval?.unattemptedCount ?? 0,
-        percentage: attempt.percentage ?? reEval?.percentage ?? 0,
-        accuracy: attempt.accuracy ?? reEval?.accuracy ?? 0,
+        totalMarksScored: reEval ? reEval.totalMarksScored : (attempt.totalMarksScored ?? 0),
+        totalMaxMarks: reEval ? reEval.totalMaxMarks : (attempt.totalMaxMarks ?? 300),
+        attemptedCount: reEval ? reEval.attemptedCount : (attempt.attemptedCount ?? 0),
+        correctCount: reEval ? reEval.correctCount : (attempt.correctCount ?? 0),
+        partialCount: reEval ? reEval.partialCount : (attempt.partialCount ?? 0),
+        incorrectCount: reEval ? reEval.incorrectCount : (attempt.incorrectCount ?? 0),
+        unattemptedCount: reEval ? reEval.unattemptedCount : (attempt.unattemptedCount ?? 0),
+        percentage: reEval ? reEval.percentage : (attempt.percentage ?? 0),
+        accuracy: reEval ? reEval.accuracy : (attempt.accuracy ?? 0),
         submissionTrigger: attempt.submissionTrigger || attempt.mistakeTags?.submission_trigger || 'manual',
-        subjectStats: attempt.subjectStats || reEval?.subjectStats || {
+        subjectStats: (reEval && reEval.subjectStats) || attempt.subjectStats || {
           Mathematics: { scored: 0, max: 100, attempted: 0, correct: 0, partial: 0, incorrect: 0, timeSpent: 0 },
           Physics: { scored: 0, max: 100, attempted: 0, correct: 0, partial: 0, incorrect: 0, timeSpent: 0 },
           Chemistry: { scored: 0, max: 100, attempted: 0, correct: 0, partial: 0, incorrect: 0, timeSpent: 0 },
@@ -25774,44 +27102,74 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const advancedList = window.jeeAdvancedTests || [];
       const liveList = (window.allTests || []).filter(t => (testConfigs[t.id] || t.status) === 'live');
 
-      // Resolve Active Paper & Strip Answer Keys / Solutions while Exam is Live
+      // Resolve Active Paper + Merge Live Supabase Question Overrides + Strip Answer Keys while Exam is Live
       const [paperLoadTick, setPaperLoadTick] = useState(0);
+      const [overridesByTest, setOverridesByTest] = useState({});
+      const [overridesTick, setOverridesTick] = useState(0);
+
+      useEffect(() => {
+        const refreshActiveOverrides = async (force = false) => {
+          if (!activeTestId || !window.studentStorage?.getQuestionOverrides) return;
+          try {
+            const list = await window.studentStorage.getQuestionOverrides(activeTestId, force);
+            const canonId = window.studentStorage?._getCanonicalOverrideTestId
+              ? window.studentStorage._getCanonicalOverrideTestId(activeTestId)
+              : activeTestId;
+            setOverridesByTest((prev) => ({ ...prev, [canonId]: list || [] }));
+          } catch (e) {}
+        };
+        refreshActiveOverrides(true);
+      }, [activeTestId, view, overridesTick]);
+
+      useEffect(() => {
+        const onOvUpdated = (e) => {
+          const updatedTid = e?.detail?.testId;
+          setOverridesTick((t) => t + 1);
+          if (updatedTid && activeTestId) {
+            const curCanon = window.studentStorage?._getCanonicalOverrideTestId
+              ? window.studentStorage._getCanonicalOverrideTestId(activeTestId)
+              : activeTestId;
+            if (updatedTid === curCanon && window.studentStorage?.getQuestionOverrides) {
+              window.studentStorage.getQuestionOverrides(curCanon, true).then((list) => {
+                setOverridesByTest((prev) => ({ ...prev, [curCanon]: list || [] }));
+              }).catch(() => {});
+            }
+          }
+        };
+        window.addEventListener('nelov_question_overrides_updated', onOvUpdated);
+        return () => window.removeEventListener('nelov_question_overrides_updated', onOvUpdated);
+      }, [activeTestId]);
+
       const currentPaper = useMemo(() => {
-        if (!activeTestId) return window.pta04Data || null;
-        const clean = activeTestId.toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (clean.includes('ptm07') || clean.includes('ptm7')) {
-          return window.ptm07Data || null;
-        }
-        if (clean.includes('ptm05') || clean.includes('ptm5')) {
-          return window.ptm05Data || null;
-        }
-        if (clean.includes('ptm04') || clean.includes('ptm4')) {
-          return window.ptm04Data || null;
-        }
-        if (clean.includes('ptm03') || clean.includes('ptm3')) {
-          return window.ptm03Data || null;
-        }
-        if (clean.includes('ptm02') || clean.includes('ptm2')) {
-          return window.ptm02Data || null;
-        }
-        if (clean.includes('ptm01') || clean.includes('ptm1')) {
-          return window.ptm01Data || null;
-        }
-        if (clean.includes('pta06') || clean.includes('pta6')) {
-          return window.pta06Data || null;
-        }
-        if (clean.includes('pta05') || clean.includes('pta5')) {
-          return window.pta05Data || null;
-        }
-        return window.pta04Data || null;
-      }, [activeTestId, paperLoadTick]);
+        const resolvedId = activeTestId || 'jee-advanced-pta-04';
+        const basePaper = getFullTestPaperById(resolvedId) || window.pta04Data || null;
+        if (!basePaper) return null;
+        const canonId = window.studentStorage?._getCanonicalOverrideTestId
+          ? window.studentStorage._getCanonicalOverrideTestId(basePaper.id || resolvedId)
+          : (basePaper.id || resolvedId);
+        const ovList = overridesByTest[canonId] || [];
+        return mergePaperWithOverrides(basePaper, ovList);
+      }, [activeTestId, paperLoadTick, overridesByTest]);
 
       const rawQuestions = currentPaper ? currentPaper.questions : [];
       const currentQuestions = useMemo(() => {
         if (view !== 'exam') return rawQuestions;
         // Security: Strip answer keys and solutions from active exam question objects in React state
         return rawQuestions.map((q) => {
-          const { correctAnswer, solution, explanation, answer, ...safeQ } = q || {};
+          const {
+            correctAnswer,
+            solution,
+            explanation,
+            solutionImage,
+            solutionImages,
+            answer,
+            acceptedAnswers,
+            isBonus,
+            bonusMode,
+            overrideMeta,
+            _originalQuestion,
+            ...safeQ
+          } = q || {};
           return safeQ;
         });
       }, [rawQuestions, view]);
@@ -26319,9 +27677,11 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         };
       }, [view, currentPaper]);
 
-      // Rehydrate Evaluation Data on reload or view change
+      // Rehydrate & Sync Evaluation Data with live Supabase overrides on reload or view change
       useEffect(() => {
-        if (view === 'result' && !evaluationData && activeTestId) {
+        if (view !== 'result' || !activeTestId) return;
+        let active = true;
+        if (!evaluationData) {
           try {
             const cached = sessionStorage.getItem('nelov_eval_' + activeTestId);
             if (cached) {
@@ -26331,7 +27691,51 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             console.warn("Failed to restore evaluationData from sessionStorage:", e);
           }
         }
-      }, [view, evaluationData, activeTestId]);
+        // Always refresh from Supabase cloud + merge live question_overrides so key fixes / edits appear immediately on hard refresh
+        (async () => {
+          try {
+            const canonId = window.studentStorage?._getCanonicalOverrideTestId
+              ? window.studentStorage._getCanonicalOverrideTestId(activeTestId)
+              : activeTestId;
+            const liveOverrides = window.studentStorage?.getQuestionOverrides
+              ? await window.studentStorage.getQuestionOverrides(canonId, true)
+              : [];
+            const basePaper = await ensureTestPaperLoadedAsync(canonId, false) || getFullTestPaperById(canonId);
+            const mergedPaper = basePaper ? mergePaperWithOverrides(basePaper, liveOverrides) : null;
+            const savedAttemptId = sessionStorage.getItem('nelov_attempt_id_' + activeTestId) || sessionStorage.getItem('nelov_attempt_id_' + canonId);
+            const userObj = currentUser || window.authService?.getCurrentUser?.();
+            if (userObj?.id && window.studentStorage?.fetchAttemptsFromCloud && mergedPaper) {
+              const cloudList = await window.studentStorage.fetchAttemptsFromCloud(userObj.id);
+              const matchedAtt = (cloudList || []).find((a) => savedAttemptId && a.id === savedAttemptId)
+                || (cloudList || []).find((a) => {
+                  const aCanon = window.studentStorage?._getCanonicalOverrideTestId
+                    ? window.studentStorage._getCanonicalOverrideTestId(a.testId || a.testCode)
+                    : a.testId;
+                  return aCanon === canonId;
+                });
+              if (matchedAtt && active) {
+                const cloudEval = evaluatePaper(
+                  mergedPaper,
+                  matchedAtt.responses || {},
+                  matchedAtt.questionTimings || matchedAtt.timePerQuestion || {},
+                  matchedAtt.questionStatuses || matchedAtt.statuses || matchedAtt.mistakeTags?.question_statuses || {}
+                );
+                cloudEval.testId = canonId;
+                cloudEval.completedAt = matchedAtt.completedAt || new Date().toISOString();
+                cloudEval.regradedAt = matchedAtt.regradedAt || null;
+                cloudEval.hasAnswerKeyCorrectionNotice = Boolean(
+                  matchedAtt.regradedAt ||
+                  (mergedPaper._hasAnswerKeyOverrides && (!matchedAtt.completedAt || !mergedPaper._latestOverrideAt || Date.parse(mergedPaper._latestOverrideAt) > Date.parse(matchedAtt.completedAt)))
+                );
+                cloudEval.submissionTrigger = matchedAtt.submissionTrigger || matchedAtt.mistakeTags?.submission_trigger || 'manual';
+                try { sessionStorage.setItem('nelov_eval_' + activeTestId, JSON.stringify(cloudEval)); } catch (se) {}
+                setEvaluationData(cloudEval);
+              }
+            }
+          } catch (e) {}
+        })();
+        return () => { active = false; };
+      }, [view, activeTestId, overridesTick]);
 
       // Switch question subject tabs automatically
       useEffect(() => {
@@ -26476,7 +27880,12 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               const cloudList = await window.studentStorage.fetchAttemptsFromCloud(user.id);
               const matchedAtt = (cloudList || []).find((a) => savedAttemptId && a.id === savedAttemptId)
                 || (cloudList || []).find((a) => String(a.testId || '').toLowerCase() === canonicalId.toLowerCase());
-              const paperForReEval = typeof getFullTestPaperById === 'function' ? getFullTestPaperById(canonicalId) : null;
+              const basePaperForReEval = typeof getFullTestPaperById === 'function' ? getFullTestPaperById(canonicalId) : null;
+              let overridesForReEval = [];
+              if (window.studentStorage?.getQuestionOverrides) {
+                try { overridesForReEval = await window.studentStorage.getQuestionOverrides(canonicalId, true); } catch (e) {}
+              }
+              const paperForReEval = basePaperForReEval ? mergePaperWithOverrides(basePaperForReEval, overridesForReEval) : null;
               if (matchedAtt && paperForReEval && typeof evaluatePaper === 'function') {
                 const cloudEval = evaluatePaper(
                   paperForReEval,
@@ -26486,6 +27895,11 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 );
                 cloudEval.testId = canonicalId;
                 cloudEval.completedAt = matchedAtt.completedAt || new Date().toISOString();
+                cloudEval.regradedAt = matchedAtt.regradedAt || null;
+                cloudEval.hasAnswerKeyCorrectionNotice = Boolean(
+                  matchedAtt.regradedAt ||
+                  (paperForReEval._hasAnswerKeyOverrides && paperForReEval._latestOverrideAt && matchedAtt.completedAt && Date.parse(paperForReEval._latestOverrideAt) > Date.parse(matchedAtt.completedAt))
+                );
                 cloudEval.submissionTrigger = matchedAtt.submissionTrigger || matchedAtt.mistakeTags?.submission_trigger || 'manual';
                 try {
                   sessionStorage.setItem('nelov_eval_' + canonicalId, JSON.stringify(cloudEval));
@@ -28026,6 +29440,12 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
                     Official CBT Evaluation Complete
                   </span>
+                  {(ev.hasAnswerKeyCorrectionNotice || ev.regradedAt) && (
+                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 flex items-center gap-1.5 shadow-xs">
+                      <span>✓</span>
+                      <span>Score updated after official answer key correction</span>
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -28399,6 +29819,12 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                           </div>
 
                           {/* Question Text */}
+                          {qObj.overrideMeta?.change_note && (
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                              <span>📝 Correction Notice:</span>
+                              <span>{qObj.overrideMeta.change_note}</span>
+                            </div>
+                          )}
                           <div className="text-xs sm:text-sm text-slate-800 dark:text-zinc-200 leading-relaxed">
                             <RichMathContent text={qObj.question} />
                           </div>
