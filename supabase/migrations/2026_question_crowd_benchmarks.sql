@@ -109,8 +109,15 @@ BEGIN
   INTO v_attempts
   FROM (
     SELECT DISTINCT ON (a.user_id)
-      COALESCE(a.responses, '{}'::jsonb) AS responses,
-      COALESCE(NULLIF(a.question_timings, '{}'::jsonb), a.time_per_question, '{}'::jsonb) AS timings
+      CASE
+        WHEN pg_catalog.jsonb_typeof(a.responses) = 'object' THEN a.responses
+        ELSE '{}'::jsonb
+      END AS responses,
+      CASE
+        WHEN pg_catalog.jsonb_typeof(a.question_timings) = 'object' AND a.question_timings <> '{}'::jsonb THEN a.question_timings
+        WHEN pg_catalog.jsonb_typeof(a.time_per_question) = 'object' THEN a.time_per_question
+        ELSE '{}'::jsonb
+      END AS timings
     FROM public.test_attempts a
     LEFT JOIN public.profiles p ON p.id = a.user_id
     LEFT JOIN auth.users u ON u.id = a.user_id
@@ -343,3 +350,5 @@ $function$;
 REVOKE ALL ON FUNCTION public.get_test_question_benchmarks(text, jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_test_question_benchmarks(text, jsonb) FROM anon;
 GRANT EXECUTE ON FUNCTION public.get_test_question_benchmarks(text, jsonb) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
