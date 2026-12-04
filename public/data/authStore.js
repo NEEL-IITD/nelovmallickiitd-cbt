@@ -2610,6 +2610,7 @@
             map['jee-mains-ptm-04'] = 'live';
             map['jee-mains-ptm-05'] = 'live';
             map['jee-mains-ptm-07'] = 'live';
+            map['jee-mains-ptm-08'] = 'live';
             map['jee-advanced-pta-04'] = 'live';
             map['jee-advanced-pta-05'] = 'live';
             map['jee-advanced-pta-06'] = 'live';

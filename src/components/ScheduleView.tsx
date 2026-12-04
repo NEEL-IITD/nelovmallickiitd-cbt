@@ -94,13 +94,14 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     jeeMainsTests.forEach((t: TestMetadata) => {
       map[t.id] = t.status;
     });
-    // PTM 01–05 & PTM 07 have 75 questions verified and are live
+    // PTM 01–05, PTM 07 & PTM 08 have 75 questions verified and are live
     map['jee-mains-ptm-01'] = 'live';
     map['jee-mains-ptm-02'] = 'live';
     map['jee-mains-ptm-03'] = 'live';
     map['jee-mains-ptm-04'] = 'live';
     map['jee-mains-ptm-05'] = 'live';
     map['jee-mains-ptm-07'] = 'live';
+    map['jee-mains-ptm-08'] = 'live';
     return map;
   }, []);
 
@@ -140,7 +141,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   // Check if test has questions and is ready to attempt
   const isTestReady = (testId: string) => {
-    return testId === 'jee-mains-ptm-01' || testId === 'jee-mains-ptm-02' || testId === 'jee-mains-ptm-03' || testId === 'jee-mains-ptm-04' || testId === 'jee-mains-ptm-05' || testId === 'jee-mains-ptm-07' || liveStatusMap[testId] === 'live';
+    return testId === 'jee-mains-ptm-01' || testId === 'jee-mains-ptm-02' || testId === 'jee-mains-ptm-03' || testId === 'jee-mains-ptm-04' || testId === 'jee-mains-ptm-05' || testId === 'jee-mains-ptm-07' || testId === 'jee-mains-ptm-08' || liveStatusMap[testId] === 'live';
   };
 
   // Reactive attempt history refresh listener

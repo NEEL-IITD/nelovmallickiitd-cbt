@@ -8,6 +8,7 @@ import { jeeMainsPtm03Data } from './jee-mains/ptm03';
 import { jeeMainsPtm04Data } from './jee-mains/ptm04';
 import { jeeMainsPtm05Data } from './jee-mains/ptm05';
 import { jeeMainsPtm07Data } from './jee-mains/ptm07';
+import { jeeMainsPtm08Data } from './jee-mains/ptm08';
 
 export const jeeMainsTests: TestMetadata[] = [
   {
@@ -157,7 +158,7 @@ export const jeeMainsTests: TestMetadata[] = [
     "code": "PTM 08",
     "title": "JEE Mains 2027 Test Series — PTM 08",
     "subtitle": "Ray Optics & Optical Instruments | Mole Concept & Stoichiometry • Redox Reactions & Volumetric Analysis | Complex Numbers",
-    "status": "coming_soon",
+    "status": "live",
     "durationMinutes": 180,
     "totalMarks": 300,
     "totalQuestions": 75,
@@ -167,7 +168,7 @@ export const jeeMainsTests: TestMetadata[] = [
       "Mathematics (25 Qs)"
     ],
     "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Physics: Ray Optics & Optical Instruments; Chemistry: Mole Concept & Stoichiometry • Redox Reactions & Volumetric Analysis; Mathematics: Complex Numbers.",
-    "isLive": false,
+    "isLive": true,
     "isFree": true
   },
   {
@@ -601,6 +602,9 @@ export function getLiveTestPaper(id: string): TestPaper | undefined {
   }
   if (id === 'jee-mains-ptm-07' || id === 'ptm-07' || id === 'ptm07') {
     return jeeMainsPtm07Data;
+  }
+  if (id === 'jee-mains-ptm-08' || id === 'ptm-08' || id === 'ptm08') {
+    return jeeMainsPtm08Data;
   }
   if (id === 'jee-advanced-pta-04' || id === 'pta-04' || id === 'pta04') {
     return pta04Data;

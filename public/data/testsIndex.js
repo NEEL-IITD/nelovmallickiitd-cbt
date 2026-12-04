@@ -148,7 +148,7 @@
     "code": "PTM 08",
     "title": "JEE Mains 2027 Test Series — PTM 08",
     "subtitle": "Ray Optics & Optical Instruments | Mole Concept & Stoichiometry • Redox Reactions & Volumetric Analysis | Complex Numbers",
-    "status": "coming_soon",
+    "status": "live",
     "durationMinutes": 180,
     "totalMarks": 300,
     "totalQuestions": 75,
@@ -158,7 +158,7 @@
       "Mathematics (25 Qs)"
     ],
     "description": "Standard NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject. Physics: Ray Optics & Optical Instruments; Chemistry: Mole Concept & Stoichiometry • Redox Reactions & Volumetric Analysis; Mathematics: Complex Numbers.",
-    "isLive": false,
+    "isLive": true,
     "isFree": true
   },
   {
@@ -599,6 +599,9 @@
     }
     if (cleanId.includes('ptm07') || cleanId.includes('ptm7')) {
       return window.ptm07Data;
+    }
+    if (cleanId.includes('ptm08') || cleanId.includes('ptm8')) {
+      return window.ptm08Data;
     }
     if (cleanId.includes('pta04') || cleanId.includes('pta4')) {
       return window.pta04Data;
