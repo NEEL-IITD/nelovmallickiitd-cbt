@@ -79,6 +79,7 @@
   <script src="/data/examCalendar2027.js?v=20261129"></script>
   <script src="/data/counsellingCalendarData.js?v=20261129"></script>
   <script src="/data/cutoffsAnalyticsData.js?v=20261129"></script>
+  <script src="/data/resultsIntelligence.js?v=20261204"></script>
   <script src="/data/pta04.js"></script>
   <script src="/data/pta05.js"></script>
   <script src="/data/jee-advanced/pta04.js"></script>
@@ -6952,6 +6953,403 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           <p className="relative z-10 text-[11px] text-slate-400/80 leading-relaxed italic border-t border-white/5 pt-3">
             * Disclaimer: Estimated rank ranges are projected using piecewise linear interpolation from official multi-year JEE cutoff distributions. Actual AIR depends on exam paper difficulty, candidate pool variance, and official normalization schemes.
           </p>
+        </div>
+      );
+    }
+
+    // COMPONENT: Live Score -> Percentile -> College Predictor Card (100% Canonical /cut-offs-ranks Data)
+    function ScoreCollegePredictorCard({ score, maxMarks, examType, onNavigateCutoffs }) {
+      const [category, setCategory] = useState(() => {
+        const prefs = window.resultsIntelligence?.loadPredictorPrefs ? window.resultsIntelligence.loadPredictorPrefs() : { category: 'general' };
+        return prefs.category || 'general';
+      });
+      const [quota, setQuota] = useState(() => {
+        const prefs = window.resultsIntelligence?.loadPredictorPrefs ? window.resultsIntelligence.loadPredictorPrefs() : { quota: 'OS' };
+        return prefs.quota || 'OS';
+      });
+      const [collegeTab, setCollegeTab] = useState('within');
+
+      useEffect(() => {
+        if (window.resultsIntelligence?.savePredictorPrefs) {
+          window.resultsIntelligence.savePredictorPrefs({ category, quota });
+        }
+      }, [category, quota]);
+
+      const prediction = useMemo(() => {
+        if (!window.resultsIntelligence?.computeScoreCollegePrediction) return null;
+        return window.resultsIntelligence.computeScoreCollegePrediction({
+          score: Number(score || 0),
+          maxMarks: Number(maxMarks || 300),
+          examType,
+          category,
+          quota
+        });
+      }, [score, maxMarks, examType, category, quota]);
+
+      if (!prediction) return null;
+
+      const catOptions = [
+        { key: 'general', label: 'General (UR)' },
+        { key: 'ews', label: 'Gen-EWS' },
+        { key: 'obc', label: 'OBC-NCL' },
+        { key: 'sc', label: 'SC' },
+        { key: 'st', label: 'ST' }
+      ];
+      const quotaOptions = [
+        { key: 'OS', label: 'Other State (OS) / AI' },
+        { key: 'HS', label: 'Home State (HS)' }
+      ];
+      const displayedColleges = collegeTab === 'within' ? prediction.withinRangeColleges : prediction.nextJumpColleges;
+
+      const handleOpenFullCutoffs = () => {
+        const dest = `#/cut-offs-ranks?score=${encodeURIComponent(Math.round(Number(score || 0)))}&category=${encodeURIComponent(category)}`;
+        if (onNavigateCutoffs) onNavigateCutoffs(dest);
+        else window.location.hash = dest;
+      };
+
+      return (
+        <section
+          aria-label="Live Score to Percentile and College Predictor"
+          data-testid="score-college-predictor-card"
+          className="rounded-3xl border border-slate-200/90 dark:border-white/15 bg-white/95 dark:bg-[#0D1426]/90 backdrop-blur-xl p-5 sm:p-8 shadow-xl shadow-slate-200/50 dark:shadow-black/50 space-y-6 transition-colors duration-200"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-white/10 pb-5">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400/15 text-amber-700 dark:text-[#F5C451] border border-amber-400/30">
+                  Live Predictor
+                </span>
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  {prediction.examMode === 'jee-advanced' ? 'JEE Advanced & IIT JoSAA Model' : 'NTA 2026 & JoSAA / CSAB Reference Model'}
+                </span>
+              </div>
+              <h3 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-[#F8FAFC]">
+                Score → Percentile → College Predictor
+              </h3>
+            </div>
+
+            <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#060913]/80 border border-slate-200/80 dark:border-white/10">
+                {catOptions.map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    data-testid={`predictor-cat-${opt.key}`}
+                    onClick={() => setCategory(opt.key)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                      category === opt.key
+                        ? 'bg-slate-900 text-white dark:bg-[#F5C451] dark:text-slate-950 shadow-sm'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#060913]/80 border border-slate-200/80 dark:border-white/10">
+                {quotaOptions.map((qOpt) => (
+                  <button
+                    key={qOpt.key}
+                    type="button"
+                    data-testid={`predictor-quota-${qOpt.key}`}
+                    onClick={() => setQuota(qOpt.key)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                      quota === qOpt.key
+                        ? 'bg-cyan-600 text-white dark:bg-[#22D3EE] dark:text-slate-950 shadow-sm'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {qOpt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="rounded-2xl p-4 sm:p-5 bg-slate-50/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 space-y-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {prediction.examMode === 'jee-advanced' ? 'Exam Percentage' : 'Estimated JEE Main Percentile'}
+              </span>
+              <div className="text-2xl sm:text-3xl font-black font-mono text-amber-600 dark:text-[#F5C451] tracking-tight">
+                {prediction.percentileRangeDisplay}
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Based on {prediction.rawScore} / {prediction.maxMarks} marks
+              </p>
+            </div>
+
+            <div className="rounded-2xl p-4 sm:p-5 bg-slate-50/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 space-y-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Estimated All-India Rank (CRL)
+              </span>
+              <div className="text-2xl sm:text-3xl font-black font-mono text-cyan-700 dark:text-[#22D3EE] tracking-tight">
+                {prediction.airRangeDisplay}
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Quota: {quota === 'HS' ? 'Home State (HS)' : 'Other State (OS) / All-India'}
+              </p>
+            </div>
+
+            <div
+              className={`rounded-2xl p-4 sm:p-5 border space-y-2 ${
+                prediction.cutoffStatus === 'qualified'
+                  ? 'bg-emerald-50/80 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30'
+                  : 'bg-amber-50/80 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30'
+              }`}
+            >
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                {prediction.examMode === 'jee-advanced' ? 'IIT Qualifying Bar' : 'JEE Advanced Eligibility'}
+              </span>
+              <div>
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-extrabold ${
+                    prediction.cutoffStatus === 'qualified'
+                      ? 'bg-emerald-600 text-white dark:bg-[#10B981] dark:text-slate-950'
+                      : 'bg-amber-500 text-white dark:bg-[#F5C451] dark:text-slate-950'
+                  }`}
+                >
+                  <span>{prediction.cutoffStatus === 'qualified' ? '✓' : '↑'}</span>
+                  <span>{prediction.cutoffHeadline}</span>
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-600 dark:text-slate-300">{prediction.cutoffDetail}</p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl p-3.5 sm:p-4 bg-gradient-to-r from-indigo-50 via-cyan-50/70 to-amber-50/70 dark:from-indigo-950/50 dark:via-cyan-950/30 dark:to-amber-950/20 border border-indigo-200/70 dark:border-cyan-400/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs font-bold text-slate-800 dark:text-slate-100">
+              <span className="text-base">🚀</span>
+              <span>{prediction.nextMilestoneText}</span>
+            </div>
+            <button
+              type="button"
+              data-testid="open-full-cutoffs-btn"
+              onClick={handleOpenFullCutoffs}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white/10 dark:hover:bg-white/20 text-white text-xs font-extrabold transition-all shrink-0 border border-transparent dark:border-white/15"
+            >
+              <span>Open Full Cut-Offs &amp; 3D Analysis</span>
+              <span>→</span>
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                  Colleges &amp; Branches in Your Score Range
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Filtered directly from verified JoSAA &amp; CSAB closing ranks for your category &amp; quota
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#060913]/80 border border-slate-200/80 dark:border-white/10 w-fit">
+                <button
+                  type="button"
+                  onClick={() => setCollegeTab('within')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    collegeTab === 'within'
+                      ? 'bg-emerald-600 text-white dark:bg-[#10B981] dark:text-slate-950 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  Within Current Range ({prediction.withinRangeColleges.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCollegeTab('next_jump')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    collegeTab === 'next_jump'
+                      ? 'bg-amber-500 text-white dark:bg-[#F5C451] dark:text-slate-950 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  Next Jump (+15–25 Marks) ({prediction.nextJumpColleges.length})
+                </button>
+              </div>
+            </div>
+
+            {displayedColleges.length === 0 ? (
+              <div className="rounded-2xl p-5 bg-slate-50 dark:bg-white/[0.03] border border-dashed border-slate-300 dark:border-white/15 space-y-2 text-xs">
+                <div className="font-extrabold text-amber-700 dark:text-[#F5C451] flex items-center gap-1.5">
+                  <span>🧭</span>
+                  <span>Target Cutoff Roadmap</span>
+                </div>
+                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {collegeTab === 'within' && prediction.targetRoadmapText
+                    ? prediction.targetRoadmapText
+                    : collegeTab === 'next_jump'
+                    ? 'Your current score already places you inside the top closing rank bracket or an adjacent range — aim +15–25 marks higher in the next PTM to widen branch choices.'
+                    : 'No additional upgrades found in this exact narrow rank step — check the full JoSAA/CSAB table for more branch preferences.'}
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {displayedColleges.map((col, idx) => (
+                  <div
+                    key={`${col.institute}-${col.branch}-${col.quota}-${idx}`}
+                    className="rounded-2xl p-4 bg-slate-50/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 hover:border-cyan-400/50 transition-all space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                          col.instituteType === 'IIT'
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-[#F5C451]'
+                            : col.instituteType === 'NIT'
+                            ? 'bg-cyan-500/15 text-cyan-700 dark:text-[#22D3EE]'
+                            : col.instituteType === 'IIIT'
+                            ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
+                            : 'bg-emerald-500/15 text-emerald-700 dark:text-[#10B981]'
+                        }`}
+                      >
+                        {col.instituteType}
+                      </span>
+                      <span className="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400">
+                        {col.quota} · {col.roundSource}
+                      </span>
+                    </div>
+                    <div>
+                      <h5 className="font-extrabold text-sm text-slate-900 dark:text-white leading-snug">
+                        {col.institute}
+                      </h5>
+                      <p className="text-xs font-semibold text-indigo-700 dark:text-cyan-300">{col.branch}</p>
+                    </div>
+                    <div className="pt-1 border-t border-slate-200/60 dark:border-white/10 flex items-center justify-between text-[11px]">
+                      <span className="text-slate-500 dark:text-slate-400">Closing Rank:</span>
+                      <span className="font-mono font-black text-slate-900 dark:text-[#F5C451]">
+                        {col.closingDisplay}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 italic border-t border-slate-200/80 dark:border-white/10 pt-3">
+            * Indicative shift-dependent estimate from official NTA &amp; JoSAA reference data. Actual percentiles vary with shift difficulty.
+          </p>
+        </section>
+      );
+    }
+
+    // COMPONENT: Question-Level Crowd Benchmark Bar (Accuracy + Time Pace)
+    function QuestionCrowdBenchmarkBar({ benchmark, totalStudents, studentTimeSec, studentStatus }) {
+      if (!benchmark || !totalStudents || totalStudents <= 0) return null;
+
+      const fmtDur = (sec) => {
+        const s = Math.max(0, Math.round(sec || 0));
+        if (s === 0) return '0s';
+        if (s < 60) return `${s}s`;
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return r > 0 ? `${m}m ${r}s` : `${m}m`;
+      };
+
+      const correctPct = Math.max(0, Math.min(100, Number(benchmark.correct_pct || 0)));
+      const attemptedPct = totalStudents > 0 ? Math.round((Number(benchmark.attempted_count || 0) / totalStudents) * 100) : 0;
+      const avgTimeSec = Math.max(0, Number(benchmark.avg_time_sec || 0));
+      const correctAvgTimeSec = Math.max(0, Number(benchmark.correct_avg_time_sec || 0));
+      const myTime = Math.max(0, Math.round(studentTimeSec || 0));
+
+      const diffTag = correctPct >= 65
+        ? { label: 'Easy / Must-Score', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-[#10B981] border-emerald-500/30', bar: 'bg-emerald-500' }
+        : correctPct >= 30
+        ? { label: 'Moderate', cls: 'bg-cyan-500/15 text-cyan-700 dark:text-[#22D3EE] border-cyan-500/30', bar: 'bg-cyan-500' }
+        : { label: 'Tough / Rank-Decider', cls: 'bg-violet-500/15 text-violet-700 dark:text-[#F5C451] border-violet-500/30 dark:border-amber-400/30', bar: 'bg-violet-500 dark:bg-[#F5C451]' };
+
+      const missedEasyCallout = (studentStatus === 'incorrect' || studentStatus === 'unattempted') && correctPct >= 60;
+      const rankDeciderSolvedCallout = studentStatus === 'correct' && correctPct < 30;
+
+      let timeDeltaPill = { label: myTime === 0 ? 'Skipped' : 'On pace', cls: 'bg-cyan-500/15 text-cyan-700 dark:text-[#22D3EE]' };
+      if (myTime > 0 && avgTimeSec > 0) {
+        const diff = myTime - avgTimeSec;
+        if (myTime > avgTimeSec * 1.25 && diff >= 5) {
+          timeDeltaPill = { label: `+${fmtDur(diff)} slower than avg`, cls: 'bg-rose-500/15 text-rose-700 dark:text-[#FB7185]' };
+        } else if (myTime < avgTimeSec * 0.85 && Math.abs(diff) >= 5) {
+          timeDeltaPill = { label: `${fmtDur(Math.abs(diff))} faster than avg`, cls: 'bg-emerald-500/15 text-emerald-700 dark:text-[#10B981]' };
+        }
+      }
+
+      return (
+        <div
+          data-testid="question-crowd-benchmark-bar"
+          className="rounded-2xl p-3.5 sm:p-4 bg-slate-50/95 dark:bg-[#0D1426]/85 border border-slate-200/80 dark:border-white/10 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                👥 Crowd Benchmarks
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-slate-300">
+                {totalStudents < 5 ? `Early Benchmark (${totalStudents})` : `Based on ${totalStudents} students`}
+              </span>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${diffTag.cls}`}>
+                {diffTag.label}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {missedEasyCallout && (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500/15 text-rose-700 dark:text-[#FB7185] border border-rose-500/30">
+                  ⚠️ Missed Easy Question
+                </span>
+              )}
+              {rankDeciderSolvedCallout && (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400/20 text-amber-800 dark:text-[#F5C451] border border-amber-400/40">
+                  🏆 Rank-Decider Solved!
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="p-3 rounded-xl bg-white dark:bg-[#060913]/60 border border-slate-200/70 dark:border-white/10 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {correctPct}% of students got this right
+                </span>
+                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                  Attempted by {attemptedPct}%
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${diffTag.bar}`}
+                  style={{ width: `${Math.max(4, correctPct)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-white dark:bg-[#060913]/60 border border-slate-200/70 dark:border-white/10 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-mono">
+                  <span className="text-slate-500 dark:text-slate-400">Your Time:</span>
+                  <strong className="text-slate-900 dark:text-white">
+                    {myTime === 0 ? '0s · Skipped' : fmtDur(myTime)}
+                  </strong>
+                  <span className="text-slate-300 dark:text-slate-600">|</span>
+                  <span className="text-slate-500 dark:text-slate-400">Crowd Avg:</span>
+                  <strong
+                    className="text-cyan-700 dark:text-[#22D3EE]"
+                    title={correctAvgTimeSec > 0 ? `Correct Avg: ${fmtDur(correctAvgTimeSec)}` : undefined}
+                  >
+                    {avgTimeSec > 0 ? fmtDur(avgTimeSec) : '—'}
+                  </strong>
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${timeDeltaPill.cls}`}>
+                  {timeDeltaPill.label}
+                </span>
+              </div>
+              {correctAvgTimeSec > 0 && (
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                  Top solvers average (Correct Avg): {fmtDur(correctAvgTimeSec)}
+                </p>
+              )}
+            </div>
+          </div>
         </div>
       );
     }
@@ -23176,6 +23574,25 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           const [selectedTargetBand, setSelectedTargetBand] = useState('180–220');
           useEffect(() => {
               window.scrollTo(0, 0);
+              try {
+                  const searchStr = window.location.hash.includes('?')
+                      ? window.location.hash.split('?')[1]
+                      : window.location.search.replace(/^\?/, '');
+                  if (searchStr) {
+                      const sp = new URLSearchParams(searchStr);
+                      const sRaw = sp.get('score');
+                      if (sRaw !== null && sRaw !== '') {
+                          const scoreNum = Number(sRaw);
+                          if (Number.isFinite(scoreNum)) {
+                              setActiveTab('marks-rank');
+                              if (scoreNum >= 250) setSelectedTargetBand('250+');
+                              else if (scoreNum >= 180) setSelectedTargetBand('180–220');
+                              else if (scoreNum >= 150) setSelectedTargetBand('150–180');
+                              else setSelectedTargetBand('90–120');
+                          }
+                      }
+                  }
+              } catch (e) {}
           }, []);
           const filteredJosaaRows = useMemo(() => {
               const q = josaaSearch.trim().toLowerCase();
@@ -27077,6 +27494,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const [submitTrigger, setSubmitTrigger] = useState(null);
       const [timeToast, setTimeToast] = useState(null);
       const [evaluationData, setEvaluationData] = useState(null);
+      const [crowdBenchmarks, setCrowdBenchmarks] = useState(null);
       const [reviewSubjectFilter, setReviewSubjectFilter] = useState('all');
       const [reviewStatusFilter, setReviewStatusFilter] = useState('all');
       const [questionTimes, setQuestionTimes] = useState({});
@@ -27222,7 +27640,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         }
 
         // Priority 0: Public Cut-Offs, Ranks & 3D Graphical Analysis Hub (100% Public - No Login Required)
-        const isCutoffsHash = hash === '#/cut-offs-ranks' || hash === '#cut-offs-ranks' || hash.startsWith('#/cut-offs-ranks/');
+        const isCutoffsHash = hash === '#/cut-offs-ranks' || hash === '#cut-offs-ranks' || hash.startsWith('#/cut-offs-ranks/') || hash.startsWith('#/cut-offs-ranks?');
         const isCutoffsPath = isHashEmpty && (path === '/cut-offs-ranks' || path.startsWith('/cut-offs-ranks/'));
         if (isCutoffsHash || isCutoffsPath) {
           setView('cut-offs-ranks');
@@ -27736,6 +28154,25 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         })();
         return () => { active = false; };
       }, [view, activeTestId, overridesTick]);
+
+      // Single Batched RPC Fetch for Question-Level Crowd Benchmarks on Results View
+      useEffect(() => {
+        if (view !== 'result' || !activeTestId) return;
+        let cancelled = false;
+        (async () => {
+          try {
+            if (!window.resultsIntelligence?.fetchTestQuestionBenchmarks) return;
+            const qs = rawQuestions && rawQuestions.length > 0
+              ? rawQuestions
+              : ((evaluationData?.questionBreakdown || []).map((b) => b.question).filter(Boolean));
+            const bench = await window.resultsIntelligence.fetchTestQuestionBenchmarks(activeTestId, qs);
+            if (!cancelled && bench) {
+              setCrowdBenchmarks(bench);
+            }
+          } catch (e) {}
+        })();
+        return () => { cancelled = true; };
+      }, [view, activeTestId, paperLoadTick, overridesTick]);
 
       // Switch question subject tabs automatically
       useEffect(() => {
@@ -29369,10 +29806,31 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         const timeSinksList = ev.questionBreakdown.filter(i => i.timeSpent > 180 && (i.status === 'incorrect' || i.status === 'unattempted'));
         const rushedList = ev.questionBreakdown.filter(i => i.timeSpent > 0 && i.timeSpent < 25 && i.status === 'incorrect');
 
+        const crowdTotalStudents = Number(crowdBenchmarks?.total_students || 0);
+        const crowdQuestionsMap = crowdBenchmarks?.questions || {};
+        const getCrowdBench = (qObj) => crowdQuestionsMap[String(qObj?.id ?? qObj?.qNo ?? '').trim()] || null;
+        const missedEasyList = crowdTotalStudents > 0
+          ? ev.questionBreakdown.filter((i) => {
+              const b = getCrowdBench(i.question);
+              return b && Number(b.correct_pct || 0) >= 60 && (i.status === 'incorrect' || i.status === 'unattempted');
+            })
+          : [];
+        const missedEasyLostMarks = missedEasyList.reduce((acc, i) => {
+          const pos = Number(i.question?.marking?.positive ?? 4);
+          return acc + Math.max(0, pos - Number(i.marksAwarded || 0));
+        }, 0);
+        const rankDecidersList = crowdTotalStudents > 0
+          ? ev.questionBreakdown.filter((i) => {
+              const b = getCrowdBench(i.question);
+              return b && Number(b.correct_pct || 0) < 30;
+            })
+          : [];
+
         // Dual Filter Logic: Subject and Status
         const filteredQuestions = ev.questionBreakdown.filter((item) => {
           const qObj = item.question;
           const matchSubj = reviewSubjectFilter === 'all' || qObj.subject === reviewSubjectFilter;
+          const bench = getCrowdBench(qObj);
           let matchStatus = true;
           if (reviewStatusFilter === 'all') {
             matchStatus = true;
@@ -29380,6 +29838,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             matchStatus = item.timeSpent > 180 && (item.status === 'incorrect' || item.status === 'unattempted');
           } else if (reviewStatusFilter === 'rushed') {
             matchStatus = item.timeSpent > 0 && item.timeSpent < 25 && item.status === 'incorrect';
+          } else if (reviewStatusFilter === 'missed_easy') {
+            matchStatus = Boolean(bench && Number(bench.correct_pct || 0) >= 60 && (item.status === 'incorrect' || item.status === 'unattempted'));
+          } else if (reviewStatusFilter === 'rank_deciders') {
+            matchStatus = Boolean(bench && Number(bench.correct_pct || 0) < 30);
           } else {
             matchStatus = item.status === reviewStatusFilter;
           }
@@ -29510,7 +29972,19 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 </div>
               </div>
 
-              {/* 1. ESTIMATED JEE RANK PREDICTOR CARD */}
+              {/* 1. LIVE SCORE -> PERCENTILE -> COLLEGE PREDICTOR CARD */}
+              <ScoreCollegePredictorCard
+                score={ev.totalMarksScored}
+                maxMarks={ev.totalMaxMarks}
+                examType={currentPaper ? currentPaper.examType : 'JEE Mains'}
+                onNavigateCutoffs={(dest) => {
+                  window.location.hash = dest;
+                  setView('cut-offs-ranks');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+
+              {/* 2. ESTIMATED JEE RANK PREDICTOR CARD */}
               <RankPredictorCard prediction={ev.rankPrediction} candidateName={candidateName} />
 
               {/* LIVE ALL-INDIA CBT LEADERBOARD & TOPPERS COMPARISON CARD */}
@@ -29673,6 +30147,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                         { id: 'unattempted', label: `Skipped (${ev.unattemptedCount})` },
                         { id: 'time_sinks', label: `🔥 Time-Sinks (>3m) (${timeSinksList.length})` },
                         { id: 'rushed', label: `⚡ Rushed (<25s) (${rushedList.length})` },
+                        { id: 'missed_easy', label: `⚠️ Missed Easy (≥60% Crowd) (${missedEasyList.length})` },
+                        { id: 'rank_deciders', label: `🏆 Rank-Deciders (<30% Crowd) (${rankDecidersList.length})` },
                       ].map((btn) => (
                         <button
                           key={btn.id}
@@ -29689,6 +30165,28 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                       ))}
                     </div>
                   </div>
+
+                  {crowdTotalStudents > 0 && missedEasyList.length > 0 && (
+                    <div
+                      data-testid="missed-easy-summary-strip"
+                      className="p-3.5 rounded-2xl bg-rose-50/90 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/30 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2 font-bold text-rose-800 dark:text-[#FB7185]">
+                        <span>💡</span>
+                        <span>
+                          You missed <strong>{missedEasyList.length}</strong> easy question{missedEasyList.length === 1 ? '' : 's'} (costing{' '}
+                          <strong>{missedEasyLostMarks} marks</strong> in potential swing)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setReviewStatusFilter('missed_easy')}
+                        className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px]"
+                      >
+                        Review Missed Easy →
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Filtered Questions List */}
@@ -29958,6 +30456,14 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                               </span>
                             </div>
                           </div>
+
+                          {/* Question-Level Crowd Benchmarks (Accuracy + Time Pace) */}
+                          <QuestionCrowdBenchmarkBar
+                            benchmark={getCrowdBench(qObj)}
+                            totalStudents={crowdTotalStudents}
+                            studentTimeSec={item.timeSpent}
+                            studentStatus={item.status}
+                          />
 
                           {/* Detailed Step-by-Step Explanation Panel */}
                           {(qObj.explanation || qObj.solution || (qObj.solutionImages && qObj.solutionImages.length > 0) || qObj.solutionImage) && (

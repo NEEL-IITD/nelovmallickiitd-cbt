@@ -48,6 +48,25 @@ export const CutoffsRanksPage: React.FC<CutoffsRanksPageProps> = ({ onNavigate }
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    try {
+      const searchStr = window.location.hash.includes('?')
+        ? window.location.hash.split('?')[1]
+        : window.location.search.replace(/^\?/, '');
+      if (searchStr) {
+        const sp = new URLSearchParams(searchStr);
+        const sRaw = sp.get('score');
+        if (sRaw !== null && sRaw !== '') {
+          const scoreNum = Number(sRaw);
+          if (Number.isFinite(scoreNum)) {
+            setActiveTab('marks-rank');
+            if (scoreNum >= 250) setSelectedTargetBand('250+');
+            else if (scoreNum >= 180) setSelectedTargetBand('180–220');
+            else if (scoreNum >= 150) setSelectedTargetBand('150–180');
+            else setSelectedTargetBand('90–120');
+          }
+        }
+      }
+    } catch {}
   }, []);
 
   const filteredJosaaRows = useMemo(() => {
