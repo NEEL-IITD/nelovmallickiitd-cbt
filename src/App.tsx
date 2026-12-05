@@ -7,7 +7,6 @@ import React, { useState, useEffect } from 'react';
 import { ExamType } from './types';
 import { AuthProvider, useAuth, ProtectedRoute, AdminRoute } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
-import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { Hero } from './components/Hero';
 import { Founders } from './components/Founders';
 import { Features } from './components/Features';
@@ -182,20 +181,6 @@ export const AppContent: React.FC = () => {
         isDark={isDark}
         toggleTheme={toggleTheme}
         onNavigate={handleNavigate}
-      />
-
-      {/* Live Now Announcement Strip */}
-      <AnnouncementBanner
-        onNavigate={handleNavigate}
-        onSelectTest={(testId) => {
-          if (testId.startsWith('jee-mains-')) {
-            handleNavigate(`#/test/jee-mains/${testId.replace('jee-mains-', '')}`);
-          } else if (testId.includes('ptm')) {
-            handleNavigate(`#/test/jee-mains/${testId}`);
-          } else {
-            handleNavigate('#/schedule?series=parth');
-          }
-        }}
       />
 
       {/* Route-Based Content Rendering */}
