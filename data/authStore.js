@@ -2565,6 +2565,49 @@
       return [];
     },
 
+    async getHomepageCommunityStats() {
+      const empty = { top_students: [], most_attempted_tests: [], updated_at: null };
+      if (!supabaseClient) return empty;
+      try {
+        const { data, error } = await supabaseClient.rpc('get_homepage_community_stats');
+        if (error || !data || typeof data !== 'object') return empty;
+        const topRaw = Array.isArray(data.top_students) ? data.top_students : [];
+        const testsRaw = Array.isArray(data.most_attempted_tests) ? data.most_attempted_tests : [];
+        return {
+          top_students: topRaw.slice(0, 5).map((entry, idx) => {
+            const rawName = String(entry?.display_name || 'Student').trim();
+            const safeName = !rawName || rawName.includes('@') ? 'Student' : rawName;
+            const rawInit = String(entry?.initials || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 2);
+            const marksNum = Number(entry?.total_marks);
+            const testsCnt = Number(entry?.tests_count);
+            const accNum = Number(entry?.avg_accuracy_pct);
+            return {
+              rank: Number(entry?.rank) > 0 ? Number(entry.rank) : idx + 1,
+              display_name: safeName,
+              initials: rawInit || 'ST',
+              total_marks: Number.isFinite(marksNum) ? Math.round(marksNum) : 0,
+              tests_count: Number.isFinite(testsCnt) && testsCnt >= 0 ? Math.round(testsCnt) : 0,
+              avg_accuracy_pct: Number.isFinite(accNum) ? Math.min(100, Math.max(0, Math.round(accNum))) : 0
+            };
+          }),
+          most_attempted_tests: testsRaw
+            .slice(0, 5)
+            .map((entry, idx) => {
+              const cnt = Number(entry?.attempts_count);
+              return {
+                rank: Number(entry?.rank) > 0 ? Number(entry.rank) : idx + 1,
+                test_id: String(entry?.test_id || '').trim(),
+                attempts_count: Number.isFinite(cnt) && cnt >= 0 ? Math.round(cnt) : 0
+              };
+            })
+            .filter((t) => Boolean(t.test_id)),
+          updated_at: typeof data.updated_at === 'string' && data.updated_at.trim() ? data.updated_at.trim() : null
+        };
+      } catch (e) {
+        return empty;
+      }
+    },
+
     async getMySiteReview(userId) {
       if (!userId) return null;
       if (window.authService.isCloudConnected() && supabaseClient) {

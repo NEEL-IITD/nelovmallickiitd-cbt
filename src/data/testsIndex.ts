@@ -455,7 +455,15 @@ export const allTests: TestMetadata[] = [...jeeMainsTests, ...astraTests, ...kar
 export const liveTests: TestMetadata[] = allTests.filter(t => t.status === 'live');
 
 export function getTestById(id: string): TestMetadata | undefined {
-  return allTests.find(t => t.id === id || t.code.toLowerCase().replace(/\s+/g, '') === id.toLowerCase().replace(/\s+/g, ''));
+  const clean = String(id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!clean) return undefined;
+  return allTests.find(
+    (t) =>
+      t.id === id ||
+      t.id.toLowerCase().replace(/[^a-z0-9]/g, '') === clean ||
+      t.code.toLowerCase().replace(/[^a-z0-9]/g, '') === clean ||
+      t.id.toLowerCase().replace(/^jee-(?:mains|advanced)-/, '').replace(/[^a-z0-9]/g, '') === clean
+  );
 }
 
 export function getLiveTestPaper(id: string): TestPaper | undefined {
