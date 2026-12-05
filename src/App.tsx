@@ -297,7 +297,7 @@ export const AppContent: React.FC = () => {
           {/* 1. Split 3D Hero Section */}
           <Hero
             exam={exam}
-            onOpenQuestionPaper={() => setQuestionPaperOpen(true)}
+            onNavigate={handleNavigate}
           />
 
           {/* 2. Quick Planning & Cutoff Hubs */}
