@@ -9,6 +9,7 @@ import { AuthProvider, useAuth, ProtectedRoute, AdminRoute } from './context/Aut
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { TestSeriesShowcase } from './components/home/TestSeriesShowcase';
+import { PrepJourneyStepper } from './components/home/PrepJourneyStepper';
 import { Founders } from './components/Founders';
 import { Features } from './components/Features';
 import { ComparisonMatrix } from './components/ComparisonMatrix';
@@ -306,7 +307,12 @@ export const AppContent: React.FC = () => {
             onSelectSeries={(slug) => handleNavigate(`#/schedule?series=${slug}`)}
           />
 
-          {/* 3. Quick Planning & Cutoff Hubs */}
+          {/* 3. Interactive 4-Step Prep Journey Stepper */}
+          <PrepJourneyStepper
+            onNavigate={handleNavigate}
+          />
+
+          {/* 4. Quick Planning & Cutoff Hubs */}
           <section aria-label="2026-27 Admissions Intelligence Spotlight" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-5">
             <div className="rounded-3xl border border-amber-200/90 dark:border-amber-400/25 bg-gradient-to-r from-slate-900 via-[#0E1529] to-indigo-950 text-white p-5 sm:p-7 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
               <div className="space-y-1.5">
