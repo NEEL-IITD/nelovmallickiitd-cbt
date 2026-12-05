@@ -11,6 +11,7 @@ import { Hero } from './components/Hero';
 import { TestSeriesShowcase } from './components/home/TestSeriesShowcase';
 import { PrepJourneyStepper } from './components/home/PrepJourneyStepper';
 import { LiveCommunityPulse } from './components/home/LiveCommunityPulse';
+import { YouTubeLecturesSection } from './components/home/YouTubeLecturesSection';
 import { Founders } from './components/Founders';
 import { Features } from './components/Features';
 import { ComparisonMatrix } from './components/ComparisonMatrix';
@@ -317,6 +318,9 @@ export const AppContent: React.FC = () => {
           <LiveCommunityPulse
             onNavigate={handleNavigate}
           />
+
+          {/* 4B. Clean-Room 3D YouTube Lectures Section */}
+          <YouTubeLecturesSection />
 
           {/* 5. Quick Planning & Cutoff Hubs */}
           <section aria-label="2026-27 Admissions Intelligence Spotlight" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-5">

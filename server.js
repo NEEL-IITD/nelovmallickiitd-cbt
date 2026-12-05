@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { handleAutoSubmitRequest } from './api/_lib/autoSubmitHandler.js';
+import { handleYouTubeLatestRequest } from './api/_lib/youtubeLatestHandler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -132,6 +133,15 @@ const server = http.createServer(async (req, res) => {
       'Access-Control-Allow-Headers': 'Content-Type, Authorization'
     };
     return handleAutoSubmitRequest(req, res, buildSecurityHeaders(req, corsExtra));
+  }
+
+  if (reqPathOnly === '/api/youtube/latest') {
+    const ytExtra = {
+      'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400'
+    };
+    return handleYouTubeLatestRequest(req, res, buildSecurityHeaders(req, ytExtra));
   }
 
   if (req.method !== 'GET' && req.method !== 'HEAD') {

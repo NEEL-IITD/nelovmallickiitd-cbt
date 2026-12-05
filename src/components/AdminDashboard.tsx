@@ -10,12 +10,13 @@ import { studentStorage } from '../utils/studentStorage';
 import { ErrorReportItem, ErrorReportStatus, LeaderboardResult, TestConfigItem, AdminSubmissionStats, SiteReviewItem } from '../types';
 import { canonicalizeAttemptTest } from '../utils/validationSchemas';
 import { VaultContentManager } from './vault/VaultContentManager';
+import { YouTubeVideosManager } from './admin/YouTubeVideosManager';
 import { ExerciseTestShellModal } from './physics/ExerciseTestShellModal';
 import { formatISTWindow } from '../hooks/useCountdown';
 
 export const AdminDashboard: React.FC = () => {
   const { isCloudConnected, user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'overview' | 'students' | 'attempts' | 'tests' | 'reports' | 'reviews' | 'vault' | 'leaderboards'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'students' | 'attempts' | 'tests' | 'reports' | 'reviews' | 'videos' | 'vault' | 'leaderboards'>('overview');
   const [testToLaunch, setTestToLaunch] = useState<any | null>(null);
 
   // Core Data States
@@ -620,7 +621,8 @@ export const AdminDashboard: React.FC = () => {
             { id: 'tests', label: `Manage Tests (${liveTestsCount}/30 Live)`, icon: '⚙️' },
             { id: 'leaderboards', label: 'Live Leaderboards', icon: '🏆' },
             { id: 'reports', label: `Error Reports (${openReportsCount} Open)`, icon: '⚠️' },
-            { id: 'reviews', label: `Student Reviews (${siteReviews.length})`, icon: '⭐' }
+            { id: 'reviews', label: `Student Reviews (${siteReviews.length})`, icon: '⭐' },
+            { id: 'videos', label: 'YouTube Videos', icon: '▶' }
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1870,6 +1872,15 @@ export const AdminDashboard: React.FC = () => {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* ==================================================================== */}
+        {/* TAB 5C: FEATURED YOUTUBE VIDEOS MANAGER (mallicknelov@gmail.com)     */}
+        {/* ==================================================================== */}
+        {activeTab === 'videos' && (
+          <div className="space-y-6 animate-in fade-in">
+            <YouTubeVideosManager />
           </div>
         )}
 

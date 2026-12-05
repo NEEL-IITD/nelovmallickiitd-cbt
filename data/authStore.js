@@ -2735,6 +2735,296 @@
     },
 
     // --------------------------------------------------------------------------
+    // FEATURED YOUTUBE VIDEOS (public.featured_videos + /api/youtube/latest + verified lecturesIndex)
+    // Channel UCVyHQJik6Gz4QZJBvviY7Hg confirmed as Nelov Mallick [IITD] (@nelovmallick-iitd)
+    // --------------------------------------------------------------------------
+    extractYouTubeVideoId(input) {
+      const ID_RE = /^[A-Za-z0-9_-]{11}$/;
+      const ALLOWED_HOSTS = new Set(['youtube.com', 'youtu.be', 'youtube-nocookie.com', 'music.youtube.com']);
+      const raw = String(input || '').trim();
+      if (!raw) return null;
+      if (ID_RE.test(raw)) return raw;
+      let candidate = raw;
+      if (!/^https?:\/\//i.test(candidate)) {
+        if (/^(?:www\.|m\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com|music\.youtube\.com)\//i.test(candidate)) {
+          candidate = `https://${candidate}`;
+        } else {
+          return null;
+        }
+      }
+      try {
+        const parsed = new URL(candidate);
+        const host = parsed.hostname.replace(/^(?:www\.|m\.)/i, '').toLowerCase();
+        if (!ALLOWED_HOSTS.has(host)) return null;
+        if (host === 'youtu.be') {
+          const firstSeg = parsed.pathname.split('/').filter(Boolean)[0] || '';
+          return ID_RE.test(firstSeg) ? firstSeg : null;
+        }
+        const vParam = (parsed.searchParams.get('v') || '').trim();
+        if (ID_RE.test(vParam)) return vParam;
+        const segments = parsed.pathname.split('/').filter(Boolean);
+        if (segments.length >= 2 && /^(?:live|shorts|embed|v)$/i.test(segments[0])) {
+          const idSeg = segments[1].trim();
+          return ID_RE.test(idSeg) ? idSeg : null;
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    },
+
+    getYouTubeThumbnailUrl(videoId) {
+      const clean = this.extractYouTubeVideoId(videoId) || videoId;
+      return `https://i.ytimg.com/vi/${clean}/hqdefault.jpg`;
+    },
+
+    getYouTubeEmbedUrl(videoId) {
+      const clean = this.extractYouTubeVideoId(videoId) || videoId;
+      return `https://www.youtube-nocookie.com/embed/${clean}?rel=0&autoplay=1&modestbranding=1`;
+    },
+
+    getYouTubeWatchUrl(videoId) {
+      const clean = this.extractYouTubeVideoId(videoId) || videoId;
+      return `https://www.youtube.com/watch?v=${clean}`;
+    },
+
+    _normalizeFeaturedVideoRow(r) {
+      if (!r || typeof r !== 'object') return null;
+      const sortNum = Number(r.sort_order);
+      return {
+        id: String(r.id || ''),
+        video_id: String(r.video_id || '').trim(),
+        title: String(r.title || '').replace(/\s+/g, ' ').trim().slice(0, 160) || 'JEE Lecture Session',
+        tag: String(r.tag || 'Lecture').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Lecture',
+        sort_order: Number.isFinite(sortNum) ? Math.trunc(sortNum) : 0,
+        is_active: Boolean(r.is_active),
+        created_at: String(r.created_at || ''),
+        updated_at: String(r.updated_at || '')
+      };
+    },
+
+    _inferChapterTag(chapterName, title) {
+      const hay = `${chapterName || ''} ${title || ''}`.toLowerCase();
+      if (/marathon|1600|mega/.test(hay)) return 'Live Marathon';
+      if (/pyq|mock|cbt|solutions/.test(hay)) return 'Paper Discussion';
+      if (/strategy|roadmap/.test(hay)) return 'Strategy';
+      if (/chem|reaction|amine|aldehyde|ketone|acid|alcohol|phenol|ether|bond|kinetic|electro|thermo|ionic|isomer|goc|halo|hydrocarbon/.test(hay)) {
+        return 'Chemistry';
+      }
+      return 'Lecture';
+    },
+
+    async getHomepageYouTubeVideos(maxItems = 6) {
+      const [pinnedRes, rssRes] = await Promise.allSettled([
+        (async () => {
+          if (!supabaseClient) return [];
+          const { data, error } = await supabaseClient
+            .from('featured_videos')
+            .select('video_id, title, tag, sort_order, created_at')
+            .eq('is_active', true)
+            .order('sort_order', { ascending: true })
+            .order('created_at', { ascending: false })
+            .limit(12);
+          if (error || !Array.isArray(data)) return [];
+          return data
+            .map((row) => {
+              const vid = this.extractYouTubeVideoId(row.video_id);
+              if (!vid) return null;
+              return {
+                videoId: vid,
+                title: String(row.title || 'JEE Lecture Session').replace(/\s+/g, ' ').trim().slice(0, 160),
+                tag: String(row.tag || 'Lecture').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Lecture',
+                publishedAt: row.created_at || undefined,
+                source: 'pinned'
+              };
+            })
+            .filter(Boolean);
+        })(),
+        (async () => {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+          try {
+            const resp = await fetch('/api/youtube/latest', {
+              method: 'GET',
+              headers: { Accept: 'application/json' },
+              ...(ctrl ? { signal: ctrl.signal } : {})
+            });
+            if (!resp.ok) return [];
+            const ctype = resp.headers.get('content-type') || '';
+            if (!ctype.includes('json')) return [];
+            const body = await resp.json();
+            if (!body || !Array.isArray(body.videos)) return [];
+            return body.videos
+              .map((v) => {
+                const vid = this.extractYouTubeVideoId(v?.videoId);
+                if (!vid) return null;
+                return {
+                  videoId: vid,
+                  title: String(v?.title || 'JEE Lecture Session').replace(/\s+/g, ' ').trim().slice(0, 160),
+                  tag: String(v?.tag || 'Lecture').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Lecture',
+                  publishedAt: typeof v?.publishedAt === 'string' ? v.publishedAt : undefined,
+                  source: 'rss'
+                };
+              })
+              .filter(Boolean);
+          } catch {
+            return [];
+          } finally {
+            if (timer) clearTimeout(timer);
+          }
+        })()
+      ]);
+
+      const pinned = pinnedRes.status === 'fulfilled' ? pinnedRes.value : [];
+      const rss = rssRes.status === 'fulfilled' ? rssRes.value : [];
+
+      const indexed = [];
+      const chapters = Array.isArray(window.allChapters) ? window.allChapters : [];
+      const seenIndexIds = new Set();
+      const seenIndexTitles = new Set();
+      for (const ch of chapters) {
+        if (indexed.length >= maxItems) break;
+        const first = (ch.lectures || [])[0];
+        if (!first) continue;
+        const vid = this.extractYouTubeVideoId(first.videoId);
+        if (!vid || seenIndexIds.has(vid)) continue;
+        seenIndexIds.add(vid);
+        const cleanTitle = String(first.title || ch.chapterName || 'JEE Lecture').replace(/\s+/g, ' ').trim().slice(0, 160);
+        seenIndexTitles.add(cleanTitle.toLowerCase());
+        indexed.push({
+          videoId: vid,
+          title: cleanTitle,
+          tag: this._inferChapterTag(ch.chapterName, cleanTitle),
+          source: 'index'
+        });
+      }
+      if (indexed.length < maxItems) {
+        for (const ch of chapters) {
+          for (const lec of ch.lectures || []) {
+            if (indexed.length >= maxItems) break;
+            const vid = this.extractYouTubeVideoId(lec.videoId);
+            if (!vid || seenIndexIds.has(vid)) continue;
+            seenIndexIds.add(vid);
+            const rawTitle = String(lec.title || ch.chapterName || 'JEE Lecture').replace(/\s+/g, ' ').trim();
+            const title = seenIndexTitles.has(rawTitle.toLowerCase())
+              ? `${ch.chapterName || ''} ${lec.lectureNumber ? '· ' + lec.lectureNumber : ''} — ${rawTitle}`.trim().slice(0, 160)
+              : rawTitle.slice(0, 160);
+            indexed.push({
+              videoId: vid,
+              title,
+              tag: this._inferChapterTag(ch.chapterName, title),
+              source: 'index'
+            });
+          }
+          if (indexed.length >= maxItems) break;
+        }
+      }
+
+      const merged = [];
+      const seen = new Set();
+      for (const item of [...pinned, ...rss, ...indexed]) {
+        if (merged.length >= maxItems) break;
+        if (!item?.videoId || seen.has(item.videoId)) continue;
+        seen.add(item.videoId);
+        merged.push(item);
+      }
+      return merged;
+    },
+
+    async adminListAllFeaturedVideos() {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access required.');
+      }
+      if (!supabaseClient) return [];
+      const { data, error } = await supabaseClient
+        .from('featured_videos')
+        .select('id, video_id, title, tag, sort_order, is_active, created_at, updated_at')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false });
+      if (error) {
+        throw new Error(error.message || 'Failed to load featured YouTube videos.');
+      }
+      return (data || []).map((r) => this._normalizeFeaturedVideoRow(r)).filter(Boolean);
+    },
+
+    async adminUpsertFeaturedVideo({ id, videoInput, title, tag, sortOrder, isActive }) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Only mallicknelov@gmail.com can manage featured videos.');
+      }
+      if (!supabaseClient) {
+        throw new Error('Cloud connection is unavailable.');
+      }
+      const videoId = this.extractYouTubeVideoId(videoInput);
+      if (!videoId) {
+        throw new Error('Enter a valid YouTube URL (watch?v=, youtu.be/, /live/, /shorts/) or 11-character Video ID.');
+      }
+      const cleanTitle = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+      if (cleanTitle.length < 2) {
+        throw new Error('Title must be at least 2 characters.');
+      }
+      const cleanTag = String(tag || 'Lecture').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Lecture';
+      const sortNum = Number(sortOrder ?? 0);
+      const sort_order = Number.isFinite(sortNum) ? Math.trunc(sortNum) : 0;
+      const is_active = isActive !== undefined ? Boolean(isActive) : true;
+      const updated_at = new Date().toISOString();
+
+      let resp;
+      if (id) {
+        resp = await supabaseClient
+          .from('featured_videos')
+          .update({ video_id: videoId, title: cleanTitle, tag: cleanTag, sort_order, is_active, updated_at })
+          .eq('id', id)
+          .select('id, video_id, title, tag, sort_order, is_active, created_at, updated_at')
+          .single();
+      } else {
+        resp = await supabaseClient
+          .from('featured_videos')
+          .upsert({ video_id: videoId, title: cleanTitle, tag: cleanTag, sort_order, is_active, updated_at }, { onConflict: 'video_id' })
+          .select('id, video_id, title, tag, sort_order, is_active, created_at, updated_at')
+          .single();
+      }
+      if (resp.error) {
+        throw new Error(resp.error.message || 'Failed to save featured video.');
+      }
+      window.dispatchEvent(new CustomEvent('nelov_featured_videos_updated'));
+      return this._normalizeFeaturedVideoRow(resp.data);
+    },
+
+    async adminToggleFeaturedVideoActive(id, isActive) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access required.');
+      }
+      if (!id || !supabaseClient) return null;
+      const { data, error } = await supabaseClient
+        .from('featured_videos')
+        .update({ is_active: Boolean(isActive), updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .select('id, video_id, title, tag, sort_order, is_active, created_at, updated_at')
+        .single();
+      if (error) {
+        throw new Error(error.message || 'Failed to toggle video visibility.');
+      }
+      window.dispatchEvent(new CustomEvent('nelov_featured_videos_updated'));
+      return this._normalizeFeaturedVideoRow(data);
+    },
+
+    async adminDeleteFeaturedVideo(id) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access required.');
+      }
+      if (!id || !supabaseClient) return false;
+      const { error } = await supabaseClient
+        .from('featured_videos')
+        .delete()
+        .eq('id', id);
+      if (error) {
+        throw new Error(error.message || 'Failed to delete featured video.');
+      }
+      window.dispatchEvent(new CustomEvent('nelov_featured_videos_updated'));
+      return true;
+    },
+
+    // --------------------------------------------------------------------------
     // QUESTION OVERRIDES, IMAGE UPLOAD & ADMIN LIVE RE-GRADING ENGINE
     // --------------------------------------------------------------------------
     _questionOverridesCache: {},

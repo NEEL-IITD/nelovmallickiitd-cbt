@@ -12966,6 +12966,20 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const [reviewBusyId, setReviewBusyId] = useState(null);
       const [reviewAdminMsg, setReviewAdminMsg] = useState(null);
 
+      // Admin Featured YouTube Videos States
+      const [featuredVideos, setFeaturedVideos] = useState([]);
+      const [ytEditingId, setYtEditingId] = useState(null);
+      const [ytUrlInput, setYtUrlInput] = useState('');
+      const [ytTitleInput, setYtTitleInput] = useState('');
+      const [ytTagInput, setYtTagInput] = useState('Lecture');
+      const [ytSortInput, setYtSortInput] = useState('0');
+      const [ytActiveInput, setYtActiveInput] = useState(true);
+      const [ytSubmitting, setYtSubmitting] = useState(false);
+      const [ytBusyId, setYtBusyId] = useState(null);
+      const [ytConfirmDelId, setYtConfirmDelId] = useState(null);
+      const [ytOrderDrafts, setYtOrderDrafts] = useState({});
+      const [ytToast, setYtToast] = useState(null);
+
       // Question Editor Deep-Link State
       const [editorTargetTestId, setEditorTargetTestId] = useState('jee-mains-ptm-01');
       const [editorTargetQuestionId, setEditorTargetQuestionId] = useState(null);
@@ -13068,6 +13082,18 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               setSiteReviews(revList || []);
             } catch (revErr) {
               console.warn('Site reviews load warning:', revErr);
+            }
+          }
+
+          if (window.studentStorage?.adminListAllFeaturedVideos) {
+            try {
+              const vidList = await window.studentStorage.adminListAllFeaturedVideos();
+              setFeaturedVideos(vidList || []);
+              const drafts = {};
+              (vidList || []).forEach((v) => { drafts[v.id] = String(v.sort_order ?? 0); });
+              setYtOrderDrafts(drafts);
+            } catch (vidErr) {
+              console.warn('Featured videos load warning:', vidErr);
             }
           }
 
@@ -13620,6 +13646,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 { id: 'leaderboards', label: 'Live Leaderboards', icon: '🏆' },
                 { id: 'reports', label: `Error Reports (${openReportsCount})`, icon: '🚩', badge: openReportsCount },
                 { id: 'reviews', label: `Student Reviews (${siteReviews.length})`, icon: '⭐' },
+                { id: 'videos', label: `YouTube Videos (${featuredVideos.length})`, icon: '▶' },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -14896,6 +14923,463 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                       ))}
                     </div>
                   )}
+                </div>
+              );
+            })()}
+
+            {/* 7. YOUTUBE VIDEOS MANAGER TAB (mallicknelov@gmail.com ONLY) */}
+            {adminTab === 'videos' && (() => {
+              const YT_PRESETS = ['Live Marathon', 'Chemistry', 'Paper Discussion', 'Strategy', 'Lecture'];
+              const extractedId = window.studentStorage?.extractYouTubeVideoId
+                ? window.studentStorage.extractYouTubeVideoId(ytUrlInput)
+                : null;
+              const hasText = ytUrlInput.trim().length > 0;
+              const urlInvalidMsg = hasText && !extractedId
+                ? 'Invalid YouTube URL or ID. Supported: watch?v=..., youtu.be/..., /live/..., /shorts/..., or 11-char ID.'
+                : null;
+
+              const refreshFeaturedList = async () => {
+                if (!window.studentStorage?.adminListAllFeaturedVideos) return;
+                const rows = await window.studentStorage.adminListAllFeaturedVideos();
+                setFeaturedVideos(rows || []);
+                const drafts = {};
+                (rows || []).forEach((r) => { drafts[r.id] = String(r.sort_order ?? 0); });
+                setYtOrderDrafts(drafts);
+              };
+
+              const resetYtForm = () => {
+                setYtEditingId(null);
+                setYtUrlInput('');
+                setYtTitleInput('');
+                setYtTagInput('Lecture');
+                setYtSortInput('0');
+                setYtActiveInput(true);
+              };
+
+              const handleSubmitVideo = async (e) => {
+                e.preventDefault();
+                if (ytSubmitting) return;
+                setYtToast(null);
+                if (!extractedId) {
+                  setYtToast({ type: 'error', text: 'Paste a valid YouTube URL or 11-character Video ID first.' });
+                  return;
+                }
+                const cleanTitle = ytTitleInput.trim();
+                if (cleanTitle.length < 2 || cleanTitle.length > 160) {
+                  setYtToast({ type: 'error', text: 'Title must be between 2 and 160 characters.' });
+                  return;
+                }
+                setYtSubmitting(true);
+                try {
+                  const saved = await window.studentStorage.adminUpsertFeaturedVideo({
+                    id: ytEditingId || undefined,
+                    videoInput: ytUrlInput,
+                    title: cleanTitle,
+                    tag: ytTagInput.trim() || 'Lecture',
+                    sortOrder: parseInt(ytSortInput || '0', 10) || 0,
+                    isActive: ytActiveInput
+                  });
+                  setYtToast({
+                    type: 'success',
+                    text: ytEditingId
+                      ? `Updated "${saved.title}" (${saved.video_id}).`
+                      : `Pinned "${saved.title}" (${saved.video_id}) to homepage.`
+                  });
+                  resetYtForm();
+                  await refreshFeaturedList();
+                } catch (err) {
+                  setYtToast({ type: 'error', text: err?.message || 'Failed to save featured video.' });
+                } finally {
+                  setYtSubmitting(false);
+                }
+              };
+
+              const handleSaveOrder = async (row) => {
+                if (ytBusyId) return;
+                const nextOrder = parseInt(ytOrderDrafts[row.id] ?? String(row.sort_order), 10);
+                if (!Number.isFinite(nextOrder)) {
+                  setYtToast({ type: 'error', text: 'Sort order must be an integer.' });
+                  return;
+                }
+                setYtBusyId(row.id);
+                setYtToast(null);
+                try {
+                  await window.studentStorage.adminUpsertFeaturedVideo({
+                    id: row.id,
+                    videoInput: row.video_id,
+                    title: row.title,
+                    tag: row.tag,
+                    sortOrder: nextOrder,
+                    isActive: row.is_active
+                  });
+                  setYtToast({ type: 'success', text: `Updated sort order for ${row.video_id} to ${nextOrder}.` });
+                  await refreshFeaturedList();
+                } catch (err) {
+                  setYtToast({ type: 'error', text: err?.message || 'Failed to update sort order.' });
+                } finally {
+                  setYtBusyId(null);
+                }
+              };
+
+              const handleToggleActive = async (row) => {
+                if (ytBusyId) return;
+                setYtBusyId(row.id);
+                setYtToast(null);
+                try {
+                  const updated = await window.studentStorage.adminToggleFeaturedVideoActive(row.id, !row.is_active);
+                  setFeaturedVideos((prev) => prev.map((x) => (x.id === row.id ? updated : x)));
+                  setYtToast({
+                    type: 'success',
+                    text: `${updated.video_id} is now ${updated.is_active ? 'Active on homepage' : 'Hidden draft'}.`
+                  });
+                } catch (err) {
+                  setYtToast({ type: 'error', text: err?.message || 'Failed to toggle active state.' });
+                } finally {
+                  setYtBusyId(null);
+                }
+              };
+
+              const handleDeleteVideo = async (id) => {
+                if (ytBusyId) return;
+                setYtBusyId(id);
+                setYtToast(null);
+                try {
+                  await window.studentStorage.adminDeleteFeaturedVideo(id);
+                  setFeaturedVideos((prev) => prev.filter((x) => x.id !== id));
+                  setYtConfirmDelId(null);
+                  if (ytEditingId === id) resetYtForm();
+                  setYtToast({ type: 'success', text: 'Removed video from featured list.' });
+                } catch (err) {
+                  setYtToast({ type: 'error', text: err?.message || 'Failed to delete featured video.' });
+                } finally {
+                  setYtBusyId(null);
+                }
+              };
+
+              return (
+                <div className="space-y-6 animate-in fade-in" data-testid="admin-youtube-videos-panel">
+                  <div className="p-5 rounded-3xl bg-white dark:bg-[#121318] border border-slate-200/80 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <h3 className="font-extrabold text-base text-slate-900 dark:text-zinc-100">
+                        Featured YouTube Videos Manager (public.featured_videos)
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                        Pin @nelovmallick-iitd lectures above the automatic RSS feed. Locked strictly to mallicknelov@gmail.com.
+                      </p>
+                    </div>
+                    <div className="text-xs font-bold text-slate-500 dark:text-zinc-400">
+                      Total: <span className="text-slate-900 dark:text-white">{featuredVideos.length}</span> · Active:{' '}
+                      <span className="text-emerald-600 dark:text-emerald-400">{featuredVideos.filter((v) => v.is_active).length}</span>
+                    </div>
+                  </div>
+
+                  {ytToast && (
+                    <div
+                      data-testid="admin-video-toast"
+                      className={`p-3.5 rounded-2xl border text-xs font-bold ${
+                        ytToast.type === 'success'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+                          : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300'
+                      }`}
+                    >
+                      {ytToast.text}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={handleSubmitVideo}
+                    className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#121318] border border-slate-200/80 dark:border-zinc-800/80 shadow-sm space-y-5"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <h4 className="font-black text-sm text-slate-900 dark:text-white">
+                        {ytEditingId ? 'Edit Pinned YouTube Video' : 'Add / Pin New YouTube Video'}
+                      </h4>
+                      {ytEditingId && (
+                        <button
+                          type="button"
+                          onClick={resetYtForm}
+                          className="px-3 py-1 rounded-xl text-xs font-bold border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                      <div className="lg:col-span-8 space-y-4">
+                        <div className="space-y-1.5">
+                          <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300">
+                            YouTube URL or 11-Character Video ID *
+                          </label>
+                          <input
+                            type="text"
+                            data-testid="admin-video-url-input"
+                            value={ytUrlInput}
+                            onChange={(e) => setYtUrlInput(e.target.value)}
+                            placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/... or /live/..."
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            required
+                          />
+                          {extractedId && (
+                            <p className="text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400" data-testid="admin-video-extracted-id">
+                              Extracted Video ID: {extractedId}
+                            </p>
+                          )}
+                          {urlInvalidMsg && (
+                            <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400" data-testid="admin-video-url-error">
+                              {urlInvalidMsg}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300">
+                              Video Title (2–160 chars) *
+                            </label>
+                            <span className="text-[10px] font-mono text-slate-400">{ytTitleInput.trim().length}/160</span>
+                          </div>
+                          <input
+                            type="text"
+                            data-testid="admin-video-title-input"
+                            value={ytTitleInput}
+                            onChange={(e) => setYtTitleInput(e.target.value)}
+                            maxLength={160}
+                            placeholder="e.g., GOC Complete One-Shot | JEE Main & Advanced 2027"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            required
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="space-y-1.5">
+                            <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300">
+                              Tag / Category (1–40 chars)
+                            </label>
+                            <input
+                              type="text"
+                              data-testid="admin-video-tag-input"
+                              value={ytTagInput}
+                              onChange={(e) => setYtTagInput(e.target.value)}
+                              maxLength={40}
+                              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white text-xs font-semibold"
+                            />
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                              {YT_PRESETS.map((preset) => (
+                                <button
+                                  key={preset}
+                                  type="button"
+                                  onClick={() => setYtTagInput(preset)}
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors ${
+                                    ytTagInput === preset
+                                      ? 'bg-red-600 text-white border-red-600'
+                                      : 'border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:border-red-400'
+                                  }`}
+                                >
+                                  {preset}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="space-y-3">
+                            <div className="space-y-1.5">
+                              <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300">
+                                Sort Order (lower appears first)
+                              </label>
+                              <input
+                                type="number"
+                                data-testid="admin-video-order-input"
+                                value={ytSortInput}
+                                onChange={(e) => setYtSortInput(e.target.value)}
+                                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white text-xs font-mono"
+                              />
+                            </div>
+                            <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-zinc-300 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={ytActiveInput}
+                                onChange={(e) => setYtActiveInput(e.target.checked)}
+                                className="rounded border-slate-300"
+                              />
+                              <span>Active on Homepage</span>
+                            </label>
+                          </div>
+                        </div>
+
+                        <div>
+                          <button
+                            type="submit"
+                            data-testid="admin-video-submit-btn"
+                            disabled={ytSubmitting || !extractedId || ytTitleInput.trim().length < 2}
+                            className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-extrabold text-xs shadow-sm transition-colors"
+                          >
+                            {ytSubmitting ? 'Saving...' : ytEditingId ? 'Save Video Changes' : 'Pin Video to Homepage'}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="lg:col-span-4">
+                        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900/70 p-3 space-y-2">
+                          <p className="text-[11px] font-mono uppercase tracking-wider font-bold text-slate-500 dark:text-zinc-400">
+                            Live Thumbnail Preview
+                          </p>
+                          <div className="aspect-video w-full rounded-xl overflow-hidden bg-slate-950 border border-slate-200/50 dark:border-zinc-800 flex items-center justify-center">
+                            {extractedId ? (
+                              <img
+                                src={window.studentStorage.getYouTubeThumbnailUrl(extractedId)}
+                                alt="Thumbnail preview"
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <span className="text-[11px] font-mono text-zinc-500 px-4 text-center">
+                                Paste a valid YouTube link to preview thumbnail
+                              </span>
+                            )}
+                          </div>
+                          {extractedId && (
+                            <a
+                              href={window.studentStorage.getYouTubeWatchUrl(extractedId)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-block text-[11px] font-bold text-indigo-600 dark:text-amber-400 hover:underline"
+                            >
+                              Verify on YouTube ↗
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </form>
+
+                  <div className="space-y-3">
+                    {featuredVideos.length === 0 ? (
+                      <div className="p-8 rounded-3xl bg-white dark:bg-[#121318] border border-slate-200/80 dark:border-zinc-800/80 text-center text-xs text-slate-500 dark:text-zinc-400">
+                        No pinned videos yet. The homepage automatically displays recent uploads from @nelovmallick-iitd RSS + verified lecture index.
+                      </div>
+                    ) : (
+                      featuredVideos.map((row) => (
+                        <div
+                          key={row.id}
+                          data-testid={`admin-video-row-${row.video_id}`}
+                          className={`p-4 rounded-2xl bg-white dark:bg-[#121318] border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                            row.is_active
+                              ? 'border-slate-200/80 dark:border-zinc-800/80'
+                              : 'border-amber-300/70 dark:border-amber-700/60 bg-amber-50/30 dark:bg-amber-950/15'
+                          }`}
+                        >
+                          <div className="flex items-start gap-3.5 min-w-0">
+                            <img
+                              src={window.studentStorage.getYouTubeThumbnailUrl(row.video_id)}
+                              alt={row.title}
+                              loading="lazy"
+                              className="w-28 aspect-video rounded-xl object-cover bg-slate-950 shrink-0 border border-slate-200/60 dark:border-zinc-800"
+                            />
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 text-[10px] font-extrabold">
+                                  {row.tag}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 text-[10px] font-mono font-bold">
+                                  {row.video_id}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                                    row.is_active
+                                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                      : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                                  }`}
+                                >
+                                  {row.is_active ? 'Active' : 'Hidden'}
+                                </span>
+                              </div>
+                              <p className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white line-clamp-2">
+                                {row.title}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="number"
+                                aria-label={`Sort order for ${row.video_id}`}
+                                value={ytOrderDrafts[row.id] ?? String(row.sort_order)}
+                                onChange={(e) => setYtOrderDrafts((prev) => ({ ...prev, [row.id]: e.target.value }))}
+                                className="w-16 px-2 py-1 rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-xs font-mono"
+                              />
+                              <button
+                                type="button"
+                                disabled={ytBusyId === row.id}
+                                onClick={() => handleSaveOrder(row)}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200"
+                              >
+                                Order
+                              </button>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={ytBusyId === row.id}
+                              data-testid={`admin-video-toggle-${row.video_id}`}
+                              onClick={() => handleToggleActive(row)}
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200"
+                            >
+                              {row.is_active ? 'Hide' : 'Activate'}
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={ytBusyId === row.id}
+                              onClick={() => {
+                                setYtEditingId(row.id);
+                                setYtUrlInput(row.video_id);
+                                setYtTitleInput(row.title);
+                                setYtTagInput(row.tag);
+                                setYtSortInput(String(row.sort_order ?? 0));
+                                setYtActiveInput(row.is_active);
+                                setYtToast(null);
+                              }}
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50"
+                            >
+                              Edit
+                            </button>
+
+                            {ytConfirmDelId === row.id ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={ytBusyId === row.id}
+                                  data-testid={`admin-video-confirm-delete-${row.video_id}`}
+                                  onClick={() => handleDeleteVideo(row.id)}
+                                  className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setYtConfirmDelId(null)}
+                                  className="px-2 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-zinc-700 text-slate-500"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={ytBusyId === row.id}
+                                data-testid={`admin-video-delete-${row.video_id}`}
+                                onClick={() => setYtConfirmDelId(row.id)}
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100"
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
                 </div>
               );
             })()}
@@ -28677,6 +29161,423 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
     }
 
     // ==============================================================================
+    // HOMEPAGE SUB-COMPONENT: 3D YouTube Lectures Section (@nelovmallick-iitd)
+    // Click-to-play facade (ZERO iframes on initial load) · youtube-nocookie.com
+    // ==============================================================================
+    function YouTubeLecturesSection() {
+      const CHANNEL_URL = 'https://youtube.com/@nelovmallick-iitd';
+      const [videos, setVideos] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [activeIdx, setActiveIdx] = useState(0);
+      const [isPlaying, setIsPlaying] = useState(false);
+      const [failedThumbs, setFailedThumbs] = useState({});
+
+      const loadVideos = useCallback(async () => {
+        try {
+          if (window.studentStorage?.getHomepageYouTubeVideos) {
+            const list = await window.studentStorage.getHomepageYouTubeVideos(6);
+            setVideos(Array.isArray(list) ? list : []);
+            setActiveIdx((prev) => (Array.isArray(list) && prev < list.length ? prev : 0));
+            setIsPlaying(false);
+          } else {
+            setVideos([]);
+          }
+        } catch {
+          setVideos([]);
+        } finally {
+          setLoading(false);
+        }
+      }, []);
+
+      useEffect(() => {
+        loadVideos();
+        const handler = () => { loadVideos(); };
+        window.addEventListener('nelov_featured_videos_updated', handler);
+        return () => window.removeEventListener('nelov_featured_videos_updated', handler);
+      }, [loadVideos]);
+
+      const formatVideoDate = (iso) => {
+        if (!iso) return '';
+        try {
+          const dt = new Date(iso);
+          if (Number.isNaN(dt.getTime())) return '';
+          return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(dt);
+        } catch {
+          return '';
+        }
+      };
+
+      const sourceBadgeText = (src) => {
+        if (src === 'pinned') return 'Featured';
+        if (src === 'rss') return 'Latest Upload';
+        return 'Lecture Library';
+      };
+
+      const thumbUrl = (vid) =>
+        window.studentStorage?.getYouTubeThumbnailUrl
+          ? window.studentStorage.getYouTubeThumbnailUrl(vid)
+          : `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+
+      const embedUrl = (vid) =>
+        window.studentStorage?.getYouTubeEmbedUrl
+          ? window.studentStorage.getYouTubeEmbedUrl(vid)
+          : `https://www.youtube-nocookie.com/embed/${vid}?rel=0&autoplay=1&modestbranding=1`;
+
+      const watchUrl = (vid) =>
+        window.studentStorage?.getYouTubeWatchUrl
+          ? window.studentStorage.getYouTubeWatchUrl(vid)
+          : `https://www.youtube.com/watch?v=${vid}`;
+
+      const activeVideo = videos[activeIdx] || null;
+      const playlistItems = videos.slice(0, 5);
+      const activeThumbBroken = activeVideo ? Boolean(failedThumbs[activeVideo.videoId]) : false;
+
+      return (
+        <section
+          id="youtube-lectures"
+          data-testid="youtube-lectures-section"
+          className="scroll-mt-24 py-16 sm:py-24 relative bg-white dark:bg-[#080B14] border-b border-slate-200/80 dark:border-white/5"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            {/* Channel Header Card */}
+            <div style={{ perspective: '1200px' }}>
+              <Tilt3DCard
+                maxTilt={3}
+                perspective={1200}
+                className="rounded-3xl border border-slate-200/90 dark:border-[#F5C451]/25 bg-slate-50/90 dark:bg-[#0D1426]/85 backdrop-blur-xl p-6 sm:p-8 shadow-xl transition-[border-color,box-shadow] duration-200"
+              >
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                  <div className="flex items-start gap-4 min-w-0">
+                    <div
+                      className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#DC2626] text-white flex items-center justify-center shrink-0 shadow-[0_8px_24px_-6px_rgba(220,38,38,0.6)]"
+                      aria-hidden="true"
+                    >
+                      <svg className="w-6 h-6 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    </div>
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                          Nelov Mallick (IIT Delhi) — YouTube
+                        </h2>
+                        <span className="px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-500/35 text-red-700 dark:text-red-300 text-xs font-mono font-bold">
+                          @nelovmallick-iitd
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 max-w-2xl leading-relaxed">
+                        Free long-form JEE Chemistry lectures, live marathon streams, concept deep-dives, and mock paper discussions.
+                      </p>
+                    </div>
+                  </div>
+
+                  <a
+                    href={CHANNEL_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="youtube-channel-cta"
+                    className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#DC2626] hover:bg-red-700 text-white font-extrabold text-xs sm:text-sm shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                  >
+                    <span>Watch &amp; Subscribe on YouTube ↗</span>
+                  </a>
+                </div>
+              </Tilt3DCard>
+            </div>
+
+            {/* Loading Shimmer */}
+            {loading ? (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" data-testid="youtube-loading-skeleton">
+                <div className="lg:col-span-8 rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D1426]/85 p-5 space-y-4 animate-pulse">
+                  <div className="aspect-video w-full rounded-2xl bg-slate-200 dark:bg-white/10" />
+                  <div className="h-5 w-2/3 rounded bg-slate-200 dark:bg-white/10" />
+                  <div className="h-4 w-1/3 rounded bg-slate-200 dark:bg-white/10" />
+                </div>
+                <div className="lg:col-span-4 space-y-3">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className="h-24 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D1426]/85 animate-pulse"
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : videos.length > 0 && activeVideo ? (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* 8-Column Privacy-Enhanced Click-to-Play Facade / Embed */}
+                <div className="lg:col-span-8 min-w-0" style={{ perspective: '1200px' }}>
+                  <Tilt3DCard
+                    maxTilt={isPlaying ? 0 : 2.5}
+                    glare={!isPlaying}
+                    scale={isPlaying ? 1 : 1.006}
+                    perspective={1200}
+                    className="rounded-3xl border border-slate-200/90 dark:border-white/15 bg-white/95 dark:bg-[#0D1426]/90 backdrop-blur-xl p-4 sm:p-5 shadow-xl space-y-4 transition-[border-color,box-shadow] duration-200"
+                  >
+                    <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#080D1B] border border-slate-200/60 dark:border-white/10">
+                      {isPlaying ? (
+                        <iframe
+                          data-testid="youtube-active-iframe"
+                          src={embedUrl(activeVideo.videoId)}
+                          title={activeVideo.title}
+                          loading="lazy"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          referrerPolicy="strict-origin-when-cross-origin"
+                          allowFullScreen
+                          className="w-full h-full border-0"
+                        />
+                      ) : (
+                        <div className="relative w-full h-full group">
+                          {!activeThumbBroken ? (
+                            <img
+                              src={thumbUrl(activeVideo.videoId)}
+                              alt={activeVideo.title}
+                              loading="lazy"
+                              onError={() => setFailedThumbs((prev) => ({ ...prev, [activeVideo.videoId]: true }))}
+                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-[#080D1B] via-[#121C36] to-[#281C08] flex flex-col items-center justify-center p-6 text-center">
+                              <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#F5C451] font-bold">
+                                Nelov Mallick · IIT Delhi
+                              </span>
+                              <p className="text-sm sm:text-base font-extrabold text-white mt-2 max-w-md line-clamp-2">
+                                {activeVideo.title}
+                              </p>
+                            </div>
+                          )}
+
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-gradient-to-t from-[#060912]/90 via-[#060912]/30 to-[#060912]/55 pointer-events-none"
+                          />
+
+                          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+                            <span className="px-2.5 py-1 rounded-full bg-[#0D1426]/85 backdrop-blur-md border border-[#F5C451]/45 text-[#F5C451] text-[11px] font-extrabold uppercase tracking-wider">
+                              {activeVideo.tag}
+                            </span>
+                            <span className="px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-zinc-200 text-[10px] font-mono font-bold uppercase tracking-wider">
+                              {sourceBadgeText(activeVideo.source)}
+                            </span>
+                          </div>
+
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <button
+                              type="button"
+                              data-testid="youtube-facade-play-btn"
+                              aria-label={`Play video: ${activeVideo.title}`}
+                              onClick={() => setIsPlaying(true)}
+                              className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#DC2626] hover:bg-red-500 text-white flex items-center justify-center shadow-[0_0_38px_rgba(220,38,38,0.75)] ring-4 ring-[#F5C451]/50 transition-transform duration-200 hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-white"
+                            >
+                              <svg className="w-7 h-7 sm:w-8 sm:h-8 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M8 5v14l11-7z" />
+                              </svg>
+                            </button>
+                          </div>
+
+                          <div className="absolute bottom-3 left-3 right-3 pointer-events-none">
+                            <p className="text-xs sm:text-sm font-bold text-white line-clamp-2 drop-shadow">
+                              {activeVideo.title}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-500/35 text-red-700 dark:text-red-300 text-[11px] font-extrabold">
+                            {activeVideo.tag}
+                          </span>
+                          {formatVideoDate(activeVideo.publishedAt) && (
+                            <span className="text-[11px] font-mono font-semibold text-slate-500 dark:text-zinc-400">
+                              {formatVideoDate(activeVideo.publishedAt)}
+                            </span>
+                          )}
+                          <span className="text-[11px] font-mono text-slate-400 dark:text-zinc-500">
+                            Privacy-Enhanced Embed
+                          </span>
+                        </div>
+                        <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug break-words">
+                          {activeVideo.title}
+                        </h3>
+                      </div>
+
+                      <a
+                        href={watchUrl(activeVideo.videoId)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 hover:border-[#F5C451] text-slate-800 dark:text-zinc-100 text-xs font-extrabold transition-colors"
+                      >
+                        <span>Open on YouTube ↗</span>
+                      </a>
+                    </div>
+                  </Tilt3DCard>
+                </div>
+
+                {/* 4-Column Playlist Rail */}
+                <div className="lg:col-span-4 space-y-3 min-w-0" data-testid="youtube-playlist-rail">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-xs font-mono font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#F5C451]">
+                      Up Next &amp; Pinned Sessions ({playlistItems.length})
+                    </span>
+                    <a
+                      href={`${CHANNEL_URL}/playlists`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-bold text-red-600 dark:text-red-400 hover:underline"
+                    >
+                      All Playlists →
+                    </a>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {playlistItems.map((vid, idx) => {
+                      const isActive = idx === activeIdx;
+                      const broken = Boolean(failedThumbs[vid.videoId]);
+                      const dateText = formatVideoDate(vid.publishedAt);
+                      return (
+                        <button
+                          key={vid.videoId}
+                          type="button"
+                          data-testid={`youtube-rail-item-${vid.videoId}`}
+                          onClick={() => {
+                            setActiveIdx(idx);
+                            setIsPlaying(false);
+                          }}
+                          className={`w-full text-left rounded-2xl border p-2.5 flex items-center gap-3 transition-[border-color,box-shadow] duration-150 ${
+                            isActive
+                              ? 'border-[#F5C451] dark:border-[#F5C451] bg-amber-50/70 dark:bg-[#11192E] shadow-md ring-1 ring-[#F5C451]/40'
+                              : 'border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0D1426]/85 hover:border-red-400/60 dark:hover:border-[#F5C451]/50'
+                          }`}
+                        >
+                          <div className="relative w-28 aspect-video rounded-xl overflow-hidden bg-[#080D1B] shrink-0 border border-slate-200/60 dark:border-white/10">
+                            {!broken ? (
+                              <img
+                                src={thumbUrl(vid.videoId)}
+                                alt={vid.title}
+                                loading="lazy"
+                                onError={() => setFailedThumbs((prev) => ({ ...prev, [vid.videoId]: true }))}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full bg-gradient-to-br from-[#0B1222] to-[#261A08] flex items-center justify-center text-[10px] font-mono font-bold text-[#F5C451]">
+                                JEE
+                              </div>
+                            )}
+                            <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-white text-[9px] font-mono font-bold">
+                              #{idx + 1}
+                            </span>
+                          </div>
+
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 text-[10px] font-extrabold">
+                                {vid.tag}
+                              </span>
+                              {isActive && (
+                                <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-[#F5C451]/20 text-amber-800 dark:text-[#F5C451] text-[10px] font-extrabold">
+                                  {isPlaying ? 'Playing' : 'Selected'}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs font-extrabold text-slate-900 dark:text-white line-clamp-2 leading-snug">
+                              {vid.title}
+                            </p>
+                            {dateText && (
+                              <p className="text-[10px] font-mono text-slate-500 dark:text-zinc-400">
+                                {dateText}
+                              </p>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* Clean 0-video 3D Channel Showcase Fallback */
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch" data-testid="youtube-channel-fallback">
+                <div className="lg:col-span-7" style={{ perspective: '1200px' }}>
+                  <Tilt3DCard
+                    maxTilt={3}
+                    perspective={1200}
+                    className="h-full rounded-3xl border border-slate-200/90 dark:border-[#F5C451]/30 bg-gradient-to-br from-slate-950 via-[#0E162B] to-[#23160A] text-white p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-xl aspect-video"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="px-3 py-1 rounded-full bg-[#DC2626] text-white text-xs font-extrabold uppercase tracking-wider">
+                        Official Channel · Free
+                      </span>
+                      <span className="text-xs font-mono text-[#F5C451] font-bold">
+                        @nelovmallick-iitd
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      <h3 className="text-xl sm:text-3xl font-black tracking-tight text-white">
+                        Stream Full JEE Lectures &amp; Marathons Directly on YouTube
+                      </h3>
+                      <p className="text-xs sm:text-sm text-zinc-300 max-w-xl">
+                        Watch topic masterclasses, NCERT + JEE Advanced reaction mechanisms, and paper discussions mentored by Nelov Mallick (IIT Delhi).
+                      </p>
+                    </div>
+                    <div>
+                      <a
+                        href={CHANNEL_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#F5C451] hover:bg-amber-300 text-[#080B14] font-extrabold text-xs sm:text-sm shadow-lg"
+                      >
+                        <span>Open @nelovmallick-iitd ↗</span>
+                      </a>
+                    </div>
+                  </Tilt3DCard>
+                </div>
+
+                <div className="lg:col-span-5 grid grid-cols-1 gap-3.5">
+                  {[
+                    {
+                      title: 'Live Marathon Streams ↗',
+                      desc: 'Full multi-hour live JEE Chemistry sprints and paper-solving sessions.',
+                      href: `${CHANNEL_URL}/streams`
+                    },
+                    {
+                      title: 'All Video Lectures ↗',
+                      desc: 'Complete library of free one-shots, NCERT line-by-line, and PYQ classes.',
+                      href: `${CHANNEL_URL}/videos`
+                    },
+                    {
+                      title: 'Topic Playlists ↗',
+                      desc: 'Chapter-wise structured playlists synced with your prep roadmap.',
+                      href: `${CHANNEL_URL}/playlists`
+                    }
+                  ].map((card) => (
+                    <a
+                      key={card.title}
+                      href={card.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-slate-50/90 dark:bg-[#0D1426]/85 p-5 flex items-start gap-4 hover:border-[#DC2626] dark:hover:border-[#F5C451] transition-[border-color,box-shadow] shadow-sm"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-red-500/10 text-[#DC2626] dark:text-[#F5C451] border border-slate-200 dark:border-white/10 flex items-center justify-center shrink-0">
+                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                      </div>
+                      <div className="space-y-1">
+                        <h4 className="text-sm font-black text-slate-900 dark:text-white">{card.title}</h4>
+                        <p className="text-xs text-slate-600 dark:text-zinc-400">{card.desc}</p>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      );
+    }
+
+    // ==============================================================================
     // HOMEPAGE SUB-COMPONENT: 3D Chapterwise Folder Vaults (Single Instance on /)
     // ==============================================================================
     function HomeFolderVaultsSection({ onOpenSubject }) {
@@ -34242,6 +35143,9 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 window.scrollTo(0, 0);
               }}
             />
+
+            {/* 3D. OFFICIAL YOUTUBE LECTURES SECTION (@nelovmallick-iitd, Rendered ONCE) */}
+            <YouTubeLecturesSection />
 
             {/* 4. WHY THIS PORTAL — INTERACTIVE 3D FEATURE BENTO GRID */}
             <section className="py-20 sm:py-24 relative">
