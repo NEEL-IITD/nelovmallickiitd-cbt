@@ -122,6 +122,51 @@
       background: linear-gradient(135deg, #12172a 0%, #171d35 100%);
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
+    html, body {
+      overflow-x: clip;
+    }
+    @keyframes floatLayerSlow {
+      0%, 100% { transform: translate3d(0, 0px, 36px); }
+      50% { transform: translate3d(0, -7px, 44px); }
+    }
+    @keyframes floatLayerAlt {
+      0%, 100% { transform: translate3d(0, 0px, 30px); }
+      50% { transform: translate3d(0, 6px, 38px); }
+    }
+    .ms-float-layer {
+      animation: floatLayerSlow 6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      will-change: transform;
+    }
+    .ms-float-layer-alt {
+      animation: floatLayerAlt 7.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      will-change: transform;
+    }
+    .ms-folder-stage {
+      perspective: 1100px;
+    }
+    .ms-folder-sheet-1,
+    .ms-folder-sheet-2 {
+      transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .group:hover .ms-folder-sheet-1 {
+        transform: translate3d(-4px, -12px, 16px) rotate(-2deg);
+      }
+      .group:hover .ms-folder-sheet-2 {
+        transform: translate3d(5px, -18px, 28px) rotate(2deg);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ms-float-layer,
+      .ms-float-layer-alt,
+      .ms-folder-sheet-1,
+      .ms-folder-sheet-2 {
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+      }
+    }
     ::-webkit-scrollbar {
       width: 7px;
       height: 7px;
@@ -13331,6 +13376,12 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const [adminNotes, setAdminNotes] = useState({});
       const [savedNoteId, setSavedNoteId] = useState(null);
 
+      // Student Website Reviews Moderation States
+      const [siteReviews, setSiteReviews] = useState([]);
+      const [reviewFilter, setReviewFilter] = useState('All');
+      const [reviewBusyId, setReviewBusyId] = useState(null);
+      const [reviewAdminMsg, setReviewAdminMsg] = useState(null);
+
       // Question Editor Deep-Link State
       const [editorTargetTestId, setEditorTargetTestId] = useState('jee-mains-ptm-01');
       const [editorTargetQuestionId, setEditorTargetQuestionId] = useState(null);
@@ -13425,6 +13476,15 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             const map = {};
             (d || []).forEach(item => { map[item.testId] = item; });
             setDetailedConfigs(map);
+          }
+
+          if (window.studentStorage?.adminGetAllSiteReviews) {
+            try {
+              const revList = await window.studentStorage.adminGetAllSiteReviews();
+              setSiteReviews(revList || []);
+            } catch (revErr) {
+              console.warn('Site reviews load warning:', revErr);
+            }
           }
 
           const normalized = (pList || []).map((p) => {
@@ -13975,6 +14035,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 { id: 'tests', label: 'Manage Tests (PARTH · ASTRA · KARNA)', icon: '⚙️' },
                 { id: 'leaderboards', label: 'Live Leaderboards', icon: '🏆' },
                 { id: 'reports', label: `Error Reports (${openReportsCount})`, icon: '🚩', badge: openReportsCount },
+                { id: 'reviews', label: `Student Reviews (${siteReviews.length})`, icon: '⭐' },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -15122,6 +15183,138 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 )}
               </div>
             )}
+
+            {/* 6. STUDENT WEBSITE REVIEWS MODERATION TAB */}
+            {adminTab === 'reviews' && (() => {
+              const filteredReviews = siteReviews.filter((r) => {
+                if (reviewFilter === 'Published') return r.isApproved;
+                if (reviewFilter === 'Hidden') return !r.isApproved;
+                if (reviewFilter === 'Featured') return r.isFeatured;
+                return true;
+              });
+
+              const handleModerate = async (reviewId, patch) => {
+                setReviewBusyId(reviewId);
+                setReviewAdminMsg(null);
+                try {
+                  const updated = await window.studentStorage.adminModerateSiteReview(reviewId, patch);
+                  if (updated) {
+                    setSiteReviews((prev) => prev.map((r) => (r.id === reviewId ? updated : r)));
+                    setReviewAdminMsg('Review status updated.');
+                  }
+                } catch (err) {
+                  setReviewAdminMsg(err?.message || 'Failed to moderate review.');
+                } finally {
+                  setReviewBusyId(null);
+                }
+              };
+
+              const handleDeleteReview = async (reviewId) => {
+                setReviewBusyId(reviewId);
+                setReviewAdminMsg(null);
+                try {
+                  const ok = await window.studentStorage.adminDeleteSiteReview(reviewId);
+                  if (ok) {
+                    setSiteReviews((prev) => prev.filter((r) => r.id !== reviewId));
+                    setReviewAdminMsg('Review deleted.');
+                  }
+                } catch (err) {
+                  setReviewAdminMsg(err?.message || 'Failed to delete review.');
+                } finally {
+                  setReviewBusyId(null);
+                }
+              };
+
+              return (
+                <div className="space-y-6 animate-in fade-in" data-testid="admin-reviews-panel">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#121318] p-4 rounded-3xl border border-slate-200 dark:border-zinc-800 shadow-sm">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-slate-500">Filter Reviews:</span>
+                      {['All', 'Published', 'Hidden', 'Featured'].map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          onClick={() => setReviewFilter(f)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                            reviewFilter === f ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300'
+                          }`}
+                        >
+                          {f}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {reviewAdminMsg && <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{reviewAdminMsg}</span>}
+                      <span className="text-xs font-bold text-slate-500">Showing {filteredReviews.length} of {siteReviews.length}</span>
+                    </div>
+                  </div>
+
+                  {filteredReviews.length === 0 ? (
+                    <div className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121318] p-12 text-center space-y-2">
+                      <span className="text-3xl">⭐</span>
+                      <h4 className="text-base font-bold text-slate-900 dark:text-zinc-50">No student reviews in this view</h4>
+                      <p className="text-xs text-slate-500">Student reviews submitted on the homepage appear here for approval, featuring, or removal.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {filteredReviews.map((rev) => (
+                        <div key={rev.id} data-testid={`admin-review-row-${rev.id}`} className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121318] p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                          <div className="space-y-1.5 min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-extrabold text-sm text-slate-900 dark:text-zinc-100">{rev.studentName}</span>
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">{rev.targetExam}</span>
+                              <span className="text-amber-500 text-xs font-bold">{'★'.repeat(rev.rating)}{'☆'.repeat(Math.max(0, 5 - rev.rating))} ({rev.rating}/5)</span>
+                              {rev.isFeatured && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800">Featured</span>
+                              )}
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${rev.isApproved ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-200 text-slate-600 dark:bg-zinc-800 dark:text-zinc-400'}`}>
+                                {rev.isApproved ? 'Published' : 'Hidden'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed break-words">{rev.comment}</p>
+                            <p className="text-[10px] text-slate-400 font-mono">Updated {new Date(rev.updatedAt).toLocaleString()}</p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                            <button
+                              type="button"
+                              disabled={reviewBusyId === rev.id}
+                              onClick={() => handleModerate(rev.id, { isApproved: !rev.isApproved })}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                                rev.isApproved
+                                  ? 'border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30'
+                                  : 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                              }`}
+                            >
+                              {rev.isApproved ? 'Hide' : 'Approve'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={reviewBusyId === rev.id}
+                              onClick={() => handleModerate(rev.id, { isFeatured: !rev.isFeatured })}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                                rev.isFeatured
+                                  ? 'bg-amber-500 text-white border-amber-500'
+                                  : 'border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800'
+                              }`}
+                            >
+                              {rev.isFeatured ? 'Unpin Featured' : 'Pin Featured'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={reviewBusyId === rev.id}
+                              onClick={() => handleDeleteReview(rev.id)}
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900 hover:bg-rose-100"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
           </div>
 
@@ -20502,7 +20695,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
     }
 
     // ==============================================================================
-    // ENGINEERING ENTRANCE EXAM CALENDAR 2026-27 (3D MotionSites Flagship View)
+    // ENGINEERING ENTRANCE EXAM CALENDAR 2026-27 (3D Interactive Flagship View)
     // Custom SVG Authority Crests + Season Gantt + 4-Tier Strategy + 25 Exam Cards
     // ==============================================================================
     function ExamLogoBadge({ logoKey, accentHex = '#22D3EE', size = 44, className = '' }) {
@@ -21140,7 +21333,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         );
       };
 
-      // MotionSites fail-safe entrance check after 2 rAFs so elements never remain hidden
+      // Fail-safe entrance check after 2 rAFs so elements never remain hidden
       useEffect(() => {
         window.scrollTo(0, 0);
         let raf1 = 0;
@@ -21332,7 +21525,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               </div>
             </div>
 
-            {/* HERO STAGE (MotionSites 3D Perspective Stage) */}
+            {/* HERO STAGE (Interactive 3D Perspective Stage) */}
             <section
               aria-label="Exam Calendar Hero"
               className="relative rounded-[28px] border border-slate-200/90 dark:border-white/15 bg-gradient-to-br from-slate-900 via-[#0E1529] to-[#060913] text-white p-6 sm:p-10 lg:p-12 overflow-hidden shadow-2xl"
@@ -27513,6 +27706,617 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       );
     }
 
+    // ==============================================================================
+    // HOMEPAGE SUB-COMPONENT: 3D Chapterwise Folder Vaults (Single Instance on /)
+    // ==============================================================================
+    function HomeFolderVaultsSection({ onOpenSubject }) {
+      const folders = [
+        {
+          id: 'physics',
+          name: 'Physics Vault',
+          countLabel: '28 Chapters · C1–C28',
+          highlights: ['Mechanics, KTG & Rotational Dynamics', 'Electrostatics, EMI & Optics', 'Notes, Formula Sheets & CBT Drills'],
+          accentBg: 'from-blue-600 to-indigo-600',
+          tabBg: 'bg-blue-600 text-white',
+          paperTint: 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800/70',
+          borderCls: 'border-blue-200 dark:border-blue-900/60 hover:border-blue-400 dark:hover:border-blue-600',
+          textAccent: 'text-blue-600 dark:text-blue-400',
+          btnCls: 'bg-blue-600 hover:bg-blue-700 text-white',
+          icon: 'Atom'
+        },
+        {
+          id: 'chemistry',
+          name: 'Chemistry Vault',
+          countLabel: '29 Chapters · Ch 1–29',
+          highlights: ['GOC, Hydrocarbons & Named Reactions', 'Thermodynamics, Equilibrium & Electrochem', 'NCERT Inorganic & Salt Analysis'],
+          accentBg: 'from-emerald-600 to-teal-600',
+          tabBg: 'bg-emerald-600 text-white',
+          paperTint: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/70',
+          borderCls: 'border-emerald-200 dark:border-emerald-900/60 hover:border-emerald-400 dark:hover:border-emerald-600',
+          textAccent: 'text-emerald-600 dark:text-emerald-400',
+          btnCls: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+          icon: 'FlaskConical'
+        },
+        {
+          id: 'mathematics',
+          name: 'Mathematics Vault',
+          countLabel: '26 Chapters · C01–C26',
+          highlights: ['Calculus, Limits, AOD & Integration', 'Vectors, 3D Geometry & Conics', 'Matrices, Complex Numbers & Probability'],
+          accentBg: 'from-violet-600 to-purple-600',
+          tabBg: 'bg-violet-600 text-white',
+          paperTint: 'bg-violet-50 dark:bg-violet-950/60 border-violet-200 dark:border-violet-800/70',
+          borderCls: 'border-violet-200 dark:border-violet-900/60 hover:border-violet-400 dark:hover:border-violet-600',
+          textAccent: 'text-violet-600 dark:text-violet-400',
+          btnCls: 'bg-violet-600 hover:bg-violet-700 text-white',
+          icon: 'FunctionSquare'
+        }
+      ];
+
+      return (
+        <section id="chapterwise-vaults" data-testid="home-chapterwise-vaults" className="py-20 sm:py-24 relative">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="space-y-2.5 max-w-2xl">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-[11px] font-extrabold uppercase tracking-wider text-slate-700 dark:text-zinc-300">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  83 Chapters · Theory + Formulas + CBT Exercises
+                </div>
+                <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white">
+                  Chapterwise <span className="text-indigo-600 dark:text-indigo-400">Vaults</span>
+                </h2>
+                <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-400">
+                  Open subject vaults with concise revision notes, formula books, and chapter-level practice drills curated by Nelov Mallick (IIT Delhi).
+                </p>
+              </div>
+              <a
+                href="#/lectures"
+                className="self-start md:self-auto px-4 py-2 rounded-xl border border-slate-300 dark:border-zinc-700 text-xs font-bold text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors whitespace-nowrap"
+              >
+                Explore Video Lectures →
+              </a>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-7 pt-4">
+              {folders.map((f) => (
+                <div key={f.id} className="ms-folder-stage group relative pt-5">
+                  {/* Physical 3D Folder Tab */}
+                  <div className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-t-2xl text-[11px] font-black uppercase tracking-wider shadow-sm ml-5 ${f.tabBg}`}>
+                    <span>{f.countLabel}</span>
+                  </div>
+
+                  {/* Peeking Formula Sheet Layers */}
+                  <div className={`ms-folder-sheet-2 pointer-events-none absolute top-4 right-7 left-10 h-14 rounded-t-2xl border ${f.paperTint} opacity-75`} />
+                  <div className={`ms-folder-sheet-1 pointer-events-none absolute top-5 right-5 left-8 h-14 rounded-t-2xl border ${f.paperTint} opacity-90`} />
+
+                  {/* Main 3D Folder Body */}
+                  <Tilt3DCard
+                    maxTilt={5}
+                    perspective={1100}
+                    scale={1.015}
+                    onClick={() => onOpenSubject && onOpenSubject(f.id)}
+                    className={`relative z-10 cursor-pointer rounded-3xl rounded-tl-xl border ${f.borderCls} bg-white dark:bg-[#101627] p-6 sm:p-7 shadow-lg hover:shadow-2xl transition-all duration-300 flex flex-col justify-between gap-6`}
+                  >
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${f.accentBg} text-white flex items-center justify-center shadow-md`}>
+                          <PhysicsChapterIcon name={f.icon} className="w-6 h-6 text-white" />
+                        </div>
+                        <span className={`text-[11px] font-extrabold uppercase tracking-wider ${f.textAccent}`}>
+                          100% Free Access
+                        </span>
+                      </div>
+
+                      <div>
+                        <h3 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                          {f.name}
+                        </h3>
+                        <ul className="mt-3 space-y-2 text-xs font-medium text-slate-600 dark:text-zinc-300">
+                          {f.highlights.map((h, i) => (
+                            <li key={i} className="flex items-center gap-2">
+                              <span className={`w-1.5 h-1.5 rounded-full shrink-0 bg-gradient-to-r ${f.accentBg}`} />
+                              <span>{h}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenSubject && onOpenSubject(f.id);
+                      }}
+                      className={`w-full py-3 px-4 rounded-2xl font-extrabold text-xs transition-all flex items-center justify-center gap-2 shadow-sm ${f.btnCls}`}
+                    >
+                      <span>Open {f.name}</span>
+                      <span>→</span>
+                    </button>
+                  </Tilt3DCard>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    // ==============================================================================
+    // HOMEPAGE SUB-COMPONENT: Top Rankers Insights + Live Student Reviews (Supabase)
+    // ==============================================================================
+    function StudentReviewsHubSection({ currentUser, openAuth }) {
+      const insights = window.rankerStrategyInsights || [
+        {
+          id: 1,
+          tag: 'Pacing Discipline',
+          badge: 'Round 1 · 75 Mins',
+          title: '2-Round Attempt Strategy',
+          metric: '+18 to +28 Net Marks',
+          summary: 'Sweep direct questions across Chemistry, Physics & Maths in Round 1 inside 75 minutes, saving Answered & Marked for Review for Round 2.'
+        },
+        {
+          id: 2,
+          tag: 'Crowd Intelligence',
+          badge: 'Missed Easy Fix',
+          title: 'Eliminate Silly Mistakes via Crowd Accuracy',
+          metric: '>70% Crowd Check',
+          summary: 'Review any missed problem with >70% crowd accuracy immediately so silly arithmetic and sign slips disappear permanently.'
+        },
+        {
+          id: 3,
+          tag: 'Time-Sink Control',
+          badge: '90s Cutoff Rule',
+          title: 'Detect & Cut Time Traps Early',
+          metric: 'Save 25+ Mins/Paper',
+          summary: 'Spot 4+ minute traps in Time-Per-Question analytics—learning when to move on protects 3 clean questions elsewhere.'
+        },
+        {
+          id: 4,
+          tag: 'NTA Section B',
+          badge: 'Zero Guesswork',
+          title: 'Section B Compulsory Numerical Precision',
+          metric: '5-Mark Swing Protection',
+          summary: 'Verify units, sign conventions, and rounding before locking compulsory Section B numerical inputs.'
+        }
+      ];
+
+      const [reviews, setReviews] = useState([]);
+      const [loadingReviews, setLoadingReviews] = useState(true);
+      const [reviewsError, setReviewsError] = useState(null);
+      const [myReview, setMyReview] = useState(null);
+      const [composerOpen, setComposerOpen] = useState(false);
+      const [draftName, setDraftName] = useState('');
+      const [draftTarget, setDraftTarget] = useState('JEE 2027');
+      const [draftRating, setDraftRating] = useState(5);
+      const [draftComment, setDraftComment] = useState('');
+      const [savingReview, setSavingReview] = useState(false);
+      const [formError, setFormError] = useState(null);
+      const [toastMsg, setToastMsg] = useState(null);
+
+      const loadReviews = useCallback(async () => {
+        setLoadingReviews(true);
+        setReviewsError(null);
+        try {
+          if (window.studentStorage?.getPublicSiteReviews) {
+            const list = await window.studentStorage.getPublicSiteReviews();
+            setReviews(list || []);
+          }
+          if (currentUser?.id && window.studentStorage?.getMySiteReview) {
+            const mine = await window.studentStorage.getMySiteReview(currentUser.id);
+            setMyReview(mine || null);
+          } else {
+            setMyReview(null);
+          }
+        } catch (err) {
+          setReviewsError(err?.message || 'Unable to load student reviews right now.');
+        } finally {
+          setLoadingReviews(false);
+        }
+      }, [currentUser?.id]);
+
+      useEffect(() => {
+        loadReviews();
+        const onUpdated = () => loadReviews();
+        window.addEventListener('nelov_site_reviews_updated', onUpdated);
+        return () => window.removeEventListener('nelov_site_reviews_updated', onUpdated);
+      }, [loadReviews]);
+
+      const openComposerWithPrefill = useCallback(() => {
+        if (!currentUser) {
+          try {
+            sessionStorage.setItem('nelov_open_review_after_login', 'true');
+          } catch (e) {}
+          openAuth('login', '#/#reviews', 'Sign in once for free to submit a verified student review.');
+          return;
+        }
+        setDraftName(myReview?.studentName || currentUser.name || 'JEE Aspirant');
+        setDraftTarget(myReview?.targetExam || 'JEE 2027');
+        setDraftRating(myReview?.rating || 5);
+        setDraftComment(myReview?.comment || '');
+        setFormError(null);
+        setComposerOpen(true);
+      }, [currentUser, myReview, openAuth]);
+
+      useEffect(() => {
+        const onOpenTrigger = () => {
+          if (currentUser) {
+            setDraftName(myReview?.studentName || currentUser.name || 'JEE Aspirant');
+            setDraftTarget(myReview?.targetExam || 'JEE 2027');
+            setDraftRating(myReview?.rating || 5);
+            setDraftComment(myReview?.comment || '');
+            setFormError(null);
+            setComposerOpen(true);
+          }
+        };
+        window.addEventListener('nelov_open_review_composer', onOpenTrigger);
+        return () => window.removeEventListener('nelov_open_review_composer', onOpenTrigger);
+      }, [currentUser, myReview]);
+
+      const ratingLabels = {
+        1: 'Needs Work',
+        2: 'Fair',
+        3: 'Good',
+        4: 'Very Good',
+        5: 'Outstanding'
+      };
+
+      const avgRating = reviews.length > 0
+        ? (reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / reviews.length).toFixed(1)
+        : null;
+
+      const formatRelativeDate = (iso) => {
+        if (!iso) return 'Recently';
+        const diffMs = Date.now() - Date.parse(iso);
+        const mins = Math.floor(diffMs / 60000);
+        if (mins < 2) return 'Just now';
+        if (mins < 60) return `${mins}m ago`;
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return `${hrs}h ago`;
+        const days = Math.floor(hrs / 24);
+        if (days < 30) return `${days}d ago`;
+        return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      };
+
+      const handleSubmitReview = async (e) => {
+        e.preventDefault();
+        setFormError(null);
+        const trimmedComment = draftComment.trim();
+        if (trimmedComment.length < 10) {
+          setFormError('Please write at least 10 characters in your review.');
+          return;
+        }
+        if (trimmedComment.length > 600) {
+          setFormError('Review must be 600 characters or fewer.');
+          return;
+        }
+        setSavingReview(true);
+        try {
+          const saved = await window.studentStorage.upsertMySiteReview(currentUser, {
+            studentName: draftName,
+            targetExam: draftTarget,
+            rating: draftRating,
+            comment: trimmedComment
+          });
+          setMyReview(saved);
+          setComposerOpen(false);
+          setToastMsg(myReview ? 'Your review was updated live!' : 'Thank you! Your review is now live.');
+          setTimeout(() => setToastMsg(null), 5000);
+          await loadReviews();
+        } catch (err) {
+          setFormError(err?.message || 'Failed to save your review.');
+        } finally {
+          setSavingReview(false);
+        }
+      };
+
+      const handleDeleteOwnReview = async () => {
+        if (!currentUser?.id) return;
+        setSavingReview(true);
+        setFormError(null);
+        try {
+          await window.studentStorage.deleteMySiteReview(currentUser.id);
+          setMyReview(null);
+          setComposerOpen(false);
+          setToastMsg('Your review has been removed.');
+          setTimeout(() => setToastMsg(null), 4000);
+          await loadReviews();
+        } catch (err) {
+          setFormError(err?.message || 'Could not delete your review.');
+        } finally {
+          setSavingReview(false);
+        }
+      };
+
+      return (
+        <section id="ranks" className="py-20 sm:py-24 bg-slate-100/70 dark:bg-[#0B101D] border-y border-slate-200/80 dark:border-white/5 relative">
+          <div id="reviews" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+            {/* Sub-block 1: Top Rankers Strategy Insights */}
+            <div className="space-y-8">
+              <div className="text-center max-w-3xl mx-auto space-y-2.5">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-[11px] font-extrabold uppercase tracking-wider">
+                  Proven CBT Execution Playbook
+                </div>
+                <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-zinc-50 tracking-tight">
+                  Top Rankers Insights
+                </h2>
+                <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-400">
+                  Repeatable exam-hall execution habits paired with verified feedback from students using this portal.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {insights.map((item) => (
+                  <Tilt3DCard
+                    key={item.id}
+                    maxTilt={5}
+                    perspective={1000}
+                    className="rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121829] p-6 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/70 text-[10px] font-extrabold text-indigo-700 dark:text-indigo-300 uppercase">
+                          {item.tag}
+                        </span>
+                        <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                          {item.badge}
+                        </span>
+                      </div>
+                      <h3 className="text-base font-black text-slate-900 dark:text-white leading-snug">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                        {item.summary}
+                      </p>
+                    </div>
+                    <div className="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between text-[11px]">
+                      <span className="font-extrabold text-emerald-600 dark:text-emerald-400">{item.metric}</span>
+                      <span className="text-slate-400 font-semibold">CBT Strategy</span>
+                    </div>
+                  </Tilt3DCard>
+                ))}
+              </div>
+            </div>
+
+            {/* Sub-block 2: Real Student Website Reviews & Live Form */}
+            <div className="space-y-6 pt-4 border-t border-slate-200/80 dark:border-white/10" data-testid="student-reviews-section">
+              <div className="rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121829] p-6 sm:p-7 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                      Student Portal Reviews
+                    </h3>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800" data-testid="reviews-summary-badge">
+                      {avgRating ? `★ ${avgRating} / 5` : '★ No Ratings Yet'} · {reviews.length} Verified {reviews.length === 1 ? 'Review' : 'Reviews'}
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400">
+                    100% authentic reviews posted directly by signed-in aspirants (one review per student account).
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    data-testid="write-review-btn"
+                    onClick={openComposerWithPrefill}
+                    className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-md transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  >
+                    {myReview ? 'Edit My Review ★' : 'Write a Review ★'}
+                  </button>
+                </div>
+              </div>
+
+              {toastMsg && (
+                <div data-testid="review-toast-success" className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                  ✓ {toastMsg}
+                </div>
+              )}
+
+              {reviewsError && (
+                <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-800 dark:text-amber-200">
+                  Live student reviews could not be fetched yet ({reviewsError}).
+                </div>
+              )}
+
+              {loadingReviews ? (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  {[1, 2, 3].map((k) => (
+                    <div key={k} className="h-44 rounded-3xl bg-white/70 dark:bg-white/5 border border-slate-200 dark:border-white/10 animate-pulse" />
+                  ))}
+                </div>
+              ) : reviews.length === 0 ? (
+                <div data-testid="reviews-empty-state" className="rounded-3xl border border-dashed border-slate-300 dark:border-white/15 bg-white/80 dark:bg-[#121829]/70 p-10 text-center space-y-3">
+                  <div className="text-3xl">✍️</div>
+                  <h4 className="text-base font-black text-slate-900 dark:text-white">
+                    No reviews yet — be the first JEE 2027 aspirant to share your feedback!
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-md mx-auto">
+                    Tried PARTH 2027 mocks, Crowd Benchmarks, or the Chapterwise Vaults? Leave an honest rating to guide fellow aspirants.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" data-testid="reviews-list-grid">
+                  {reviews.map((rev) => (
+                    <Tilt3DCard
+                      key={rev.id}
+                      maxTilt={4}
+                      perspective={1000}
+                      data-testid={`site-review-card-${rev.id}`}
+                      className={`rounded-3xl border p-6 shadow-sm flex flex-col justify-between gap-4 bg-white dark:bg-[#121829] ${
+                        rev.isFeatured
+                          ? 'border-amber-400 dark:border-amber-500/70 ring-1 ring-amber-400/30'
+                          : 'border-slate-200 dark:border-white/10'
+                      }`}
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1 text-amber-400 text-sm tracking-tight" aria-label={`${rev.rating} out of 5 stars`}>
+                            {'★'.repeat(rev.rating)}
+                            <span className="text-slate-300 dark:text-zinc-700">{'★'.repeat(Math.max(0, 5 - rev.rating))}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            {rev.isFeatured && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                                Featured
+                              </span>
+                            )}
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                              Verified Student
+                            </span>
+                          </div>
+                        </div>
+
+                        <p className="text-xs sm:text-sm text-slate-700 dark:text-zinc-200 leading-relaxed break-words">
+                          {rev.comment}
+                        </p>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-extrabold text-slate-900 dark:text-white truncate">{rev.studentName}</span>
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 shrink-0">
+                            {rev.targetExam}
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-slate-400 shrink-0">{formatRelativeDate(rev.updatedAt)}</span>
+                      </div>
+                    </Tilt3DCard>
+                  ))}
+                </div>
+              )}
+
+              {/* Interactive Review Composer Modal */}
+              {composerOpen && (
+                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in" onClick={() => setComposerOpen(false)}>
+                  <form
+                    onSubmit={handleSubmitReview}
+                    onClick={(e) => e.stopPropagation()}
+                    data-testid="student-review-modal"
+                    className="w-full max-w-lg rounded-3xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#121829] p-6 sm:p-7 shadow-2xl space-y-5 text-slate-900 dark:text-white"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="text-lg font-black">{myReview ? 'Update Your Review' : 'Write a Verified Student Review'}</h4>
+                        <p className="text-xs text-slate-500 dark:text-zinc-400">Share honest feedback on mock tests, analytics, or vaults.</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setComposerOpen(false)}
+                        className="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-zinc-300 flex items-center justify-center font-bold"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Display Name</label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={80}
+                        data-testid="review-name-input"
+                        value={draftName}
+                        onChange={(e) => setDraftName(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#0B101D] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Target Track / Class</label>
+                      <div className="flex flex-wrap gap-2">
+                        {['JEE 2027', 'Class 12', 'Dropper', 'Class 11', 'JEE 2028'].map((tOpt) => (
+                          <button
+                            key={tOpt}
+                            type="button"
+                            onClick={() => setDraftTarget(tOpt)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                              draftTarget === tOpt
+                                ? 'bg-indigo-600 text-white border-indigo-600'
+                                : 'border-slate-300 dark:border-white/15 text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/5'
+                            }`}
+                          >
+                            {tOpt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Your Rating</label>
+                        <span className="text-xs font-black text-amber-500">{draftRating}/5 · {ratingLabels[draftRating]}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            data-testid={`review-star-${star}`}
+                            onClick={() => setDraftRating(star)}
+                            className={`w-10 h-10 rounded-xl text-xl border transition-all flex items-center justify-center ${
+                              draftRating >= star
+                                ? 'bg-amber-400/20 border-amber-400 text-amber-400 shadow-sm'
+                                : 'border-slate-200 dark:border-white/10 text-slate-300 dark:text-zinc-700'
+                            }`}
+                          >
+                            ★
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Review Comment</label>
+                        <span className="text-[11px] font-mono text-slate-400">{draftComment.trim().length}/600</span>
+                      </div>
+                      <textarea
+                        rows={4}
+                        required
+                        maxLength={600}
+                        data-testid="review-comment-input"
+                        value={draftComment}
+                        onChange={(e) => setDraftComment(e.target.value)}
+                        placeholder="Share what helped you most (CBT accuracy, PARTH syllabi, Crowd Benchmarks, Chapterwise Vaults...)"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#0B101D] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      />
+                    </div>
+
+                    {formError && (
+                      <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300">
+                        {formError}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      {myReview ? (
+                        <button
+                          type="button"
+                          disabled={savingReview}
+                          onClick={handleDeleteOwnReview}
+                          className="px-4 py-2.5 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                        >
+                          Delete My Review
+                        </button>
+                      ) : <span />}
+                      <button
+                        type="submit"
+                        disabled={savingReview}
+                        data-testid="review-submit-btn"
+                        className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-md disabled:opacity-60"
+                      >
+                        {savingReview ? 'Saving...' : myReview ? 'Update Review' : 'Submit Review'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
     // MAIN APP COMPONENT
     function NelovMallickApp() {
       const [view, setView] = useState('home'); // 'home' | 'instructions' | 'exam' | 'result' | 'progress' | 'notebook'
@@ -27702,7 +28506,25 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           window.history.replaceState(null, '', '/');
         }
 
+        const wantOpenReview = (() => {
+          try {
+            const flag = sessionStorage.getItem('nelov_open_review_after_login') === 'true';
+            sessionStorage.removeItem('nelov_open_review_after_login');
+            return flag;
+          } catch (e) { return false; }
+        })();
+
         const lowDest = normalizedHash.toLowerCase();
+        if (wantOpenReview || lowDest.includes('reviews')) {
+          setView('home');
+          window.location.hash = '#/';
+          setTimeout(() => {
+            const el = document.getElementById('reviews');
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+            window.dispatchEvent(new CustomEvent('nelov_open_review_composer'));
+          }, 180);
+          return;
+        }
         const ptmMatch = !lowDest.includes('leaderboard') ? lowDest.match(/ptm-?0*(\d+)/) : null;
         if (ptmMatch) {
           const ptmId = `jee-mains-ptm-${String(parseInt(ptmMatch[1], 10)).padStart(2, '0')}`;
@@ -32209,7 +33031,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     PARTH 2027 Live Mock Papers <strong className="text-white font-extrabold">PTM 01</strong>, <strong className="text-white font-extrabold">PTM 07</strong> &amp; <strong className="text-white font-extrabold">PTM 08</strong> are live and 100% free!
                   </span>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
                   <button
                     onClick={() => handleSelectTest('jee-mains-ptm-01')}
                     className="px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold text-xs shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
@@ -32251,299 +33073,236 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             </div>
           )}
 
-          {/* MAIN HOMEPAGE CONTENT */}
+          {/* MAIN HOMEPAGE CONTENT — Clean Interactive 3D Architecture */}
           <main>
-            {/* 0. STUDY RESOURCES & FORMULA VAULT (Top-of-Homepage 3D Showcase) */}
-            <StudyResourcesVaultShowcase
-              onOpenSubject={(sub) => {
-                setActiveVaultSubject(sub);
-                setView('subject-resources');
-                window.location.hash = '#/resources/' + sub;
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            />
+            {/* 1. HERO SECTION (Split 3D Layout) */}
+            <section className="relative pt-12 pb-16 sm:pt-20 sm:pb-24 overflow-hidden">
+              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(148,163,184,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.08)_1px,transparent_1px)] bg-[size:32px_32px]" />
 
-            {/* 1. HERO SECTION */}
-            <section className="relative pt-16 pb-20 sm:pt-24 sm:pb-32 overflow-hidden">
-              <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:28px_28px] pointer-events-none" />
-              <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-indigo-500/10 dark:bg-indigo-600/15 blur-[120px] rounded-full pointer-events-none" />
-
-              <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-8">
-                
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/80 dark:bg-indigo-950/50 shadow-sm">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-xs font-bold text-indigo-900 dark:text-indigo-300">
-                    3-Track JEE 2027 Portal · PARTH (Part Mains) · ASTRA (Full Main) · KARNA (Full Adv)
-                  </span>
-                </div>
-
-                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50 leading-[1.1] max-w-4xl mx-auto">
-                  Master JEE with <br className="hidden sm:inline" />
-                  <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 bg-clip-text text-transparent">
-                    Authentic CBT Simulation.
-                  </span>
-                </h1>
-
-                <p className="text-base sm:text-xl text-slate-600 dark:text-zinc-300 max-w-2xl mx-auto leading-relaxed">
-                  Practice with the exact computer-based testing environment across <strong>PARTH 2027</strong> (20 Part Test Mains), <strong>ASTRA 2027</strong> (20 Full Main Mocks), and <strong>KARNA 2027</strong> (20 Full Adv Mocks). Academic direction by <span className="font-bold text-indigo-600 dark:text-indigo-400">Nelov Mallick (IIT Delhi)</span>.
-                </p>
-
-                <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4 max-w-2xl mx-auto">
-                  <button
-                    onClick={() => handleSelectTest('jee-mains-ptm-01')}
-                    className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-green-600 hover:bg-green-700 text-white font-extrabold text-sm sm:text-base shadow-xl shadow-green-600/30 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
-                  >
-                    <span>Attempt PTM 01 (PARTH)</span>
-                    <span>→</span>
-                  </button>
-
-                  <button
-                    onClick={() => handleSelectTest('jee-mains-ptm-07')}
-                    className="w-full sm:w-auto px-8 py-4 rounded-2xl border-2 border-green-600 dark:border-green-500 text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-950/50 font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2"
-                  >
-                    <span>Attempt PTM 07</span>
-                    <span>→</span>
-                  </button>
-                  <button
-                    onClick={() => handleSelectTest('jee-mains-ptm-08')}
-                    className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-sm sm:text-base shadow-xl shadow-emerald-600/30 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
-                  >
-                    <span>Attempt PTM 08 (Live)</span>
-                    <span>→</span>
-                  </button>
-                </div>
-
-                {/* 3D Interactive CBT Preview Card (TestonGo 3D Style) */}
-                <div className="pt-10 max-w-3xl mx-auto" style={{ perspective: '1400px' }}>
-                  <Tilt3DCard
-                    maxTilt={5}
-                    perspective={1400}
-                    className="relative rounded-3xl border border-indigo-200/80 dark:border-indigo-900/60 bg-gradient-to-br from-white via-slate-50 to-indigo-50/40 dark:from-[#0E1322] dark:via-[#0e0f14] dark:to-indigo-950/20 p-6 sm:p-8 shadow-2xl shadow-indigo-500/10 text-left overflow-hidden"
-                    style={{
-                      transform: 'rotateX(3deg) rotateY(-4deg)'
-                    }}
-                  >
-                    {/* Left Binder Holes Simulation */}
-                    <div className="absolute left-3 top-8 bottom-8 flex flex-col justify-between pointer-events-none opacity-40">
-                      {[...Array(6)].map((_, i) => (
-                        <div key={i} className="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-zinc-700 shadow-inner border border-black/10 dark:border-white/10" />
-                      ))}
+              <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                  {/* Left Column */}
+                  <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-emerald-300/70 dark:border-amber-400/30 bg-emerald-50/90 dark:bg-amber-500/10 shadow-xs">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 dark:text-amber-300">
+                        100% FREE · JEE 2027 PREP PORTAL
+                      </span>
                     </div>
 
-                    {/* Subtle Blueprint Grid Background */}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 opacity-30 dark:opacity-20"
-                      style={{
-                        backgroundImage: 'radial-gradient(ellipse 95% 85% at 100% 0%, transparent 2%, rgba(255,255,255,0.05) 66%), linear-gradient(rgba(99,102,241,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(99,102,241,0.08) 1px, transparent 1px)',
-                        backgroundSize: '100% 100%, 20px 20px, 20px 20px'
-                      }}
-                    />
+                    <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-black tracking-tight text-slate-900 dark:text-white leading-[1.06]">
+                      Master JEE 2027 <br />
+                      <span className="text-indigo-600 dark:text-amber-400">
+                        With Authentic CBT
+                      </span>{' '}
+                      <br />
+                      &amp; Deep Analytics.
+                    </h1>
 
-                    {/* Card Inner Content */}
-                    <div className="pl-6 space-y-5 relative z-10" style={{ transform: 'translateZ(20px)' }}>
-                      {/* Top Status Bar */}
-                      <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-200/80 dark:border-zinc-800/80 pb-3">
+                    <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-300 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+                      Practice across <strong>60 structured test slots</strong> in <strong>PARTH, ASTRA &amp; KARNA 2027</strong> with live score-to-percentile &amp; college prediction, crowd accuracy benchmarks, and academic mentorship by <strong className="text-slate-900 dark:text-white">Nelov Mallick (IIT Delhi)</strong>. One-time free login to attempt tests — zero fees ever.
+                    </p>
+
+                    <div className="pt-1 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
+                      <button
+                        type="button"
+                        data-testid="hero-explore-series-btn"
+                        onClick={() => { setView('schedule'); window.location.hash = '#/schedule?series=parth'; window.scrollTo(0, 0); }}
+                        className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-slate-950 hover:bg-slate-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-slate-950 font-extrabold text-sm shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
+                      >
+                        <span>Explore Test Series</span>
+                        <span>→</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="hero-leaderboard-btn"
+                        onClick={() => { setView('leaderboard'); window.location.hash = '#/leaderboard'; window.scrollTo(0, 0); }}
+                        className="w-full sm:w-auto px-7 py-3.5 rounded-full border border-slate-300 dark:border-white/20 bg-white/80 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-800 dark:text-zinc-100 font-bold text-sm transition-all flex items-center justify-center gap-2"
+                      >
+                        <span>🏆</span>
+                        <span>View Live Leaderboard</span>
+                      </button>
+                    </div>
+
+                    <div className="pt-3 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs font-bold text-slate-600 dark:text-zinc-300">
+                      <span className="inline-flex items-center gap-1.5"><span className="text-emerald-500">✓</span> 100% Free Forever</span>
+                      <span className="inline-flex items-center gap-1.5"><span className="text-emerald-500">✓</span> Exact NTA CBT UI</span>
+                      <span className="inline-flex items-center gap-1.5"><span className="text-emerald-500">✓</span> One-Time Free Login</span>
+                      <span className="inline-flex items-center gap-1.5"><span className="text-emerald-500">✓</span> 60 Total Test Slots</span>
+                    </div>
+                  </div>
+
+                  {/* Right Column: Interactive 3D Floating CBT Preview Scene */}
+                  <div className="lg:col-span-6 relative pt-4 pb-6 lg:py-4" style={{ perspective: '1200px' }}>
+                    {/* Top-left floating Predictor mini-card */}
+                    <div
+                      className="ms-float-layer hidden sm:flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl border border-emerald-300/60 dark:border-emerald-400/30 bg-white/95 dark:bg-[#111829]/95 backdrop-blur-md shadow-xl absolute -top-2 left-0 lg:-left-4 z-30"
+                    >
+                      <span className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm font-black">📈</span>
+                      <div>
+                        <p className="text-[11px] font-black text-slate-900 dark:text-white leading-tight">99.2%ile · College Predictor</p>
+                        <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">JoSAA Closing Rank Match</p>
+                      </div>
+                    </div>
+
+                    {/* Bottom-left floating Crowd Accuracy mini-card */}
+                    <div
+                      className="ms-float-layer-alt hidden sm:flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl border border-blue-300/60 dark:border-blue-400/30 bg-white/95 dark:bg-[#111829]/95 backdrop-blur-md shadow-xl absolute -bottom-1 left-2 lg:left-4 z-30"
+                    >
+                      <span className="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center text-sm font-black">👥</span>
+                      <div>
+                        <p className="text-[11px] font-black text-slate-900 dark:text-white leading-tight">Crowd Accuracy: 74%</p>
+                        <p className="text-[10px] font-semibold text-blue-600 dark:text-blue-400">Your Time: 48s vs Avg 63s</p>
+                      </div>
+                    </div>
+
+                    {/* Bottom-right floating Time-Sink Detector mini-card */}
+                    <div
+                      className="ms-float-layer hidden sm:flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl border border-amber-300/60 dark:border-amber-400/30 bg-white/95 dark:bg-[#111829]/95 backdrop-blur-md shadow-xl absolute -bottom-2 right-0 lg:-right-2 z-30"
+                    >
+                      <span className="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm font-black">⏱️</span>
+                      <div>
+                        <p className="text-[11px] font-black text-slate-900 dark:text-white leading-tight">Time-Sink Detector</p>
+                        <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">Alerts at &gt;180s Trap Qs</p>
+                      </div>
+                    </div>
+
+                    {/* Core Layered CBT UI Card */}
+                    <Tilt3DCard
+                      maxTilt={6}
+                      perspective={1200}
+                      className="relative rounded-3xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#101627] p-5 sm:p-6 shadow-2xl space-y-4 overflow-hidden"
+                    >
+                      <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/10 pb-3" style={{ transform: 'translateZ(18px)' }}>
                         <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-                          <span className="text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                            CBT Examination Simulator
-                          </span>
-                          <span className="text-slate-300 dark:text-zinc-700">·</span>
-                          <span className="text-xs font-mono font-bold text-slate-500 dark:text-zinc-400">
-                            PARTH 2027 · PTM 08 Live
+                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 dark:text-zinc-200">
+                            NTA CBT Simulator · Live Preview
                           </span>
                         </div>
-                        <div className="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-mono font-bold">
-                          ⏱️ Time Left: 02:54:18
-                        </div>
-                      </div>
-
-                      {/* Question Header & Body */}
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-600 text-white">
-                            Question 12
-                          </span>
-                          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300">
-                            Multiple Correct (+4, -2 with Partial Marking)
-                          </span>
-                          <span className="text-[11px] text-slate-400 ml-auto">Physics</span>
-                        </div>
-                        <div className="text-xs sm:text-sm text-slate-800 dark:text-zinc-200 leading-relaxed font-serif">
-                          <MathSpan text={"A uniform solid cylinder of mass $M$ and radius $R$ rolls without slipping down a rough inclined plane of inclination $\\theta$. If the linear acceleration of the center of mass is given by $a_{\\text{cm}} = \\frac{g\\sin\\theta}{1 + \\frac{I_{\\text{cm}}}{MR^2}}$, which of the following statements are correct?"} />
-                        </div>
-                      </div>
-
-                      {/* 4 Interactive Option Pills */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        <div className="p-2.5 rounded-xl border border-indigo-500/40 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-950 dark:text-indigo-200 flex items-center gap-2.5 shadow-sm">
-                          <span className="w-5 h-5 rounded-md bg-indigo-600 text-white flex items-center justify-center font-bold text-[10px]">A</span>
-                          <MathSpan text={"$\\mu_s \\ge \\frac{1}{3}\\tan\\theta$ for pure rolling"} />
-                        </div>
-                        <div className="p-2.5 rounded-xl border border-indigo-500/40 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-950 dark:text-indigo-200 flex items-center gap-2.5 shadow-sm">
-                          <span className="w-5 h-5 rounded-md bg-indigo-600 text-white flex items-center justify-center font-bold text-[10px]">B</span>
-                          <span>Friction force acts upwards along the incline</span>
-                        </div>
-                        <div className="p-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 text-slate-700 dark:text-zinc-300 flex items-center gap-2.5">
-                          <span className="w-5 h-5 rounded-md bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 flex items-center justify-center font-bold text-[10px]">C</span>
-                          <span>Work done by static friction is strictly zero</span>
-                        </div>
-                        <div className="p-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 text-slate-700 dark:text-zinc-300 flex items-center gap-2.5">
-                          <span className="w-5 h-5 rounded-md bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 flex items-center justify-center font-bold text-[10px]">D</span>
-                          <span>Total mechanical energy of the system is conserved</span>
-                        </div>
-                      </div>
-
-                      {/* Card Bottom Controls */}
-                      <div className="pt-2 flex items-center justify-between border-t border-slate-200/80 dark:border-zinc-800/80 text-xs">
-                        <span className="text-[11px] text-slate-500 dark:text-zinc-400">
-                          🎯 100% Authentic NTA/IIT Exam Interface
+                        <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-white/10 text-[11px] font-mono font-bold text-slate-700 dark:text-amber-300">
+                          02:41:15 Left
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => handleSelectTest('jee-mains-ptm-08')}
-                          className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5"
-                        >
-                          <span>Open Live Paper</span>
-                          <span>→</span>
-                        </button>
                       </div>
+
+                      <div className="grid grid-cols-12 gap-3" style={{ transform: 'translateZ(24px)' }}>
+                        <div className="col-span-7 space-y-2.5">
+                          <div className="flex items-center gap-1.5 text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded bg-indigo-600 text-white">Physics · Q12</span>
+                            <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">+4 / -1</span>
+                          </div>
+                          <div className="text-xs text-slate-700 dark:text-zinc-200 leading-relaxed font-serif">
+                            <MathSpan text={"Find acceleration $a_{\\text{cm}} = \\frac{g\\sin\\theta}{1 + \\frac{I}{MR^2}}$ of a solid cylinder rolling without slipping."} />
+                          </div>
+                          <div className="space-y-1.5 pt-1 text-[11px] font-semibold">
+                            <div className="px-2.5 py-1.5 rounded-xl border border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+                              <span className="w-4 h-4 rounded bg-emerald-600 text-white text-[9px] flex items-center justify-center font-bold">A</span>
+                              <MathSpan text={"$\\frac{2}{3}g\\sin\\theta$"} />
+                            </div>
+                            <div className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-300 flex items-center gap-2">
+                              <span className="w-4 h-4 rounded bg-slate-200 dark:bg-white/10 text-[9px] flex items-center justify-center font-bold">B</span>
+                              <MathSpan text={"$\\frac{1}{2}g\\sin\\theta$"} />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="col-span-5 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0B101D] p-3 space-y-2.5">
+                          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                            Question Palette
+                          </p>
+                          <div className="grid grid-cols-5 gap-1.5 text-[10px] font-mono font-bold">
+                            {[
+                              { n: 1, cls: 'bg-emerald-600 text-white' },
+                              { n: 2, cls: 'bg-emerald-600 text-white' },
+                              { n: 3, cls: 'bg-rose-500 text-white' },
+                              { n: 4, cls: 'bg-emerald-600 text-white' },
+                              { n: 5, cls: 'bg-violet-600 text-white ring-2 ring-emerald-400' },
+                              { n: 6, cls: 'bg-emerald-600 text-white' },
+                              { n: 7, cls: 'bg-violet-600 text-white' },
+                              { n: 8, cls: 'bg-emerald-600 text-white' },
+                              { n: 9, cls: 'bg-slate-200 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300' },
+                              { n: 10, cls: 'bg-slate-200 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300' },
+                            ].map((p) => (
+                              <span key={p.n} className={`h-6 rounded-md flex items-center justify-center ${p.cls}`}>
+                                {p.n}
+                              </span>
+                            ))}
+                          </div>
+                          <div className="text-[9px] text-slate-500 dark:text-zinc-400 leading-tight pt-1">
+                            ✓ Answered &amp; Marked for Review evaluated
+                          </div>
+                        </div>
+                      </div>
+                    </Tilt3DCard>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 2. LIVE KEY METRICS STRIP (4 Elevated 3D Glass Stat Tiles) */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-testid="home-metrics-strip">
+                {[
+                  { value: '20', label: 'PARTH Part Tests', sub: 'PTM 01–20 Syllabus', dot: 'bg-green-500', accent: 'text-green-600 dark:text-green-400' },
+                  { value: '20', label: 'ASTRA Main Mocks', sub: '300 Marks · 3 Hrs Slots', dot: 'bg-blue-500', accent: 'text-blue-600 dark:text-blue-400' },
+                  { value: '20', label: 'KARNA Adv Mocks', sub: 'Paper 1 & 2 Slots', dot: 'bg-red-500', accent: 'text-red-600 dark:text-red-400' },
+                  { value: '₹0', label: '100% Free Forever', sub: 'Zero Fees · Nelov Mallick', dot: 'bg-amber-400', accent: 'text-amber-600 dark:text-amber-400' }
+                ].map((stat, sIdx) => (
+                  <Tilt3DCard
+                    key={sIdx}
+                    maxTilt={4}
+                    perspective={1000}
+                    className="rounded-3xl border border-slate-200 dark:border-white/10 bg-white/90 dark:bg-[#111728]/90 backdrop-blur-md p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className={`text-3xl sm:text-4xl font-black tracking-tight tabular-nums ${stat.accent}`}>
+                        {stat.value}
+                      </span>
+                      <span className={`w-2.5 h-2.5 rounded-full ${stat.dot}`} />
+                    </div>
+                    <div>
+                      <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">{stat.label}</p>
+                      <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">{stat.sub}</p>
                     </div>
                   </Tilt3DCard>
-                </div>
-
-                {/* 4 Pillars */}
-                <div className="pt-8 max-w-4xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-4 text-left">
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-zinc-800">
-                    <p className="text-xs text-slate-400">Test Tracks</p>
-                    <p className="text-sm font-extrabold text-slate-900 dark:text-zinc-100">PARTH · ASTRA · KARNA</p>
-                    <p className="text-[11px] text-green-600 dark:text-green-400 pt-0.5">3 Color-Coded Series</p>
-                  </div>
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-zinc-800">
-                    <p className="text-xs text-slate-400">Test Capacity</p>
-                    <p className="text-sm font-extrabold text-slate-900 dark:text-zinc-100">60 Total Mock Slots</p>
-                    <p className="text-[11px] text-blue-600 dark:text-blue-400 pt-0.5">20 Slots Per Track</p>
-                  </div>
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-zinc-800">
-                    <p className="text-xs text-slate-400">Scoring Engine</p>
-                    <p className="text-sm font-extrabold text-slate-900 dark:text-zinc-100">Adaptive Scoring</p>
-                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400 pt-0.5">Mains & Adv Rules</p>
-                  </div>
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-zinc-800">
-                    <p className="text-xs text-slate-400">Access</p>
-                    <p className="text-sm font-extrabold text-slate-900 dark:text-zinc-100">100% Free</p>
-                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400 pt-0.5">Zero Paywalls</p>
-                  </div>
-                </div>
-
+                ))}
               </div>
             </section>
 
-            {/* 1.5. 2026-27 ENGINEERING EXAM CALENDAR SPOTLIGHT BANNER */}
-            <section aria-label="2026-27 Exam Calendar Spotlight" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
-              <div className="rounded-3xl border border-amber-300/60 dark:border-amber-400/25 bg-gradient-to-r from-slate-900 via-[#0E1529] to-indigo-950 text-white p-6 sm:p-8 shadow-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-amber-300 font-bold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    5 Registration Forms Open Now · All 25 Verified Exam Dates
-                  </div>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                    Engineering Entrance Exam Calendar 2026–27
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-                    Interactive 3D roadmap tracking JEE Main, JEE Advanced (IIT Delhi), BITSAT, MHT CET, WBJEE, VITEEE, SRMJEEE, MET Manipal, KIITEE, AEEE, IISER IAT &amp; state CETs with custom visual diagrams and direct official portals.
-                  </p>
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    {['VITEEE Open', 'SRMJEEE Open', 'MET Manipal Open', 'KIITEE Open', 'AEEE Open'].map((tag) => (
-                      <span key={tag} className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-extrabold text-emerald-300">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => { setView('exam-calendar'); window.location.hash = '#/exam-calendar'; window.scrollTo(0, 0); }}
-                    className="px-6 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2"
-                  >
-                    <span>Open 3D Exam Calendar</span>
-                    <span>→</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5">
-                <div className="rounded-3xl border border-cyan-300/60 dark:border-cyan-400/25 bg-gradient-to-br from-slate-900 via-[#0C1829] to-cyan-950/60 text-white p-6 shadow-xl flex flex-col justify-between gap-4">
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-cyan-300 font-bold">
-                      JoSAA 5 Rounds · CSAB Special / NEUT · JAC · BITS
+            {/* 3. 3-TRACK TEST SERIES SHOWCASE (Rendered ONCE — Standard Colors) */}
+            <section id="tests" className="py-16 sm:py-24 bg-slate-50/80 dark:bg-[#0B101D] border-y border-slate-200/80 dark:border-white/5 relative">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                  <div className="space-y-2.5 max-w-2xl">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-50 dark:bg-green-950/60 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 text-[11px] font-extrabold uppercase tracking-wider">
+                      ⚡ 3-Track JEE 2027 Architecture
                     </div>
-                    <h3 className="text-xl font-extrabold tracking-tight text-white">
-                      JEE Counselling Calendar 2026–27
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                      52 date-wise milestones with Google Calendar export, SAF/PAF &amp; SREF fee matrices, Freeze/Float/Slide interactive simulator, NIRF college lists &amp; offline Document Checklist.
+                    <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+                      PARTH · ASTRA · KARNA 2027
+                    </h2>
+                    <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-400">
+                      Three clearly color-separated mock series covering part-syllabus drills to full JEE Main &amp; JEE Advanced simulations.
                     </p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => { setView('counselling-calendar'); window.location.hash = '#/counselling-calendar'; window.scrollTo(0, 0); }}
-                    className="self-start px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition-all"
+                    onClick={() => { setView('schedule'); window.location.hash = '#/schedule?series=parth'; window.scrollTo(0, 0); }}
+                    className="self-start md:self-auto px-4 py-2 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-bold text-slate-700 dark:text-zinc-200 hover:bg-white dark:hover:bg-white/10 transition-colors"
                   >
-                    Open Counselling Hub →
+                    Open Full Schedule →
                   </button>
                 </div>
 
-                <div className="rounded-3xl border border-emerald-300/60 dark:border-emerald-400/25 bg-gradient-to-br from-slate-900 via-[#0C1D1B] to-emerald-950/60 text-white p-6 shadow-xl flex flex-col justify-between gap-4">
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-emerald-300 font-bold">
-                      7 Interactive SVG Charts · Verbatim Official Archives
-                    </div>
-                    <h3 className="text-xl font-extrabold tracking-tight text-white">
-                      Cut-Offs, Ranks &amp; 3D Graphical Analysis
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                      Interactive 8-year JEE Main percentiles (exact 7 decimals), IIT/NIT/IIIT/GFTI closing rank spans, CSAB Special relaxations, BITSAT 5-campus trends &amp; Marks-vs-Percentile curves.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => { setView('cut-offs-ranks'); window.location.hash = '#/cut-offs-ranks'; window.scrollTo(0, 0); }}
-                    className="self-start px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition-all"
-                  >
-                    Open 3D Cut-Offs Hub →
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            {/* 2. REORGANIZED TEST LIBRARY SECTION */}
-            <section id="tests" className="py-20 sm:py-28 bg-slate-50/70 dark:bg-zinc-900/40 border-y border-slate-200/80 dark:border-zinc-800/80 relative">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-                
-                {/* Heading */}
-                <div className="text-center max-w-3xl mx-auto space-y-3">
-                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-green-50 dark:bg-green-950/50 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-400 text-xs font-bold uppercase tracking-wider">
-                    ⚡ 3-Track Test Architecture · 100% Free
-                  </div>
-                  <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-zinc-50 tracking-tight">
-                    PARTH · ASTRA · KARNA 2027
-                  </h2>
-                  <p className="text-base sm:text-lg text-slate-600 dark:text-zinc-400">
-                    Three color-separated JEE 2027 mock tracks crafted by <strong>Nelov Mallick (IIT Delhi)</strong>: <strong>PARTH 2027</strong> (Part-Syllabus), <strong>ASTRA 2027</strong> (Main Full), and <strong>KARNA 2027</strong> (Adv Full).
-                  </p>
-                </div>
-
-                {/* 3 Color-Coded Series Track Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-6xl mx-auto" data-testid="home-series-tracks">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6" data-testid="home-series-tracks">
                   {(window.TEST_SERIES_CONFIG || []).map((series) => (
-                    <div
+                    <Tilt3DCard
                       key={series.id}
-                      className={`rounded-3xl bg-white dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 ${series.tokens.topBorderClass} ${series.tokens.cardHoverBorderClass} p-6 shadow-md transition-all flex flex-col justify-between gap-4`}
+                      maxTilt={6}
+                      perspective={1100}
+                      className={`rounded-3xl bg-white dark:bg-[#121829] border border-slate-200 dark:border-white/10 ${series.tokens.topBorderClass} ${series.tokens.cardHoverBorderClass} p-6 sm:p-7 shadow-md transition-all flex flex-col justify-between gap-5`}
                     >
-                      <div className="space-y-3">
+                      <div className="space-y-3.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className={`w-10 h-10 rounded-2xl flex items-center justify-center ${series.tokens.iconBgClass}`}>
                             <SeriesTrackIcon iconName={series.iconName} className="w-5 h-5" />
@@ -32556,489 +33315,269 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                           <h3 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
                             {series.name}
                           </h3>
-                          <p className="text-xs font-bold text-slate-500 dark:text-zinc-400 mt-0.5">
-                            {series.subtitle}
+                          <p className="text-xs font-extrabold text-slate-600 dark:text-zinc-300 mt-1">
+                            {series.summaryStats}
                           </p>
                         </div>
-                        <p className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                        <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
                           {series.description}
                         </p>
                       </div>
                       <button
                         type="button"
-                        onClick={() => { setView('schedule'); window.location.hash = `#/schedule?series=${series.slug}`; }}
-                        className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${series.tokens.buttonClass}`}
+                        onClick={() => { setView('schedule'); window.location.hash = `#/schedule?series=${series.slug}`; window.scrollTo(0, 0); }}
+                        className={`w-full py-3 px-4 rounded-2xl font-extrabold text-xs transition-all flex items-center justify-center gap-1.5 ${series.tokens.buttonClass}`}
                       >
-                        <span>{series.status === 'active' ? `Explore ${series.name} →` : `View ${series.name} Track →`}</span>
+                        <span>Open {series.name} →</span>
                       </button>
-                    </div>
+                    </Tilt3DCard>
                   ))}
                 </div>
+              </div>
+            </section>
 
-                {/* PARTH 2027 Schedule Banner */}
-                <div className="max-w-4xl mx-auto rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-green-900/85 via-slate-900/90 to-emerald-900/80 text-white border border-green-500/30 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="space-y-1 text-center sm:text-left">
-                    <div className="flex items-center justify-center sm:justify-start gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-green-400/20 text-green-300 border border-green-400/30">
-                        PARTH 2027 · 20 Part Test Mains
-                      </span>
-                      <span className="text-xs text-slate-300 font-medium">Curated by Nelov Mallick (IIT Delhi)</span>
+            {/* 4. WHY THIS PORTAL — INTERACTIVE 3D FEATURE BENTO GRID */}
+            <section className="py-20 sm:py-24 relative">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+                <div className="text-center max-w-3xl mx-auto space-y-2.5">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold uppercase tracking-wider">
+                    Why This Portal
+                  </div>
+                  <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+                    Built Like the Real Exam, <span className="text-indigo-600 dark:text-amber-400">Diagnosed Deeper</span>
+                  </h2>
+                  <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-400">
+                    Every feature engineered around speed, accuracy, and rank progression — with mentorship from Nelov Mallick (IIT Delhi).
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" data-testid="home-feature-bento">
+                  {[
+                    {
+                      tag: '01 · Exam Integrity',
+                      title: 'Authentic NTA CBT Engine',
+                      desc: 'Exact +4 / -1 / 0 scoring, Answered & Marked for Review evaluation, and automatic tab-close submit protection.',
+                      badge: 'Auto-Submit Guard'
+                    },
+                    {
+                      tag: '02 · College Clarity',
+                      title: 'Live Score → Percentile → College Predictor',
+                      desc: 'Connected directly to verified JoSAA/NTA datasets powering Cut-Offs & Ranks — see IIT/NIT/IIIT match bands right after submitting.',
+                      badge: 'Canonical Data'
+                    },
+                    {
+                      tag: '03 · Peer Context',
+                      title: 'Question-Level Crowd Benchmarks',
+                      desc: 'See exact % of students who solved each problem, compare your time vs. crowd average, and spot Missed Easy questions.',
+                      badge: 'Privacy-Safe RPC'
+                    },
+                    {
+                      tag: '04 · Pacing Control',
+                      title: 'Time-Per-Question & Time-Sink Analytics',
+                      desc: 'Visual breakdown of seconds spent per question so you catch ego traps (>180s) well before actual JEE day.',
+                      badge: 'Trap Detector'
+                    },
+                    {
+                      tag: '05 · Fair Rankings',
+                      title: 'Live Official Leaderboard',
+                      desc: 'Transparent highest-marks leaderboard per mock paper, excluding admin accounts so student percentiles stay authentic.',
+                      badge: 'Real-Time Sync'
+                    },
+                    {
+                      tag: '06 · Rapid Fixes',
+                      title: 'Instant Answer Key Re-Grading',
+                      desc: 'Report typos or answer key discrepancies in-exam; verified Admin updates automatically re-grade every submitted student.',
+                      badge: 'Report & Re-Eval'
+                    }
+                  ].map((feat, idx) => (
+                    <Tilt3DCard
+                      key={idx}
+                      maxTilt={5}
+                      perspective={1000}
+                      className="rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121829] p-6 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-mono font-bold text-indigo-600 dark:text-amber-300">{feat.tag}</span>
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-zinc-300">
+                            {feat.badge}
+                          </span>
+                        </div>
+                        <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
+                          {feat.title}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
+                          {feat.desc}
+                        </p>
+                      </div>
+                    </Tilt3DCard>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* 5. CHAPTERWISE VAULTS — 3D FOLDER CARDS (Rendered ONCE Only!) */}
+            <HomeFolderVaultsSection
+              onOpenSubject={(sub) => {
+                setActiveVaultSubject(sub);
+                setView('subject-resources');
+                window.location.hash = '#/resources/' + sub;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+
+            {/* 6. QUICK PLANNING & CUTOFF HUBS */}
+            <section className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5" data-testid="home-planning-hubs">
+                <Tilt3DCard
+                  maxTilt={5}
+                  perspective={1000}
+                  className="rounded-3xl border border-amber-300/60 dark:border-amber-400/25 bg-gradient-to-br from-slate-900 via-[#10172B] to-indigo-950 text-white p-6 shadow-lg flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-amber-300 font-bold">
+                      25 Verified Exams · Timeline
                     </div>
-                    <h4 className="text-base sm:text-lg font-bold text-white">
-                      PARTH 2027 · Complete JEE Mains (PTM 01–20) Schedule
-                    </h4>
-                    <p className="text-xs text-slate-300">
-                      Part-Syllabus Mastery Track · Phase 1 to Phase 3. Missed a slot? Every live test remains 100% open anytime afterward!
+                    <h3 className="text-xl font-black text-white">Exam Calendar 2026–27</h3>
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                      Registration windows, official portal links &amp; exam dates for JEE Main, JEE Advanced, BITSAT, WBJEE, MHT CET &amp; more.
                     </p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => { setView('schedule'); window.location.hash = '#/schedule?series=parth'; }}
-                    className="shrink-0 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 whitespace-nowrap"
+                    onClick={() => { setView('exam-calendar'); window.location.hash = '#/exam-calendar'; window.scrollTo(0, 0); }}
+                    className="self-start px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow-md transition-all"
                   >
-                    Open PARTH 2027 Schedule →
+                    Open Exam Calendar →
                   </button>
-                </div>
+                </Tilt3DCard>
 
-                {/* Subtitle / Active Series Info */}
-                <div className="flex items-center justify-between max-w-6xl mx-auto border-b border-slate-200 dark:border-zinc-800 pb-4">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-green-600 dark:text-green-400">
-                      PARTH 2027 · Part-Syllabus Library
-                    </span>
-                    <span className="text-slate-300 dark:text-zinc-700">·</span>
-                    <span className="text-xs text-slate-500 dark:text-zinc-400">
-                      Showing PTM 01 to PTM 20 in numbered order (20 Part Test Mains)
-                    </span>
-                  </div>
-
-                  <span className="text-xs font-semibold text-slate-500">
-                    Total: {activeCategoryList.length} Tests
-                  </span>
-                </div>
-
-                {/* LIVE ALL-INDIA LEADERBOARDS & TOPPERS SHOWCASE STRIP */}
-                <div className="max-w-6xl mx-auto p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-amber-500/15 via-indigo-600/10 to-amber-500/15 border-2 border-amber-500/30 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-amber-500 text-white text-xl flex items-center justify-center font-black shadow-md shadow-amber-500/30">
-                      🏆
+                <Tilt3DCard
+                  maxTilt={5}
+                  perspective={1000}
+                  className="rounded-3xl border border-cyan-300/60 dark:border-cyan-400/25 bg-gradient-to-br from-slate-900 via-[#0C1829] to-cyan-950/70 text-white p-6 shadow-lg flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-300 font-bold">
+                      JoSAA 5 Rounds · CSAB · JAC
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-sm font-black text-slate-900 dark:text-zinc-50">
-                          Supabase Live All-India CBT Leaderboard
-                        </h4>
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-amber-500 text-white">
-                          Live &amp; Verified
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500 dark:text-zinc-400">
-                        Official rankings (ranked by highest marks), exact scores, and authentic NTA percentiles mentored by Nelov Mallick (IIT Delhi).
-                      </p>
-                    </div>
+                    <h3 className="text-xl font-black text-white">Counselling Calendar</h3>
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                      52 date-wise milestones, SAF/PAF fee matrices, Freeze/Float/Slide simulator &amp; complete Document Checklist.
+                    </p>
                   </div>
-
                   <button
                     type="button"
-                    onClick={() => {
-                      setView('leaderboard');
-                      window.location.hash = '#/leaderboard';
-                    }}
-                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs shadow-md shadow-amber-500/30 transition-all flex items-center gap-1.5 shrink-0 hover:scale-105"
+                    onClick={() => { setView('counselling-calendar'); window.location.hash = '#/counselling-calendar'; window.scrollTo(0, 0); }}
+                    className="self-start px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs shadow-md transition-all"
                   >
-                    <span>View All Toppers &amp; Standings</span>
-                    <span>→</span>
+                    Open Counselling Hub →
                   </button>
-                </div>
+                </Tilt3DCard>
 
-                {/* 20 Tests Grid (PARTH PTM 01 -> PTM 20) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-                  {activeCategoryList.map((t) => {
-                    const isLive = (testConfigs[t.id] || t.status) === 'live';
-                    const schedItem = (window.JEE_MAINS_2027_SCHEDULE || []).find((s) => s.id === t.id);
-                    const cfg = detailedConfigs[t.id];
-                    const hasDbWindow = Boolean(cfg?.isScheduledWindow && cfg?.startsAt);
-                    const isScheduledWin = hasDbWindow || Boolean(schedItem?.startIso);
-                    const effStartsAt = (hasDbWindow ? cfg?.startsAt : null) || schedItem?.startIso || null;
-                    const effEndsAt = (hasDbWindow ? cfg?.endsAt : null) || schedItem?.endIso || null;
-                    const effWindowLabel = (hasDbWindow ? cfg?.windowLabel : null) || (schedItem?.dateStr && schedItem?.windowStr ? `${schedItem.dateStr} · ${schedItem.windowStr}` : null);
-                    const effAllowPractice = cfg?.allowPracticeAfterEnd ?? true;
-                    const effStartMs = effStartsAt ? Date.parse(effStartsAt) : 0;
-                    const isScheduledUpcoming = Boolean(isScheduledWin && effStartMs > 0 && Date.now() < effStartMs);
-                    const isAdminUser = Boolean(window.authService?.isAdmin ? window.authService.isAdmin() : currentUser?.role === 'admin');
-                    const hasSyllabus = Boolean(schedItem?.syllabus && Object.values(schedItem.syllabus).some((arr) => Array.isArray(arr) && arr.length > 0));
-                    const CardComponent = isLive ? Tilt3DCard : 'div';
-                    const cardProps = isLive ? { maxTilt: 6, perspective: 1000 } : {};
-
-                    return (
-                      <CardComponent
-                        key={t.id}
-                        {...cardProps}
-                        className={`relative rounded-3xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 ${
-                          isLive
-                            ? 'bg-white dark:bg-[#121318] border-2 border-indigo-600 shadow-xl hover:shadow-2xl ring-4 ring-indigo-500/10'
-                            : 'bg-white/60 dark:bg-zinc-900/40 border border-slate-200/80 dark:border-zinc-800/80 shadow-sm opacity-90'
-                        }`}
-                      >
-                        <div className="space-y-4">
-                          {/* Top Badges */}
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-xs font-extrabold px-3 py-1 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 shrink-0">
-                              {t.code}
-                            </span>
-
-                            <MockWindowBadge
-                              isScheduled={isScheduledWin}
-                              startsAt={effStartsAt}
-                              endsAt={effEndsAt}
-                              windowLabel={effWindowLabel}
-                              isLive={isLive}
-                              allowPractice={effAllowPractice}
-                            />
-                          </div>
-
-                          {/* Title & Description */}
-                          <div>
-                            <h4 className="text-lg font-bold text-slate-900 dark:text-zinc-50">
-                              {t.title}
-                            </h4>
-                            <p className="text-xs text-slate-600 dark:text-zinc-400 line-clamp-2 pt-1.5 leading-relaxed">
-                              {t.description}
-                            </p>
-                          </div>
-
-                          {/* Quick Specs */}
-                          <div className="grid grid-cols-3 gap-1.5 py-3 border-y border-slate-100 dark:border-zinc-800 text-center">
-                            <div className="p-2 rounded-xl bg-slate-50 dark:bg-zinc-900/60">
-                              <p className="text-[10px] text-slate-400">Questions</p>
-                              <p className="text-xs font-extrabold text-slate-800 dark:text-zinc-200">{t.totalQuestions}</p>
-                            </div>
-                            <div className="p-2 rounded-xl bg-slate-50 dark:bg-zinc-900/60">
-                              <p className="text-[10px] text-slate-400">Total Marks</p>
-                              <p className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">{t.totalMarks}</p>
-                            </div>
-                            <div className="p-2 rounded-xl bg-slate-50 dark:bg-zinc-900/60">
-                              <p className="text-[10px] text-slate-400">Duration</p>
-                              <p className="text-xs font-extrabold text-slate-800 dark:text-zinc-200">{t.durationMinutes}m</p>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Toppers Mini-Strip */}
-                          {(() => {
-                            const summary = toppersSummaries.find(s => s.testId === t.id);
-                            if (!summary || !summary.topper_name || summary.is_locked) return null;
-                            return (
-                              <div className="p-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between text-xs">
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                  <span className="text-amber-500 shrink-0">🏆</span>
-                                  <span className="font-bold text-slate-800 dark:text-zinc-200 truncate">
-                                    Topper: {summary.topper_name}
-                                  </span>
-                                </div>
-                                <span className="font-mono font-extrabold text-amber-600 dark:text-amber-400 shrink-0">
-                                  {summary.topper_marks}/{summary.max_marks} ({summary.topper_percentile}%ile)
-                                </span>
-                              </div>
-                            );
-                          })()}
-
-                        {/* Card CTA */}
-                        <div className="pt-6 space-y-2">
-                          {isLive ? (
-                            !isScheduledUpcoming ? (
-                              <button
-                                type="button"
-                                onClick={() => handleSelectTest(t.id)}
-                                className="w-full py-3.5 rounded-xl font-bold text-xs sm:text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/30 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-1.5"
-                              >
-                                <span>Attempt Test Free</span>
-                                <span>→</span>
-                              </button>
-                            ) : isAdminUser ? (
-                              <button
-                                type="button"
-                                onClick={() => handleSelectTest(t.id)}
-                                className="w-full py-3.5 rounded-xl font-bold text-xs sm:text-sm bg-amber-600 hover:bg-amber-700 text-white shadow-md shadow-amber-600/30 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-1.5"
-                                title="Admin Preview: Authorized only for mallicknelov@gmail.com"
-                              >
-                                <span>Admin Preview {t.code}</span>
-                                <span>→</span>
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled
-                                className="w-full py-3 rounded-xl font-bold text-xs border border-amber-300/80 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 cursor-not-allowed flex items-center justify-center gap-1.5"
-                              >
-                                <span>🔒 Scheduled · Opens {schedItem?.dateStr || 'at Start Time'}</span>
-                              </button>
-                            )
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleSelectTest(t.id)}
-                              className="w-full py-3 rounded-xl font-semibold text-xs border border-slate-200 dark:border-zinc-700 text-slate-400 dark:text-zinc-500 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors"
-                            >
-                              Coming Soon · Upload Slot
-                            </button>
-                          )}
-
-                          {(hasSyllabus || isLive) && (
-                            <div className="flex items-center gap-2">
-                              {hasSyllabus && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setHomePreviewItem(schedItem);
-                                    setHomePreviewTab('syllabus');
-                                  }}
-                                  className="flex-1 py-2 px-2.5 rounded-xl font-bold text-xs border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors flex items-center justify-center gap-1"
-                                >
-                                  <span>📘 View Syllabus</span>
-                                </button>
-                              )}
-
-                              {isLive && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveLeaderboardTestId(t.id);
-                                    setView('leaderboard');
-                                    window.location.hash = `#/leaderboard/${t.id}`;
-                                  }}
-                                  className="flex-1 py-2 px-2.5 rounded-xl font-bold text-xs border border-amber-300 dark:border-amber-700/60 bg-amber-50/60 dark:bg-amber-950/20 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/40 transition-colors flex items-center justify-center gap-1"
-                                >
-                                  <span>🏆 Leaderboard</span>
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </CardComponent>
-                    );
-                  })}
-                </div>
-
+                <Tilt3DCard
+                  maxTilt={5}
+                  perspective={1000}
+                  className="rounded-3xl border border-emerald-300/60 dark:border-emerald-400/25 bg-gradient-to-br from-slate-900 via-[#0C1D1B] to-emerald-950/70 text-white p-6 shadow-lg flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 font-bold">
+                      7 Interactive SVG Charts
+                    </div>
+                    <h3 className="text-xl font-black text-white">Cut-Offs &amp; Ranks Explorer</h3>
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                      8-year JEE Main percentiles, IIT/NIT/IIIT closing rank spans, CSAB trends &amp; Marks-vs-Percentile curves.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setView('cut-offs-ranks'); window.location.hash = '#/cut-offs-ranks'; window.scrollTo(0, 0); }}
+                    className="self-start px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs shadow-md transition-all"
+                  >
+                    Open Cut-Offs Hub →
+                  </button>
+                </Tilt3DCard>
               </div>
             </section>
 
-            {/* STUDY RESOURCES & FORMULA VAULT (TestonGo 3D Style) */}
-            <StudyResourcesSection
-              currentUser={currentUser}
-              openAuth={openAuth}
-              setView={setView}
-            />
+            {/* 7. TOP RANKERS INSIGHTS + LIVE STUDENT WEBSITE REVIEWS */}
+            <StudentReviewsHubSection currentUser={currentUser} openAuth={openAuth} />
 
-            {/* VIDEO LECTURES & MASTERCLASSES SHOWCASE */}
-            <VideoLecturesShowcaseSection
-              currentUser={currentUser}
-              setView={setView}
-              setActiveLectureChapterSlug={setActiveLectureChapterSlug}
-              setActiveLectureIndex={setActiveLectureIndex}
-              openAuth={openAuth}
-            />
-
-            {/* 3. MENTORSHIP BY NELOV MALLICK */}
-            <section id="mentorship" className="py-20 sm:py-28 relative">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-                
-                <div className="text-center max-w-3xl mx-auto space-y-3">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-400 text-xs font-bold uppercase tracking-wider">
-                    Academic Direction & Guidance
-                  </div>
-                  <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-zinc-50 tracking-tight">
-                    Mentorship by Nelov Mallick (IIT Delhi)
-                  </h2>
-                  <p className="text-base sm:text-lg text-slate-600 dark:text-zinc-400">
-                    Coaching JEE aspirants with deep question-selection rigor, authentic CBT exam psychology, and mistake diagnostics.
-                  </p>
-                </div>
-
-                <div className="max-w-4xl mx-auto">
-                  <div className="group relative rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121318] p-8 sm:p-12 shadow-xl overflow-hidden">
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
-                    <div className="flex flex-col md:flex-row items-center md:items-start gap-8">
-                      <div className="relative flex-shrink-0">
-                        <img
-                          src={founder.avatar || "/images/nelov-mallick.png"}
-                          alt={founder.name}
-                          className="w-32 h-32 sm:w-40 sm:h-40 rounded-3xl object-cover object-top ring-4 ring-indigo-500/20 shadow-xl"
-                        />
-                        <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-lg">
-                          {founder.college}
-                        </span>
+            {/* 8. FREQUENTLY ASKED QUESTIONS (Asymmetric 3D Glass Accordion) */}
+            <section id="faq" data-testid="home-faq-section" className="py-20 sm:py-24 relative">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+                  {/* Left Column */}
+                  <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+                    <div className="space-y-2.5">
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold uppercase tracking-wider">
+                        Frequently Asked Questions
                       </div>
+                      <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+                        Everything You Need to Know
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+                        Clear answers on PARTH, ASTRA &amp; KARNA tracks, one-time login, auto-submit rules, benchmarks &amp; live re-grading.
+                      </p>
+                    </div>
 
-                      <div className="flex-1 text-center md:text-left space-y-4">
-                        <div>
-                          <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-zinc-50">
-                            {founder.name}
-                          </h3>
-                          <p className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 pt-1">
-                            {founder.role}
-                          </p>
-                        </div>
-
-                        <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-300 leading-relaxed">
-                          {founder.bio}
-                        </p>
-
-                        <div className="pt-2 flex flex-wrap gap-2 justify-center md:justify-start">
-                          {founder.highlights && founder.highlights.map((h, i) => (
-                            <span key={i} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">
-                              ✓ {h}
-                            </span>
-                          ))}
-                        </div>
-
-                        <div className="pt-3 border-t border-slate-100 dark:border-zinc-800/80 flex flex-wrap items-center justify-center md:justify-start gap-3">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-800/60 text-pink-700 dark:text-pink-300 text-xs font-bold">
-                            📸 {founder.socials.instagram}
-                          </span>
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs font-bold">
-                            ▶ {founder.socials.youtube}
-                          </span>
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 text-xs font-bold">
-                            in {founder.socials.linkedin}
-                          </span>
-                        </div>
-                      </div>
+                    <div className="rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121829] p-5 shadow-sm space-y-3">
+                      <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+                        Academic Mentorship
+                      </p>
+                      <p className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                        100% Free Open Educational Initiative curated by <strong>Nelov Mallick (IIT Delhi)</strong>.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => { setView('schedule'); window.location.hash = '#/schedule?series=parth'; window.scrollTo(0, 0); }}
+                        className="w-full py-2.5 px-4 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 font-extrabold text-xs"
+                      >
+                        Go to Test Schedule →
+                      </button>
                     </div>
                   </div>
-                </div>
 
-              </div>
-            </section>
-
-            {/* 4. STUDENT RANK HIGHLIGHTS */}
-            <section id="ranks" className="py-20 sm:py-28 bg-slate-50/70 dark:bg-zinc-900/40 border-y border-slate-200/80 dark:border-zinc-800/80 relative">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-                
-                <div className="text-center max-w-3xl mx-auto space-y-3">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider">
-                    Proven Exam Performance
-                  </div>
-                  <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-zinc-50 tracking-tight">
-                    Top Ranker Insights
-                  </h2>
-                  <p className="text-base sm:text-lg text-slate-600 dark:text-zinc-400">
-                    Aspirants who mastered time allocation, partial marking strategy, and CBT error analysis using Nelov Mallick's test series.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-                  {studentRanks.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121318] p-8 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between relative overflow-hidden"
-                    >
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <span className="px-3.5 py-1 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-sm shadow-md">
-                            {item.rank}
-                          </span>
-                          <span className="text-xs font-semibold text-slate-400">
-                            {item.exam}
-                          </span>
-                        </div>
-                        <p className="text-sm sm:text-base text-slate-700 dark:text-zinc-300 leading-relaxed italic pt-2">
-                          "{item.quote}"
-                        </p>
-                      </div>
-
-                      <div className="pt-6 mt-6 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
-                        <span className="font-semibold text-indigo-600 dark:text-indigo-400">Verified CBT Student</span>
-                        <span>NelovMallickIITD Platform</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-              </div>
-            </section>
-
-            {/* 5. INTERACTIVE FAQS */}
-            <section id="faq" className="py-20 sm:py-28 relative">
-              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-                
-                <div className="text-center space-y-3">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-400 text-xs font-bold uppercase tracking-wider">
-                    Frequently Asked Questions
-                  </div>
-                  <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-zinc-50 tracking-tight">
-                    Everything You Need to Know
-                  </h2>
-                </div>
-
-                <div className="space-y-4">
-                  {faqs.map((faq, idx) => {
-                    const isOpen = faqOpenIdx === idx;
-                    return (
-                      <div
-                        key={idx}
-                        className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121318] overflow-hidden shadow-sm transition-colors"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setFaqOpenIdx(isOpen ? null : idx)}
-                          className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-slate-900 dark:text-zinc-100"
+                  {/* Right Column: 8 Updated Accordion Items */}
+                  <div className="lg:col-span-8 space-y-3">
+                    {faqs.map((faq, idx) => {
+                      const isOpen = faqOpenIdx === null ? idx === 0 : faqOpenIdx === idx;
+                      return (
+                        <div
+                          key={idx}
+                          data-testid={`faq-item-${idx}`}
+                          className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121829] overflow-hidden shadow-xs transition-colors"
                         >
-                          <span>{faq.question}</span>
-                          <span className="text-indigo-600 dark:text-indigo-400 text-lg flex-shrink-0">
-                            {isOpen ? '−' : '+'}
-                          </span>
-                        </button>
-                        {isOpen && (
-                          <div className="px-5 pb-5 text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed border-t border-slate-100 dark:border-zinc-800 pt-3">
-                            {faq.answer}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-              </div>
-            </section>
-
-            {/* 6. CTA FOOTER BANNER */}
-            <section className="py-16 sm:py-24 relative">
-              <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="relative rounded-3xl sm:rounded-[36px] bg-gradient-to-br from-indigo-700 via-indigo-800 to-purple-900 p-8 sm:p-14 text-white shadow-2xl shadow-indigo-900/40 text-center space-y-6 overflow-hidden">
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-bold uppercase tracking-wider text-indigo-100">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    100% Free · Mentorship by Nelov Mallick (IIT Delhi)
-                  </div>
-                  <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-                    Start Your Authentic JEE CBT Attempt Now.
-                  </h2>
-                  <p className="text-sm sm:text-base text-indigo-100 max-w-xl mx-auto leading-relaxed">
-                    Zero payment, zero registration lock. Attempt PARTH 2027 mock tests with real-time percentile, college predictor, and crowd benchmarks.
-                  </p>
-                  <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
-                    <button
-                      type="button"
-                      onClick={() => handleSelectTest('jee-mains-ptm-01')}
-                      className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white hover:bg-slate-100 text-indigo-950 font-extrabold text-sm shadow-xl hover:scale-105 active:scale-95 transition-all"
-                    >
-                      Attempt PTM 01 Free →
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectTest('jee-mains-ptm-08')}
-                      className="w-full sm:w-auto px-8 py-4 rounded-xl border border-white/30 hover:bg-white/10 text-white font-extrabold text-sm transition-all"
-                    >
-                      Attempt PTM 08 Free →
-                    </button>
+                          <button
+                            type="button"
+                            onClick={() => setFaqOpenIdx(isOpen ? -1 : idx)}
+                            className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-slate-900 dark:text-zinc-100"
+                          >
+                            <span className="flex items-center gap-3">
+                              <span className="w-6 h-6 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-black flex items-center justify-center shrink-0">
+                                {idx + 1}
+                              </span>
+                              <span>{faq.question}</span>
+                            </span>
+                            <span className="text-indigo-600 dark:text-amber-400 text-lg flex-shrink-0">
+                              {isOpen ? '−' : '+'}
+                            </span>
+                          </button>
+                          {isOpen && (
+                            <div className="px-5 pb-5 pl-14 text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed border-t border-slate-100 dark:border-white/10 pt-3">
+                              {faq.answer}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
             </section>
           </main>
 
-          {/* TESTONGO-INSPIRED 5-COLUMN FOOTER WITH LEGAL COLUMN */}
+          {/* 9. MINIMAL CLEAN FOOTER */}
           <PlatformFooter onOpenAuth={openAuth} />
 
           {/* ESSENTIAL STORAGE / COOKIE NOTICE BANNER */}

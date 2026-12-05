@@ -13,11 +13,7 @@ import { Founders } from './components/Founders';
 import { Features } from './components/Features';
 import { ComparisonMatrix } from './components/ComparisonMatrix';
 import { Testimonials } from './components/Testimonials';
-import { Pricing } from './components/Pricing';
-import { VideoShowcase } from './components/VideoShowcase';
-import { Resources } from './components/Resources';
 import { FAQ } from './components/FAQ';
-import { CTABanner } from './components/CTABanner';
 import { Footer } from './components/Footer';
 import { ExamModal } from './components/ExamModal';
 import { AuthModal } from './components/AuthModal';
@@ -28,7 +24,6 @@ import { RevisionNotebook } from './components/RevisionNotebook';
 import { ResourcesHub } from './components/ResourcesHub';
 import { LecturesHub } from './components/LecturesHub';
 import { LecturePlayer } from './components/LecturePlayer';
-import { LecturesSection } from './components/LecturesSection';
 import { LeaderboardHub } from './components/LeaderboardHub';
 import { ScheduleView } from './components/ScheduleView';
 import { ExamCalendarPage } from './components/examCalendar/ExamCalendarPage';
@@ -36,7 +31,6 @@ import { CounsellingCalendarPage } from './components/counselling/CounsellingCal
 import { CutoffsRanksPage } from './components/cutoffs/CutoffsRanksPage';
 import { DashboardView } from './components/DashboardView';
 import { AuthPage } from './components/AuthPage';
-import { StudyResourcesVaultShowcase } from './components/vault/StudyResourcesVaultShowcase';
 import { SubjectResourcesHub } from './components/vault/SubjectResourcesHub';
 import { PrivacyPolicy } from './components/legal/PrivacyPolicy';
 import { TermsOfService } from './components/legal/TermsOfService';
@@ -315,18 +309,13 @@ export const AppContent: React.FC = () => {
         </ProtectedRoute>
       ) : (
         <main>
-          {/* 0. STUDY RESOURCES & FORMULA VAULT (Top-of-Homepage 3D Showcase) */}
-          <StudyResourcesVaultShowcase
-            onOpenSubject={(subject) => handleNavigate(`#/resources/${subject}`)}
-          />
-
-          {/* 1. Hero Section with Live CBT Mock Test */}
+          {/* 1. Split 3D Hero Section */}
           <Hero
             exam={exam}
             onOpenQuestionPaper={() => setQuestionPaperOpen(true)}
           />
 
-          {/* 1.5. 2026–27 ADMISSIONS INTELLIGENCE SPOTLIGHT (3 Public 3D Hubs) */}
+          {/* 2. Quick Planning & Cutoff Hubs */}
           <section aria-label="2026-27 Admissions Intelligence Spotlight" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-5">
             <div className="rounded-3xl border border-amber-200/90 dark:border-amber-400/25 bg-gradient-to-r from-slate-900 via-[#0E1529] to-indigo-950 text-white p-5 sm:p-7 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
               <div className="space-y-1.5">
@@ -404,29 +393,11 @@ export const AppContent: React.FC = () => {
           {/* 4. Comparison Table Matrix */}
           <ComparisonMatrix exam={exam} />
 
-          {/* 5. Expert Testimonials & Mentors */}
+          {/* 5. Top Rankers Insights */}
           <Testimonials />
 
-          {/* 6. Live Tests Section (PARTH 2027 - 100% Free) */}
-          <Pricing />
-
-          {/* 7. Video Platform Walkthrough */}
-          <VideoShowcase exam={exam} />
-
-          {/* 8. Free Study Resources Grid */}
-          <Resources exam={exam} />
-
-          {/* 8.5. Video Lectures & Chapter Masterclasses */}
-          <LecturesSection
-            onSelectChapter={(slug) => handleNavigate(`#/lectures/${slug}`)}
-            onBrowseAll={() => handleNavigate('#/lectures')}
-          />
-
-          {/* 9. Collapsible FAQ Section */}
+          {/* 6. Collapsible FAQ Section */}
           <FAQ exam={exam} />
-
-          {/* 10. Pre-Footer Call to Action Banner */}
-          <CTABanner exam={exam} />
         </main>
       )}
 

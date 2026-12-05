@@ -28,44 +28,38 @@ export const Hero: React.FC<HeroProps> = ({
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/80 dark:bg-indigo-950/50 shadow-sm">
               <span className="w-2 h-2 rounded-full bg-indigo-600 dark:bg-indigo-400 animate-ping" />
               <span className="text-xs font-semibold text-indigo-900 dark:text-indigo-300">
-                {exam === 'jee'
-                  ? 'JEE Main 2027 · Built by IITians & NITians'
-                  : 'NEET UG 2027 · Built by IITians & Top Doctors'}
+                100% Free JEE CBT Engine · Mentored by Nelov Mallick (IIT Delhi)
               </span>
             </div>
 
             {/* Main H1 Headline */}
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50 leading-[1.1]">
-              Dream Big. <br />
-              Prepare Boldly. <br />
-              Raise Your{' '}
-              <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 bg-clip-text text-transparent">
-                Rank.
+              Master JEE 2027 in <br />
+              <span className="bg-gradient-to-r from-indigo-600 via-cyan-500 to-emerald-500 bg-clip-text text-transparent">
+                Real NTA CBT Mode.
               </span>
             </h1>
 
             {/* Subheading */}
             <p className="text-base sm:text-lg text-slate-600 dark:text-zinc-400 max-w-xl mx-auto lg:mx-0 leading-relaxed font-normal">
-              {exam === 'jee'
-                ? "The exact NTA CBT exam interface, pinpoint AI mistake analytics, chapter-level diagnostic mastery, and mentorship from Nelov Mallick (IIT Delhi alumnus)."
-                : 'Experience the real NEET UG timing and interface, deep subject diagnostics in Biology, Physics & Chemistry, with personalized mentorship from top medical rankers.'}
+              Structured part-syllabus and full-syllabus mock tests, instant score-to-percentile &amp; college predictor, question-level crowd benchmarks, and interactive chapter vaults — 100% free.
             </p>
 
             {/* Action Buttons */}
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
               <a
-                href="#tests"
+                href="#/schedule?series=parth"
                 className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 hover:shadow-indigo-600/40 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 group"
               >
-                <span>Attempt Live Tests Free</span>
+                <span>Explore Test Series</span>
                 <span className="group-hover:translate-x-1 transition-transform">→</span>
               </a>
 
               <a
-                href="#mentorship"
+                href="#/leaderboard"
                 className="w-full sm:w-auto px-7 py-3.5 rounded-xl border border-slate-300 dark:border-zinc-700 hover:border-slate-400 dark:hover:border-zinc-600 text-slate-700 dark:text-zinc-200 font-semibold text-sm hover:bg-slate-50 dark:hover:bg-zinc-800/50 transition-all text-center"
               >
-                Mentorship by Nelov Mallick
+                View Live Leaderboard
               </a>
             </div>
 
@@ -76,7 +70,7 @@ export const Hero: React.FC<HeroProps> = ({
                   ✓
                 </div>
                 <span className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                  Real exam interface
+                  Real NTA CBT Engine
                 </span>
               </div>
 
@@ -85,7 +79,7 @@ export const Hero: React.FC<HeroProps> = ({
                   ✓
                 </div>
                 <span className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                  Chapter-level analysis
+                  Crowd Benchmarks
                 </span>
               </div>
 
@@ -94,7 +88,7 @@ export const Hero: React.FC<HeroProps> = ({
                   ✓
                 </div>
                 <span className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                  PYQs & solutions
+                  College Predictor
                 </span>
               </div>
             </div>

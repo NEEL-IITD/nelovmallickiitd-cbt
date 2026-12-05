@@ -164,6 +164,21 @@ export interface ErrorReportItem {
   createdAt: string;
 }
 
+export type SiteReviewTarget = 'JEE 2027' | 'JEE 2028' | 'Dropper' | 'Class 12' | 'Class 11';
+
+export interface SiteReviewItem {
+  id: string;
+  userId: string;
+  studentName: string;
+  targetExam: SiteReviewTarget;
+  rating: number;
+  comment: string;
+  isApproved: boolean;
+  isFeatured: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface FeatureItem {
   id: number;
   title: string;

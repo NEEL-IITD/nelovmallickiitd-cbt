@@ -2530,6 +2530,168 @@
     },
 
     // --------------------------------------------------------------------------
+    // STUDENT WEBSITE REVIEWS (public.site_reviews · 1 review per student account)
+    // --------------------------------------------------------------------------
+    _normalizeSiteReviewRow(row) {
+      if (!row) return null;
+      return {
+        id: row.id,
+        userId: row.user_id || row.userId,
+        studentName: String(row.student_name || row.studentName || 'JEE Aspirant').trim(),
+        targetExam: String(row.target_exam || row.targetExam || 'JEE 2027').trim(),
+        rating: Number(row.rating) || 5,
+        comment: String(row.comment || '').trim(),
+        isApproved: row.is_approved !== false,
+        isFeatured: Boolean(row.is_featured),
+        createdAt: row.created_at || row.createdAt || new Date().toISOString(),
+        updatedAt: row.updated_at || row.updatedAt || row.created_at || new Date().toISOString()
+      };
+    },
+
+    async getPublicSiteReviews() {
+      if (window.authService.isCloudConnected() && supabaseClient) {
+        const { data, error } = await supabaseClient
+          .from('site_reviews')
+          .select('id, user_id, student_name, target_exam, rating, comment, is_approved, is_featured, created_at, updated_at')
+          .eq('is_approved', true)
+          .order('is_featured', { ascending: false })
+          .order('updated_at', { ascending: false })
+          .limit(60);
+        if (error) {
+          throw new Error(error.message || 'Could not load student reviews.');
+        }
+        return (data || []).map((r) => this._normalizeSiteReviewRow(r));
+      }
+      return [];
+    },
+
+    async getMySiteReview(userId) {
+      if (!userId) return null;
+      if (window.authService.isCloudConnected() && supabaseClient) {
+        const { data, error } = await supabaseClient
+          .from('site_reviews')
+          .select('id, user_id, student_name, target_exam, rating, comment, is_approved, is_featured, created_at, updated_at')
+          .eq('user_id', userId)
+          .maybeSingle();
+        if (error) {
+          throw new Error(error.message || 'Could not load your review.');
+        }
+        return data ? this._normalizeSiteReviewRow(data) : null;
+      }
+      return null;
+    },
+
+    async upsertMySiteReview(user, payload) {
+      if (!user || !user.id) {
+        throw new Error('Please sign in to submit your review.');
+      }
+      if (!window.authService.isCloudConnected() || !supabaseClient) {
+        throw new Error('Cloud connection is required to submit a verified review.');
+      }
+      const cleanName = String(payload?.studentName || user.name || 'JEE Aspirant').trim().slice(0, 80) || 'JEE Aspirant';
+      const allowedTargets = ['JEE 2027', 'JEE 2028', 'Dropper', 'Class 12', 'Class 11'];
+      const cleanTarget = allowedTargets.includes(payload?.targetExam) ? payload.targetExam : 'JEE 2027';
+      const cleanRating = Math.min(5, Math.max(1, parseInt(payload?.rating, 10) || 0));
+      const cleanComment = String(payload?.comment || '').trim();
+      if (cleanRating < 1 || cleanRating > 5) {
+        throw new Error('Please choose a rating between 1 and 5 stars.');
+      }
+      if (cleanComment.length < 10 || cleanComment.length > 600) {
+        throw new Error('Review must be between 10 and 600 characters.');
+      }
+
+      const { data, error } = await supabaseClient
+        .from('site_reviews')
+        .upsert(
+          {
+            user_id: user.id,
+            student_name: cleanName,
+            target_exam: cleanTarget,
+            rating: cleanRating,
+            comment: cleanComment
+          },
+          { onConflict: 'user_id' }
+        )
+        .select('id, user_id, student_name, target_exam, rating, comment, is_approved, is_featured, created_at, updated_at')
+        .single();
+
+      if (error) {
+        throw new Error(error.message || 'Failed to save your review.');
+      }
+      const normalized = this._normalizeSiteReviewRow(data);
+      window.dispatchEvent(new CustomEvent('nelov_site_reviews_updated', { detail: { review: normalized } }));
+      return normalized;
+    },
+
+    async deleteMySiteReview(userId) {
+      if (!userId || !window.authService.isCloudConnected() || !supabaseClient) return false;
+      const { error } = await supabaseClient
+        .from('site_reviews')
+        .delete()
+        .eq('user_id', userId);
+      if (error) {
+        throw new Error(error.message || 'Failed to delete review.');
+      }
+      window.dispatchEvent(new CustomEvent('nelov_site_reviews_updated'));
+      return true;
+    },
+
+    async adminGetAllSiteReviews() {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access required.');
+      }
+      if (window.authService.isCloudConnected() && supabaseClient) {
+        const { data, error } = await supabaseClient
+          .from('site_reviews')
+          .select('id, user_id, student_name, target_exam, rating, comment, is_approved, is_featured, created_at, updated_at')
+          .order('updated_at', { ascending: false });
+        if (error) {
+          throw new Error(error.message || 'Failed to load all student reviews.');
+        }
+        return (data || []).map((r) => this._normalizeSiteReviewRow(r));
+      }
+      return [];
+    },
+
+    async adminModerateSiteReview(reviewId, updates) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access required.');
+      }
+      if (!reviewId || !window.authService.isCloudConnected() || !supabaseClient) return null;
+      const patch = {};
+      if (typeof updates?.isApproved === 'boolean') patch.is_approved = updates.isApproved;
+      if (typeof updates?.isFeatured === 'boolean') patch.is_featured = updates.isFeatured;
+      const { data, error } = await supabaseClient
+        .from('site_reviews')
+        .update(patch)
+        .eq('id', reviewId)
+        .select('id, user_id, student_name, target_exam, rating, comment, is_approved, is_featured, created_at, updated_at')
+        .single();
+      if (error) {
+        throw new Error(error.message || 'Failed to moderate student review.');
+      }
+      const normalized = this._normalizeSiteReviewRow(data);
+      window.dispatchEvent(new CustomEvent('nelov_site_reviews_updated'));
+      return normalized;
+    },
+
+    async adminDeleteSiteReview(reviewId) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access required.');
+      }
+      if (!reviewId || !window.authService.isCloudConnected() || !supabaseClient) return false;
+      const { error } = await supabaseClient
+        .from('site_reviews')
+        .delete()
+        .eq('id', reviewId);
+      if (error) {
+        throw new Error(error.message || 'Failed to delete student review.');
+      }
+      window.dispatchEvent(new CustomEvent('nelov_site_reviews_updated'));
+      return true;
+    },
+
+    // --------------------------------------------------------------------------
     // QUESTION OVERRIDES, IMAGE UPLOAD & ADMIN LIVE RE-GRADING ENGINE
     // --------------------------------------------------------------------------
     _questionOverridesCache: {},

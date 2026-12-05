@@ -91,50 +91,74 @@ window.featuresData = [
   }
 ];
 
-window.studentResults = [
+window.rankerStrategyInsights = [
   {
     id: 1,
-    rank: "AIR 48",
-    exam: "JEE Advanced",
-    quote: "Attempting the PARTH part tests in this authentic CBT interface helped me master time allocation across Physics, Chemistry, and Math. The exam simulation mirrors actual exam day perfectly."
+    tag: "Pacing Discipline",
+    badge: "Round 1 · 75 Mins",
+    title: "2-Round Attempt Strategy",
+    metric: "+18 to +28 Net Marks",
+    summary: "Sweep all direct, single-step questions across Chemistry → Physics → Maths in Round 1 inside 75 minutes, flagging medium problems as Answered & Marked for Review instead of stalling."
   },
   {
     id: 2,
-    rank: "AIR 112",
-    exam: "JEE Advanced",
-    quote: "Nelov Mallick's question selections in the PTM mock series reflect real NTA toughness and multi-concept depth. The instant analysis after submission was invaluable."
+    tag: "Crowd Intelligence",
+    badge: "Missed Easy Fix",
+    title: "Eliminate Silly Mistakes via Crowd Accuracy",
+    metric: ">70% Crowd Check",
+    summary: "After submitting, filter your review for questions where Crowd Accuracy exceeded 70% yet you lost marks—turning unforced sign/reading errors into permanent free marks."
   },
   {
     id: 3,
-    rank: "AIR 234",
-    exam: "JEE Advanced",
-    quote: "Zero paywalls, zero distractions. Just genuine, high-standard mock tests with an exact NTA computer interface. A must-attempt platform for every serious IIT aspirant."
+    tag: "Time-Sink Control",
+    badge: "90s Cutoff Rule",
+    title: "Detect & Cut Time Traps Early",
+    metric: "Save 25+ Mins/Paper",
+    summary: "Use Time-Per-Question & Time-Sink analytics to identify ego-trap problems stealing 4+ minutes. Skipping a dead-end at 90s protects 3 clean questions elsewhere."
+  },
+  {
+    id: 4,
+    tag: "NTA Section B",
+    badge: "Zero Guesswork",
+    title: "Section B Compulsory Numerical Precision",
+    metric: "5-Mark Swing Protection",
+    summary: "Under compulsory Section B (+4 / -1), verify units, significant digits, and negative signs before saving numerical keypad inputs—preventing avoidable -5 mark swings."
   }
 ];
 
+window.studentResults = window.rankerStrategyInsights;
+
 window.faqsData = [
   {
-    question: "Are all PARTH, ASTRA, and KARNA 2027 tests completely free to attempt?",
-    answer: "Yes, 100% free. There are no fees, hidden charges, paywalls, or premium tiers. Anyone can sign in once and attempt live tests right away."
+    question: "What are PARTH 2027, ASTRA 2027, and KARNA 2027?",
+    answer: "They are three color-coded mock tracks designed for sequential JEE 2027 mastery: PARTH 2027 (Green) gives you 20 Part-Syllabus JEE Main tests; ASTRA 2027 (Blue) provides 20 Full-Syllabus JEE Main mocks (300 marks, 3 hrs); KARNA 2027 (Red) provides 20 Full-Syllabus JEE Advanced mocks (Paper 1 & 2)."
   },
   {
-    question: "Do I need to enter payment details to start?",
-    answer: "No. There are zero payments or subscriptions. Sign in once with your free student account to save your progress, crowd benchmarks, and official leaderboard rank."
+    question: "Is this JEE 2027 test portal really 100% free?",
+    answer: "Yes — every mock test, step-by-step KaTeX solution, detailed syllabus, chapterwise vault, cutoff explorer, and analytics tool is 100% free forever with zero paywalls or subscriptions under the mentorship of Nelov Mallick (IIT Delhi)."
   },
   {
-    question: "Does the test interface support partial marking for Multiple Correct questions?",
-    answer: "Yes. Our evaluation engine strictly follows official NTA (+4/-1) and JEE Advanced multi-format scoring rules across all series."
+    question: "Why do I need to log in to start a test? Will I have to log in repeatedly?",
+    answer: "Only a one-time free login is required to open tests so your attempts, detailed analytics, saved question timings, and official leaderboard rank sync securely to your account. You can browse schedules, syllabi, calendars, and cutoffs without logging in, and once signed in you stay logged in across refreshes and sessions."
   },
   {
-    question: "What happens if I accidentally refresh my browser during the test?",
-    answer: "Your test progress (timer, selected responses, question visit status, and review flags) is automatically backed up in real time in your local browser storage. Refreshing the page safely resumes your session without losing answers."
+    question: "What happens if I close the tab, refresh, or leave mid-test?",
+    answer: "To keep the leaderboard authentic like a real exam hall, once you open a test it must be submitted. Closing the website or browser tab automatically submits your latest saved answers (including 0 if none are answered) and records your official attempt on the leaderboard."
   },
   {
-    question: "What question formats are covered across PARTH, ASTRA & KARNA?",
-    answer: "PARTH & ASTRA follow official NTA JEE Main format (Single Correct MCQ + Numerical), while KARNA covers full JEE Advanced formats including Single Correct, Multiple Correct, Integer, and Matching List types."
+    question: "Are \"Answered & Marked for Review\" questions evaluated?",
+    answer: "Yes. The CBT engine follows the exact NTA marking scheme (+4 correct, -1 incorrect, 0 unattempted), including evaluating questions marked as Answered & Marked for Review."
   },
   {
-    question: "Can I review solutions and my score report after submitting?",
-    answer: "Yes. Immediately upon submitting, you receive a full diagnostic scorecard showing total marks, subject-wise scores, accuracy percentage, time spent, and a complete question-by-question review with correct answers and step-by-step explanations."
+    question: "How accurate are the Live Percentile, College Predictor, and Crowd Benchmarks?",
+    answer: "Score-to-percentile bands and college closing ranks come directly from official NTA and JoSAA reference data on Cut-Offs & Ranks (shift-dependent indicative estimates). Question-level crowd accuracy (% got it right) and average time spent are calculated anonymously from real submitted student attempts."
+  },
+  {
+    question: "What if I find a wrong answer key, typo, or unclear diagram in a test?",
+    answer: "Click the Report Error button directly inside the live CBT screen or on the Results & Answer Review card. Once verified and updated by Admin, every submitted student's score and the leaderboard are automatically re-evaluated."
+  },
+  {
+    question: "How is the Live Leaderboard ranked?",
+    answer: "Ranked by highest official marks achieved on each test's submitted attempt (excluding admin QA accounts), updating automatically on submission or answer-key re-grading."
   }
 ];

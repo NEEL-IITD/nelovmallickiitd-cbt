@@ -7,7 +7,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { studentStorage } from '../utils/studentStorage';
-import { ErrorReportItem, ErrorReportStatus, LeaderboardResult, TestConfigItem, AdminSubmissionStats } from '../types';
+import { ErrorReportItem, ErrorReportStatus, LeaderboardResult, TestConfigItem, AdminSubmissionStats, SiteReviewItem } from '../types';
 import { canonicalizeAttemptTest } from '../utils/validationSchemas';
 import { VaultContentManager } from './vault/VaultContentManager';
 import { ExerciseTestShellModal } from './physics/ExerciseTestShellModal';
@@ -15,7 +15,7 @@ import { formatISTWindow } from '../hooks/useCountdown';
 
 export const AdminDashboard: React.FC = () => {
   const { isCloudConnected, user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'overview' | 'students' | 'attempts' | 'tests' | 'reports' | 'vault' | 'leaderboards'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'students' | 'attempts' | 'tests' | 'reports' | 'reviews' | 'vault' | 'leaderboards'>('overview');
   const [testToLaunch, setTestToLaunch] = useState<any | null>(null);
 
   // Core Data States
@@ -26,6 +26,8 @@ export const AdminDashboard: React.FC = () => {
   const [allBookmarks, setAllBookmarks] = useState<any[]>([]);
   const [allLectures, setAllLectures] = useState<any[]>([]);
   const [reports, setReports] = useState<ErrorReportItem[]>([]);
+  const [siteReviews, setSiteReviews] = useState<SiteReviewItem[]>([]);
+  const [reviewActionBusyId, setReviewActionBusyId] = useState<string | null>(null);
   const [testConfigs, setTestConfigs] = useState<Record<string, 'live' | 'coming_soon'>>({});
   const [detailedConfigs, setDetailedConfigs] = useState<Record<string, TestConfigItem>>({});
 
@@ -85,13 +87,14 @@ export const AdminDashboard: React.FC = () => {
     setLoading(true);
     setSupabaseError(null);
     try {
-      const [profilesResult, attemptsData, bookmarksData, lecturesData, reportsData, configsData] = await Promise.all([
+      const [profilesResult, attemptsData, bookmarksData, lecturesData, reportsData, configsData, reviewsData] = await Promise.all([
         studentStorage.getProfilesWithStatus(),
         studentStorage.getAllAttempts(),
         studentStorage.getAllBookmarks(),
         studentStorage.getAllLectureProgress(),
         studentStorage.getAllErrorReports(),
-        studentStorage.getTestConfigs()
+        studentStorage.getTestConfigs(),
+        studentStorage.adminGetAllSiteReviews()
       ]);
 
       const attemptsErr = (studentStorage as any)._lastAttemptsError;
@@ -108,6 +111,7 @@ export const AdminDashboard: React.FC = () => {
       setAllBookmarks(bookmarksData || []);
       setAllLectures(lecturesData || []);
       setReports(reportsData || []);
+      setSiteReviews(reviewsData || []);
       setTestConfigs(configsData || {});
 
       const [detailed, stats] = await Promise.all([
@@ -615,7 +619,8 @@ export const AdminDashboard: React.FC = () => {
             { id: 'attempts', label: `Test Attempts (${totalAttemptsCount})`, icon: '📝' },
             { id: 'tests', label: `Manage Tests (${liveTestsCount}/30 Live)`, icon: '⚙️' },
             { id: 'leaderboards', label: 'Live Leaderboards', icon: '🏆' },
-            { id: 'reports', label: `Error Reports (${openReportsCount} Open)`, icon: '⚠️' }
+            { id: 'reports', label: `Error Reports (${openReportsCount} Open)`, icon: '⚠️' },
+            { id: 'reviews', label: `Student Reviews (${siteReviews.length})`, icon: '⭐' }
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1736,6 +1741,135 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* ==================================================================== */}
+        {/* TAB 5B: STUDENT PORTAL REVIEWS MODERATION */}
+        {/* ==================================================================== */}
+        {activeTab === 'reviews' && (
+          <div className="space-y-4">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#121318] border border-slate-200/80 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-extrabold text-sm text-slate-900 dark:text-zinc-100">
+                  Live Student Reviews Moderation (public.site_reviews)
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  Approve, hide, feature, or remove student website reviews displayed on the Homepage Top Rankers Insights section.
+                </p>
+              </div>
+              <div className="text-xs font-bold text-slate-500 dark:text-zinc-400">
+                Total: <span className="text-slate-900 dark:text-white">{siteReviews.length}</span> · Approved:{' '}
+                <span className="text-emerald-600 dark:text-emerald-400">{siteReviews.filter((r) => r.isApproved).length}</span> · Featured:{' '}
+                <span className="text-indigo-600 dark:text-indigo-400">{siteReviews.filter((r) => r.isFeatured).length}</span>
+              </div>
+            </div>
+
+            {siteReviews.length === 0 ? (
+              <div className="p-10 rounded-3xl bg-white dark:bg-[#121318] border border-slate-200/80 dark:border-zinc-800/80 text-center text-xs text-slate-500 dark:text-zinc-400">
+                No student website reviews found yet.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {siteReviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className={`p-5 rounded-3xl bg-white dark:bg-[#121318] border shadow-sm space-y-3 ${
+                      rev.isApproved
+                        ? 'border-slate-200/80 dark:border-zinc-800/80'
+                        : 'border-amber-300 dark:border-amber-700/60 bg-amber-50/40 dark:bg-amber-950/15'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-extrabold text-sm text-slate-900 dark:text-zinc-100">{rev.studentName}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
+                            {rev.targetExam}
+                          </span>
+                          <span className="text-amber-500 text-xs font-bold">
+                            {'★'.repeat(rev.rating)}{'☆'.repeat(Math.max(0, 5 - rev.rating))} ({rev.rating}/5)
+                          </span>
+                          {rev.isFeatured && (
+                            <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold uppercase">
+                              Featured
+                            </span>
+                          )}
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                              rev.isApproved
+                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                            }`}
+                          >
+                            {rev.isApproved ? 'Visible' : 'Hidden'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] font-mono text-slate-400">
+                          {rev.createdAt ? new Date(rev.createdAt).toLocaleString('en-IN') : ''}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={reviewActionBusyId === rev.id}
+                          onClick={async () => {
+                            setReviewActionBusyId(rev.id);
+                            const updated = await studentStorage.adminModerateSiteReview(rev.id, { isApproved: !rev.isApproved });
+                            if (updated) {
+                              setSiteReviews((prev) => prev.map((x) => (x.id === rev.id ? updated : x)));
+                            }
+                            setReviewActionBusyId(null);
+                          }}
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 transition-colors disabled:opacity-50"
+                        >
+                          {rev.isApproved ? 'Hide' : 'Approve'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={reviewActionBusyId === rev.id}
+                          onClick={async () => {
+                            setReviewActionBusyId(rev.id);
+                            const updated = await studentStorage.adminModerateSiteReview(rev.id, { isFeatured: !rev.isFeatured });
+                            if (updated) {
+                              setSiteReviews((prev) => prev.map((x) => (x.id === rev.id ? updated : x)));
+                            }
+                            setReviewActionBusyId(null);
+                          }}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors disabled:opacity-50 ${
+                            rev.isFeatured
+                              ? 'bg-indigo-600 text-white hover:bg-indigo-700'
+                              : 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100'
+                          }`}
+                        >
+                          {rev.isFeatured ? 'Unfeature' : 'Pin Featured'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={reviewActionBusyId === rev.id}
+                          onClick={async () => {
+                            setReviewActionBusyId(rev.id);
+                            const ok = await studentStorage.adminDeleteSiteReview(rev.id);
+                            if (ok) {
+                              setSiteReviews((prev) => prev.filter((x) => x.id !== rev.id));
+                            }
+                            setReviewActionBusyId(null);
+                          }}
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-colors disabled:opacity-50"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-zinc-300 leading-relaxed bg-slate-50 dark:bg-zinc-900/60 rounded-2xl p-3.5 border border-slate-100 dark:border-zinc-800/80">
+                      "{rev.comment}"
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

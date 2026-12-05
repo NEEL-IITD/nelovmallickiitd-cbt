@@ -14,7 +14,9 @@ import {
   LeaderboardResult,
   OverallLeaderboardEntry,
   TopperSummaryItem,
-  TestConfigItem
+  TestConfigItem,
+  SiteReviewItem,
+  SiteReviewTarget
 } from '../types';
 import { authService } from '../services/authService';
 import { checkClientRateLimit, errorReportSchema, canonicalizeLeaderboardTestId, canonicalizeAttemptTest } from '../utils/validationSchemas';
@@ -926,6 +928,124 @@ export const studentStorage = {
         localStorage.setItem('nelov_error_reports', JSON.stringify(reports));
       }
     } catch (e) {}
+  },
+
+  // ----------------------------------------------------------------------------
+  // STUDENT WEBSITE REVIEWS (public.site_reviews)
+  // ----------------------------------------------------------------------------
+  _normalizeSiteReviewRow(row: any): SiteReviewItem {
+    return {
+      id: row.id,
+      userId: row.user_id || row.userId,
+      studentName: String(row.student_name || row.studentName || 'JEE Aspirant').trim(),
+      targetExam: (row.target_exam || row.targetExam || 'JEE 2027') as SiteReviewTarget,
+      rating: Number(row.rating) || 5,
+      comment: String(row.comment || '').trim(),
+      isApproved: row.is_approved !== false,
+      isFeatured: Boolean(row.is_featured),
+      createdAt: row.created_at || row.createdAt || new Date().toISOString(),
+      updatedAt: row.updated_at || row.updatedAt || row.created_at || new Date().toISOString()
+    };
+  },
+
+  async getPublicSiteReviews(): Promise<SiteReviewItem[]> {
+    if (!isSupabaseConfigured || !supabase) return [];
+    const { data, error } = await supabase
+      .from('site_reviews')
+      .select('id, user_id, student_name, target_exam, rating, comment, is_approved, is_featured, created_at, updated_at')
+      .eq('is_approved', true)
+      .order('is_featured', { ascending: false })
+      .order('updated_at', { ascending: false })
+      .limit(60);
+    if (error) throw new Error(error.message || 'Could not load student reviews.');
+    return (data || []).map((r: any) => this._normalizeSiteReviewRow(r));
+  },
+
+  async getMySiteReview(userId: string): Promise<SiteReviewItem | null> {
+    if (!userId || !isSupabaseConfigured || !supabase) return null;
+    const { data, error } = await supabase
+      .from('site_reviews')
+      .select('id, user_id, student_name, target_exam, rating, comment, is_approved, is_featured, created_at, updated_at')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) throw new Error(error.message || 'Could not load your review.');
+    return data ? this._normalizeSiteReviewRow(data) : null;
+  },
+
+  async upsertMySiteReview(
+    user: { id: string; name?: string },
+    payload: { studentName?: string; targetExam?: SiteReviewTarget | string; rating: number; comment: string }
+  ): Promise<SiteReviewItem> {
+    if (!user?.id) throw new Error('Please sign in to submit your review.');
+    if (!isSupabaseConfigured || !supabase) throw new Error('Supabase cloud connection is required.');
+    const allowedTargets: SiteReviewTarget[] = ['JEE 2027', 'JEE 2028', 'Dropper', 'Class 12', 'Class 11'];
+    const cleanName = String(payload.studentName || user.name || 'JEE Aspirant').trim().slice(0, 80) || 'JEE Aspirant';
+    const cleanTarget = allowedTargets.includes(payload.targetExam as SiteReviewTarget)
+      ? (payload.targetExam as SiteReviewTarget)
+      : 'JEE 2027';
+    const cleanRating = Math.min(5, Math.max(1, Math.round(Number(payload.rating) || 0)));
+    const cleanComment = String(payload.comment || '').trim();
+    if (cleanComment.length < 10 || cleanComment.length > 600) {
+      throw new Error('Review must be between 10 and 600 characters.');
+    }
+    const { data, error } = await supabase
+      .from('site_reviews')
+      .upsert(
+        {
+          user_id: user.id,
+          student_name: cleanName,
+          target_exam: cleanTarget,
+          rating: cleanRating,
+          comment: cleanComment
+        },
+        { onConflict: 'user_id' }
+      )
+      .select('id, user_id, student_name, target_exam, rating, comment, is_approved, is_featured, created_at, updated_at')
+      .single();
+    if (error) throw new Error(error.message || 'Failed to save your review.');
+    return this._normalizeSiteReviewRow(data);
+  },
+
+  async deleteMySiteReview(userId: string): Promise<boolean> {
+    if (!userId || !isSupabaseConfigured || !supabase) return false;
+    const { error } = await supabase.from('site_reviews').delete().eq('user_id', userId);
+    if (error) throw new Error(error.message || 'Failed to delete review.');
+    return true;
+  },
+
+  async adminGetAllSiteReviews(): Promise<SiteReviewItem[]> {
+    if (!isSupabaseConfigured || !supabase) return [];
+    const { data, error } = await supabase
+      .from('site_reviews')
+      .select('id, user_id, student_name, target_exam, rating, comment, is_approved, is_featured, created_at, updated_at')
+      .order('updated_at', { ascending: false });
+    if (error) throw new Error(error.message || 'Failed to load student reviews.');
+    return (data || []).map((r: any) => this._normalizeSiteReviewRow(r));
+  },
+
+  async adminModerateSiteReview(
+    reviewId: string,
+    updates: { isApproved?: boolean; isFeatured?: boolean }
+  ): Promise<SiteReviewItem | null> {
+    if (!reviewId || !isSupabaseConfigured || !supabase) return null;
+    const patch: Record<string, any> = {};
+    if (typeof updates.isApproved === 'boolean') patch.is_approved = updates.isApproved;
+    if (typeof updates.isFeatured === 'boolean') patch.is_featured = updates.isFeatured;
+    const { data, error } = await supabase
+      .from('site_reviews')
+      .update(patch)
+      .eq('id', reviewId)
+      .select('id, user_id, student_name, target_exam, rating, comment, is_approved, is_featured, created_at, updated_at')
+      .single();
+    if (error) throw new Error(error.message || 'Failed to update student review.');
+    return data ? this._normalizeSiteReviewRow(data) : null;
+  },
+
+  async adminDeleteSiteReview(reviewId: string): Promise<boolean> {
+    if (!reviewId || !isSupabaseConfigured || !supabase) return false;
+    const { error } = await supabase.from('site_reviews').delete().eq('id', reviewId);
+    if (error) throw new Error(error.message || 'Failed to delete student review.');
+    return true;
   },
 
   // ----------------------------------------------------------------------------
