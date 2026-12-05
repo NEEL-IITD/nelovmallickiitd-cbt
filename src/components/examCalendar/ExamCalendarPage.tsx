@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   EXAM_CALENDAR_2027,
   OFFICIAL_TIMELINE_MILESTONES,
@@ -71,6 +71,7 @@ const TiltExamCard: React.FC<{
     <div
       id={id}
       ref={cardRef}
+      data-highlighted={highlighted ? 'true' : 'false'}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={tiltStyle}
@@ -127,10 +128,40 @@ export const ExamCalendarPage: React.FC<ExamCalendarPageProps> = ({ onNavigate }
     );
   };
 
-  // Failsafe entrance choreography lock after 2 rAFs so elements never remain hidden
+  const readDeepExamId = useCallback((): string | null => {
+    try {
+      const hashParts = (window.location.hash || '').split('?');
+      const hashQuery = hashParts.length > 1 ? new URLSearchParams(hashParts.slice(1).join('?')).get('exam') : null;
+      const searchQueryParam = new URLSearchParams(window.location.search || '').get('exam');
+      const raw = (hashQuery || searchQueryParam || '').trim().toLowerCase();
+      if (!raw) return null;
+      const found = EXAM_CALENDAR_2027.find((e) => e.id.toLowerCase() === raw);
+      return found ? found.id : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const handleJumpToExam = useCallback((examId: string) => {
+    setStatusTab('all');
+    setCategoryFilter('All');
+    setModeFilter('All');
+    setSearchQuery('');
+    setHighlightedExamId(examId);
+    setTimeout(() => {
+      const el = document.getElementById(`exam-card-${examId}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 150);
+    setTimeout(() => setHighlightedExamId(null), 3600);
+  }, []);
+
+  // Failsafe entrance choreography lock after 2 rAFs & ?exam=<id> deep-link jump
   const stageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    window.scrollTo(0, 0);
+    const deepExam = readDeepExamId();
+    if (!deepExam) {
+      window.scrollTo(0, 0);
+    }
     let raf1 = 0;
     let raf2 = 0;
     raf1 = requestAnimationFrame(() => {
@@ -143,24 +174,22 @@ export const ExamCalendarPage: React.FC<ExamCalendarPageProps> = ({ onNavigate }
         });
       });
     });
+    if (deepExam) {
+      handleJumpToExam(deepExam);
+    }
+    const onHashOrPop = () => {
+      const nextExam = readDeepExamId();
+      if (nextExam) handleJumpToExam(nextExam);
+    };
+    window.addEventListener('hashchange', onHashOrPop);
+    window.addEventListener('popstate', onHashOrPop);
     return () => {
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
+      window.removeEventListener('hashchange', onHashOrPop);
+      window.removeEventListener('popstate', onHashOrPop);
     };
-  }, []);
-
-  const handleJumpToExam = (examId: string) => {
-    setStatusTab('all');
-    setCategoryFilter('All');
-    setModeFilter('All');
-    setSearchQuery('');
-    setHighlightedExamId(examId);
-    setTimeout(() => {
-      const el = document.getElementById(`exam-card-${examId}`);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 60);
-    setTimeout(() => setHighlightedExamId(null), 3200);
-  };
+  }, [readDeepExamId, handleJumpToExam]);
 
   const openRegistrationExams = useMemo(
     () => EXAM_CALENDAR_2027.filter((e) => e.statusType === 'open'),

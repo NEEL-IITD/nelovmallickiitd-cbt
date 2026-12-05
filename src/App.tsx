@@ -13,6 +13,7 @@ import { PrepJourneyStepper } from './components/home/PrepJourneyStepper';
 import { LiveCommunityPulse } from './components/home/LiveCommunityPulse';
 import { YouTubeLecturesSection } from './components/home/YouTubeLecturesSection';
 import { ChapterwiseVaultFolders } from './components/home/ChapterwiseVaultFolders';
+import { RadialExamsMap } from './components/home/RadialExamsMap';
 import { Founders } from './components/Founders';
 import { Features } from './components/Features';
 import { ComparisonMatrix } from './components/ComparisonMatrix';
@@ -115,7 +116,11 @@ export const AppContent: React.FC = () => {
     window.location.hash = hash;
     setCurrentHash(hash);
     const lower = hash.toLowerCase();
-    if (lower.includes('exam-calendar') || lower.includes('counselling-calendar') || lower.includes('cut-offs-ranks')) {
+    if (
+      (lower.includes('exam-calendar') && !lower.includes('?exam=')) ||
+      lower.includes('counselling-calendar') ||
+      lower.includes('cut-offs-ranks')
+    ) {
       window.scrollTo(0, 0);
     }
   };
@@ -276,7 +281,16 @@ export const AppContent: React.FC = () => {
           )}
           onNavigateHome={() => handleNavigate('#/')}
         />
-      ) : currentHash === '#/exam-calendar' || currentHash === '#exam-calendar' || ((!currentHash || currentHash === '#' || currentHash === '#/') && window.location.pathname.toLowerCase() === '/exam-calendar') ? (
+      ) : (
+        currentHash === '#/exam-calendar' ||
+        currentHash === '#exam-calendar' ||
+        currentHash.startsWith('#/exam-calendar?') ||
+        currentHash.startsWith('#exam-calendar?') ||
+        currentHash.startsWith('#/exam-calendar/') ||
+        ((!currentHash || currentHash === '#' || currentHash === '#/') &&
+          (window.location.pathname.toLowerCase() === '/exam-calendar' ||
+            window.location.pathname.toLowerCase().startsWith('/exam-calendar/')))
+      ) ? (
         <ExamCalendarPage onNavigate={handleNavigate} />
       ) : currentHash === '#/counselling-calendar' || currentHash === '#counselling-calendar' || currentHash.startsWith('#/counselling-calendar/') || ((!currentHash || currentHash === '#' || currentHash === '#/') && window.location.pathname.toLowerCase().startsWith('/counselling-calendar')) ? (
         <CounsellingCalendarPage onNavigate={handleNavigate} />
@@ -328,6 +342,9 @@ export const AppContent: React.FC = () => {
             onOpenSubject={(sub) => handleNavigate(`#/resources/${sub}`)}
             onOpenAll={() => handleNavigate('#/resources')}
           />
+
+          {/* 4D. Radial Hub-and-Spoke Exam Map (Dynamic EXAM_CALENDAR_2027) */}
+          <RadialExamsMap onNavigate={handleNavigate} />
 
           {/* 5. Quick Planning & Cutoff Hubs */}
           <section aria-label="2026-27 Admissions Intelligence Spotlight" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-5">
