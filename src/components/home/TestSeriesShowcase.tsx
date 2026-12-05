@@ -43,7 +43,7 @@ export const TestSeriesShowcase: React.FC<TestSeriesShowcaseProps> = ({ onSelect
   return (
     <section
       id="tests"
-      className="py-16 sm:py-24 bg-slate-50/85 dark:bg-[#0B101D] border-y border-slate-200/80 dark:border-white/5 relative"
+      className="scroll-mt-24 py-16 sm:py-24 bg-slate-50/85 dark:bg-[#0B101D] border-y border-slate-200/80 dark:border-white/5 relative"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">

@@ -182,7 +182,7 @@ export const Testimonials: React.FC = () => {
     <section
       id="results"
       data-testid="top-rankers-insights-section"
-      className="py-20 sm:py-24 bg-slate-100/70 dark:bg-[#0B101D] border-y border-slate-200/80 dark:border-white/5 relative"
+      className="scroll-mt-24 py-16 sm:py-24 bg-slate-100/70 dark:bg-[#0B101D] border-y border-slate-200/80 dark:border-white/5 relative"
     >
       <div id="reviews" className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
         {/* Sub-block 1: Top Rankers Strategy Insights (3D Cards) */}

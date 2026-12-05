@@ -14,9 +14,6 @@ import { LiveCommunityPulse } from './components/home/LiveCommunityPulse';
 import { YouTubeLecturesSection } from './components/home/YouTubeLecturesSection';
 import { ChapterwiseVaultFolders } from './components/home/ChapterwiseVaultFolders';
 import { RadialExamsMap } from './components/home/RadialExamsMap';
-import { Founders } from './components/Founders';
-import { Features } from './components/Features';
-import { ComparisonMatrix } from './components/ComparisonMatrix';
 import { Testimonials } from './components/Testimonials';
 import { FAQ } from './components/FAQ';
 import { Footer } from './components/Footer';
@@ -343,96 +340,18 @@ export const AppContent: React.FC = () => {
             onOpenAll={() => handleNavigate('#/resources')}
           />
 
-          {/* 4D. Radial Hub-and-Spoke Exam Map (Dynamic EXAM_CALENDAR_2027) */}
+          {/* 7. Radial Hub-and-Spoke Tracked Exams Map */}
           <RadialExamsMap onNavigate={handleNavigate} />
 
-          {/* 5. Quick Planning & Cutoff Hubs */}
-          <section aria-label="2026-27 Admissions Intelligence Spotlight" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-5">
-            <div className="rounded-3xl border border-amber-200/90 dark:border-amber-400/25 bg-gradient-to-r from-slate-900 via-[#0E1529] to-indigo-950 text-white p-5 sm:p-7 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-amber-300 font-bold">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  5 Registration Forms Open Now · All 25 Verified Exam Dates
-                </div>
-                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-                  Engineering Entrance Exam Calendar 2026–27
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
-                  Track JEE Main, JEE Advanced (IIT Delhi), BITSAT, MHT CET, WBJEE, VITEEE, SRMJEEE, MET, KIITEE, AEEE, IISER IAT &amp; state CETs with custom diagrams and unrestricted official links.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleNavigate('#/exam-calendar')}
-                className="shrink-0 px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]"
-              >
-                Open 3D Exam Calendar →
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <div className="rounded-3xl border border-cyan-300/60 dark:border-cyan-400/25 bg-gradient-to-br from-slate-900 via-[#0C1829] to-cyan-950/60 text-white p-6 shadow-xl flex flex-col justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-cyan-300 font-bold">
-                    JoSAA 5 Rounds · CSAB Special / NEUT · JAC · BITS
-                  </div>
-                  <h3 className="text-xl font-extrabold tracking-tight text-white">
-                    JEE Counselling Calendar 2026–27
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    52 date-wise milestones with Google Calendar export, SAF/PAF &amp; SREF fee matrices, Freeze/Float/Slide interactive simulator, NIRF college lists &amp; offline Document Checklist.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleNavigate('#/counselling-calendar')}
-                  className="self-start px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition-all"
-                >
-                  Open Counselling Hub →
-                </button>
-              </div>
-
-              <div className="rounded-3xl border border-emerald-300/60 dark:border-emerald-400/25 bg-gradient-to-br from-slate-900 via-[#0C1D1B] to-emerald-950/60 text-white p-6 shadow-xl flex flex-col justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-emerald-300 font-bold">
-                    7 Interactive SVG Charts · Verbatim Official Archives
-                  </div>
-                  <h3 className="text-xl font-extrabold tracking-tight text-white">
-                    Cut-Offs, Ranks &amp; 3D Graphical Analysis
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    Interactive 8-year JEE Main percentiles (exact 7 decimals), IIT/NIT/IIIT/GFTI closing rank spans, CSAB Special relaxations, BITSAT 5-campus trends &amp; Marks-vs-Percentile curves.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleNavigate('#/cut-offs-ranks')}
-                  className="self-start px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition-all"
-                >
-                  Open 3D Cut-Offs Hub →
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {/* 2. Founders & Mentors Section */}
-          <Founders />
-
-          {/* 3. Features 12-Card Grid */}
-          <Features exam={exam} />
-
-          {/* 4. Comparison Table Matrix */}
-          <ComparisonMatrix exam={exam} />
-
-          {/* 5. Top Rankers Insights */}
+          {/* 8. Top Rankers Insights + Live Student Website Reviews */}
           <Testimonials />
 
-          {/* 6. Collapsible FAQ Section */}
-          <FAQ exam={exam} />
+          {/* 9. Updated 8-Item 3D FAQ Accordion */}
+          <FAQ exam={exam} onNavigate={handleNavigate} />
         </main>
       )}
 
-      {/* Footer */}
+      {/* 10. Minimal Clean Footer */}
       <Footer exam={exam} />
 
       {/* Modals */}

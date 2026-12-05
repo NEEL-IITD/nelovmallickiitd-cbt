@@ -131,7 +131,7 @@ export const ChapterwiseVaultFolders: React.FC<ChapterwiseVaultFoldersProps> = (
     <section
       id="chapterwise-vaults"
       data-testid="home-chapterwise-vaults"
-      className="scroll-mt-24 py-20 sm:py-24 relative bg-slate-50/60 dark:bg-[#080B14]"
+      className="scroll-mt-24 py-16 sm:py-24 relative bg-slate-50/75 dark:bg-[#0B101D] border-b border-slate-200/80 dark:border-white/5"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Section Heading */}

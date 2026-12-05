@@ -376,7 +376,7 @@ export const PrepJourneyStepper: React.FC<PrepJourneyStepperProps> = ({ onNaviga
     <section
       id="prep-journey"
       data-testid="prep-journey-stepper"
-      className="py-16 sm:py-24 relative bg-white dark:bg-[#080B14]"
+      className="scroll-mt-24 py-16 sm:py-24 relative bg-white dark:bg-[#080B14]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         {/* Section Heading */}
