@@ -35814,13 +35814,13 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             <StudentReviewsHubSection currentUser={currentUser} openAuth={openAuth} />
 
             {/* 8. FREQUENTLY ASKED QUESTIONS (Asymmetric 3D Glass Accordion) */}
-            <section id="faq" data-testid="home-faq-section" className="py-20 sm:py-24 relative">
+            <section id="faq" data-testid="home-faq-section" className="scroll-mt-24 py-20 sm:py-24 relative bg-white dark:bg-[#080B14]">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
                   {/* Left Column */}
-                  <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+                  <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-24" style={{ perspective: '1200px' }}>
                     <div className="space-y-2.5">
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold uppercase tracking-wider">
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-[#F5C451]/10 border border-indigo-200 dark:border-[#F5C451]/30 text-indigo-700 dark:text-[#F5C451] text-[11px] font-extrabold uppercase tracking-wider">
                         Frequently Asked Questions
                       </div>
                       <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -35831,53 +35831,106 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                       </p>
                     </div>
 
-                    <div className="rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121829] p-5 shadow-sm space-y-3">
-                      <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+                    <Tilt3DCard
+                      maxTilt={4}
+                      perspective={1200}
+                      className="rounded-3xl border border-slate-200/90 dark:border-[#F5C451]/25 bg-slate-50/90 dark:bg-[#0D1426]/90 backdrop-blur-xl p-5 shadow-lg space-y-3 transition-[border-color,box-shadow] duration-200"
+                    >
+                      <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-[#F5C451]">
                         Academic Mentorship
                       </p>
-                      <p className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-slate-700 dark:text-zinc-300 leading-relaxed">
                         100% Free Open Educational Initiative curated by <strong>Nelov Mallick (IIT Delhi)</strong>.
                       </p>
                       <button
                         type="button"
                         onClick={() => { setView('schedule'); window.location.hash = '#/schedule?series=parth'; window.scrollTo(0, 0); }}
-                        className="w-full py-2.5 px-4 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 font-extrabold text-xs"
+                        className="w-full py-2.5 px-4 rounded-xl bg-slate-900 dark:bg-[#F5C451] text-white dark:text-[#080B14] font-extrabold text-xs shadow-sm transition-transform hover:scale-[1.01] active:scale-[0.99]"
                       >
                         Go to Test Schedule →
                       </button>
-                    </div>
+                    </Tilt3DCard>
                   </div>
 
-                  {/* Right Column: 8 Updated Accordion Items */}
+                  {/* Right Column: Accessible 8-Item 3D Glass Accordion */}
                   <div className="lg:col-span-8 space-y-3">
                     {faqs.map((faq, idx) => {
                       const isOpen = faqOpenIdx === null ? idx === 0 : faqOpenIdx === idx;
+                      const triggerId = `faq-trigger-${idx}`;
+                      const panelId = `faq-panel-${idx}`;
                       return (
                         <div
                           key={idx}
                           data-testid={`faq-item-${idx}`}
-                          className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121829] overflow-hidden shadow-xs transition-colors"
+                          data-open={isOpen ? 'true' : 'false'}
+                          className={`rounded-2xl border backdrop-blur-xl overflow-hidden transition-[border-color,box-shadow] duration-200 ${
+                            isOpen
+                              ? 'border-indigo-400 dark:border-[#F5C451]/60 bg-white dark:bg-[#0D1426]/95 shadow-lg ring-1 ring-indigo-400/20 dark:ring-[#F5C451]/25'
+                              : 'border-slate-200/90 dark:border-white/10 bg-white/95 dark:bg-[#0D1426]/75 shadow-sm hover:border-slate-300 dark:hover:border-white/25'
+                          }`}
                         >
-                          <button
-                            type="button"
-                            onClick={() => setFaqOpenIdx(isOpen ? -1 : idx)}
-                            className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-slate-900 dark:text-zinc-100"
-                          >
-                            <span className="flex items-center gap-3">
-                              <span className="w-6 h-6 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-black flex items-center justify-center shrink-0">
-                                {idx + 1}
+                          <h3 className="m-0">
+                            <button
+                              id={triggerId}
+                              type="button"
+                              aria-expanded={isOpen}
+                              aria-controls={panelId}
+                              onClick={() => setFaqOpenIdx(isOpen ? -1 : idx)}
+                              onKeyDown={(e) => {
+                                const count = faqs.length;
+                                let nextIdx = null;
+                                if (e.key === 'ArrowDown') nextIdx = (idx + 1) % count;
+                                else if (e.key === 'ArrowUp') nextIdx = (idx - 1 + count) % count;
+                                else if (e.key === 'Home') nextIdx = 0;
+                                else if (e.key === 'End') nextIdx = count - 1;
+                                if (nextIdx !== null) {
+                                  e.preventDefault();
+                                  document.getElementById(`faq-trigger-${nextIdx}`)?.focus();
+                                }
+                              }}
+                              className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-slate-900 dark:text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F5C451]"
+                            >
+                              <span className="flex items-center gap-3 min-w-0">
+                                <span
+                                  className={`w-6 h-6 rounded-full text-xs font-black flex items-center justify-center shrink-0 transition-colors ${
+                                    isOpen
+                                      ? 'bg-indigo-600 dark:bg-[#F5C451] text-white dark:text-[#080B14]'
+                                      : 'bg-indigo-50 dark:bg-white/10 text-indigo-700 dark:text-[#F5C451]'
+                                  }`}
+                                >
+                                  {idx + 1}
+                                </span>
+                                <span className="leading-snug">{faq.question}</span>
                               </span>
-                              <span>{faq.question}</span>
-                            </span>
-                            <span className="text-indigo-600 dark:text-amber-400 text-lg flex-shrink-0">
-                              {isOpen ? '−' : '+'}
-                            </span>
-                          </button>
-                          {isOpen && (
-                            <div className="px-5 pb-5 pl-14 text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed border-t border-slate-100 dark:border-white/10 pt-3">
-                              {faq.answer}
+                              <svg
+                                aria-hidden="true"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth={2.4}
+                                className={`w-5 h-5 shrink-0 text-indigo-600 dark:text-[#F5C451] transition-transform duration-300 motion-reduce:transition-none ${
+                                  isOpen ? 'rotate-180' : 'rotate-0'
+                                }`}
+                              >
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
+                              </svg>
+                            </button>
+                          </h3>
+
+                          <div
+                            id={panelId}
+                            role="region"
+                            aria-labelledby={triggerId}
+                            className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${
+                              isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                            }`}
+                          >
+                            <div className="overflow-hidden">
+                              <div className="px-5 pb-5 pl-14 text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed border-t border-slate-100 dark:border-white/10 pt-3">
+                                {faq.answer}
+                              </div>
                             </div>
-                          )}
+                          </div>
                         </div>
                       );
                     })}

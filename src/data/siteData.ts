@@ -163,15 +163,15 @@ export const studentResults = rankerStrategyInsights;
 export const faqsData = [
   {
     question: "What are PARTH 2027, ASTRA 2027, and KARNA 2027?",
-    answer: "They are three color-coded mock tracks designed for sequential JEE 2027 mastery: PARTH 2027 (Green) gives you 20 Part-Syllabus JEE Main tests; ASTRA 2027 (Blue) provides 20 Full-Syllabus JEE Main mocks (300 marks, 3 hrs); KARNA 2027 (Red) provides 20 Full-Syllabus JEE Advanced mocks (Paper 1 & 2)."
+    answer: "PARTH 2027 (Green) is the 20-test Part-Syllabus JEE Main series; ASTRA 2027 (Blue) is the 20-test Full-Syllabus JEE Main mock series (300 marks, 3 hrs); KARNA 2027 (Red) is the 20-test Full-Syllabus JEE Advanced mock series (Paper 1 & 2)."
   },
   {
     question: "Is this JEE 2027 test portal really 100% free?",
-    answer: "Yes — every mock test, step-by-step KaTeX solution, detailed syllabus, chapterwise vault, cutoff explorer, and analytics tool is 100% free forever with zero paywalls or subscriptions under the mentorship of Nelov Mallick (IIT Delhi)."
+    answer: "Yes — every mock test, detailed solution, syllabus, chapterwise vault, video lecture hub, cutoff explorer, and analytics tool is 100% free with zero hidden paywalls under the mentorship of Nelov Mallick (IIT Delhi)."
   },
   {
     question: "Why do I need to log in to start a test? Will I have to log in repeatedly?",
-    answer: "Only a one-time free login is required to open tests so your attempts, detailed analytics, saved question timings, and official leaderboard rank sync securely to your account. You can browse schedules, syllabi, calendars, and cutoffs without logging in, and once signed in you stay logged in across refreshes and sessions."
+    answer: "Only a one-time free login is required to open tests so your attempts, detailed analytics, saved timings, and official leaderboard rank sync securely to your account. You can browse the schedule, syllabi, calendars, and cutoffs without logging in, and once signed in you stay logged in across refreshes and sessions."
   },
   {
     question: "What happens if I close the tab, refresh, or leave mid-test?",
@@ -183,7 +183,7 @@ export const faqsData = [
   },
   {
     question: "How accurate are the Live Percentile, College Predictor, and Crowd Benchmarks?",
-    answer: "Score-to-percentile bands and college closing ranks come directly from official NTA and JoSAA reference data on Cut-Offs & Ranks (shift-dependent indicative estimates). Question-level crowd accuracy (% got it right) and average time spent are calculated anonymously from real submitted student attempts."
+    answer: "Score-to-percentile bands and college closing ranks come directly from official NTA and JoSAA reference data on /cut-offs-ranks (shift-dependent indicative estimates). Question-level crowd accuracy (% got it right) and average time spent are calculated anonymously from real submitted student attempts."
   },
   {
     question: "What if I find a wrong answer key, typo, or unclear diagram in a test?",
@@ -191,7 +191,7 @@ export const faqsData = [
   },
   {
     question: "How is the Live Leaderboard ranked?",
-    answer: "Ranked by highest official marks achieved on each test's submitted attempt (excluding admin QA accounts), updating automatically on submission or answer-key re-grading."
+    answer: "Individual test leaderboards rank students by highest official marks achieved on each submitted attempt, while the homepage podium ranks top performers by cumulative official marks across submitted tests—updating automatically on submission or answer-key re-grading."
   }
 ];
 
