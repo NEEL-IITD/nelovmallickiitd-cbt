@@ -1,6 +1,8 @@
 import React from 'react';
+import { Layers, Target, Flame } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { studentStorage } from '../utils/studentStorage';
+import { getSeriesForTestId } from '../data/testSeriesConfig';
 
 interface MyProgressProps {
   onSelectTest?: (testId: string) => void;
@@ -135,7 +137,17 @@ export const MyProgress: React.FC<MyProgressProps> = ({
                   className="p-5 rounded-2xl border border-slate-200 dark:border-zinc-800 hover:border-indigo-300 dark:hover:border-indigo-800/80 transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-slate-50/50 dark:bg-zinc-900/30"
                 >
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(() => {
+                        const series = getSeriesForTestId(attempt.testId);
+                        const SeriesIcon = series.iconName === 'Target' ? Target : series.iconName === 'Flame' ? Flame : Layers;
+                        return (
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${series.tokens.badgeCombinedClass}`}>
+                            <SeriesIcon className="w-3 h-3" />
+                            <span>{series.name}</span>
+                          </span>
+                        );
+                      })()}
                       <span className="px-2.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-extrabold">
                         {attempt.testCode}
                       </span>

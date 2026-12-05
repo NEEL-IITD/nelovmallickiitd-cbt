@@ -4,7 +4,9 @@
 // ==============================================================================
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { Layers, Target, Flame } from 'lucide-react';
 import { JEE_MAINS_2027_SCHEDULE, FINAL_REVISION_CARD, ScheduleTestItem } from '../data/scheduleData';
+import { TEST_SERIES_CONFIG, getSeriesBySlug, TestSeriesSlug } from '../data/testSeriesConfig';
 import { Tilt3DCard } from './ui/Tilt3DCard';
 import { useAuth } from '../context/AuthContext';
 import { studentStorage } from '../utils/studentStorage';
@@ -58,10 +60,36 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 }) => {
   const { user, isAdmin } = useAuth();
 
+  const readSeriesFromLocation = (): TestSeriesSlug => {
+    try {
+      const hash = String(window.location.hash || '');
+      const qIdx = hash.indexOf('?');
+      const hashQuery = qIdx !== -1 ? hash.slice(qIdx + 1) : '';
+      const params = new URLSearchParams(hashQuery || window.location.search || '');
+      return getSeriesBySlug(params.get('series')).slug;
+    } catch {
+      return 'parth';
+    }
+  };
+
   // Filter & Layout States
+  const [activeSeries, setActiveSeries] = useState<TestSeriesSlug>(readSeriesFromLocation);
   const [selectedPhase, setSelectedPhase] = useState<number | 'all'>('all');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [copiedToast, setCopiedToast] = useState(false);
+
+  useEffect(() => {
+    const syncFromHash = () => setActiveSeries(readSeriesFromLocation());
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
+  }, []);
+
+  const handleSwitchSeries = (slug: TestSeriesSlug) => {
+    setActiveSeries(slug);
+    onNavigate(`#/schedule?series=${slug}`);
+  };
+
+  const activeSeriesObj = getSeriesBySlug(activeSeries);
 
   // Live ticking clock for real-time countdown & auto-unlock
   const [now, setNow] = useState(Date.now());
@@ -323,9 +351,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
           {/* Top Pill Tags */}
           <div className="flex flex-wrap items-center gap-2.5 mb-4">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              JEE Mains 2027 Calendar
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-green-500/20 text-green-300 border border-green-400/30">
+              <span className="w-2 h-2 rounded-full bg-green-400 animate-ping" />
+              PARTH 2027 · Part-Syllabus Hub
             </span>
             <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
               100% Free Forever
@@ -336,17 +364,21 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-4">
-            JEE Mains 2027 (January Attempt)<br className="hidden sm:inline" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300">
-              20-Test Practice Test Mains (PTM) Schedule
+            {activeSeriesObj.name} · Test Series Hub<br className="hidden sm:inline" />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-green-300 via-sky-300 to-rose-300">
+              {activeSeries === 'parth'
+                ? 'PARTH 2027 — Part-Syllabus Schedule (PTM & PTA)'
+                : activeSeries === 'astra'
+                ? 'ASTRA 2027 — JEE Main Full Test Series'
+                : 'KARNA 2027 — JEE Advanced Full Test Series'}
             </span>
           </h1>
 
           {/* Academic Director Quote */}
-          <div className="relative my-6 pl-4 border-l-4 border-indigo-400 text-slate-200 italic text-sm sm:text-base font-medium max-w-3xl leading-relaxed">
-            &ldquo;The 20-Test PTM Series is designed to calibrate your exam temperament, eliminate negative marking, and lock your timing before January 2027. Treat every mock with the sanctity of the actual examination.&rdquo;
-            <div className="not-italic text-xs font-semibold text-indigo-300 mt-2">
-              — Nelov Mallick, Academic Director & Mentor (IIT Delhi)
+          <div className="relative my-6 pl-4 border-l-4 border-green-400 text-slate-200 italic text-sm sm:text-base font-medium max-w-3xl leading-relaxed">
+            &ldquo;The PARTH, ASTRA, and KARNA 2027 tracks give you a complete progression from part-syllabus mastery to full-syllabus Mains and Advanced simulation.&rdquo;
+            <div className="not-italic text-xs font-semibold text-green-300 mt-2">
+              — Nelov Mallick, Academic Director &amp; Mentor (IIT Delhi)
             </div>
           </div>
 
@@ -394,6 +426,83 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </div>
         </div>
 
+        {/* 3-Track Color-Coded Series Switcher (PARTH Green / ASTRA Blue / KARNA Red) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 no-print">
+          {TEST_SERIES_CONFIG.map((series) => {
+            const isActive = activeSeries === series.slug;
+            const SeriesIcon = series.iconName === 'Target' ? Target : series.iconName === 'Flame' ? Flame : Layers;
+            return (
+              <button
+                key={series.id}
+                type="button"
+                onClick={() => handleSwitchSeries(series.slug)}
+                className={`text-left rounded-2xl p-4 sm:p-5 border transition-all flex flex-col justify-between gap-2 ${
+                  isActive
+                    ? `${series.tokens.activeTabClass} ring-2 ring-offset-2 dark:ring-offset-[#080B14] ring-current`
+                    : `bg-white dark:bg-zinc-900/90 border-slate-200 dark:border-zinc-800 ${series.tokens.topBorderClass} ${series.tokens.cardHoverBorderClass}`
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className={`w-8 h-8 rounded-xl flex items-center justify-center ${isActive ? 'bg-white/20 text-white' : series.tokens.iconBgClass}`}>
+                      <SeriesIcon className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <div className={`text-sm font-black tracking-tight ${isActive ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
+                        {series.name}
+                      </div>
+                      <div className={`text-[11px] font-semibold ${isActive ? 'text-white/90' : 'text-slate-500 dark:text-zinc-400'}`}>
+                        {series.tagline}
+                      </div>
+                    </div>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${isActive ? 'bg-white/20 text-white border-white/30' : series.tokens.badgeCombinedClass}`}>
+                    {series.status === 'active' ? 'Active' : 'Coming Soon'}
+                  </span>
+                </div>
+                <div className={`text-[11px] font-medium ${isActive ? 'text-white/90' : 'text-slate-600 dark:text-zinc-400'}`}>
+                  {series.summaryStats}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {activeSeries !== 'parth' ? (
+          <div className={`rounded-3xl p-8 sm:p-10 bg-white dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 ${activeSeriesObj.tokens.topBorderClass} shadow-lg space-y-5 mb-12`}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className={`px-3 py-1 rounded-full text-xs font-extrabold border ${activeSeriesObj.tokens.badgeCombinedClass}`}>
+                {activeSeriesObj.name} · {activeSeriesObj.tagline}
+              </span>
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
+                100% Free · Curated by Nelov Mallick (IIT Delhi)
+              </span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+              {activeSeriesObj.name}: {activeSeriesObj.subtitle}
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-zinc-300 max-w-3xl leading-relaxed">
+              {activeSeriesObj.description} Papers for this full-syllabus track are scheduled for release once the core part-syllabus cycle completes. Meanwhile, attempt live tests in <strong>PARTH 2027</strong>.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => handleSwitchSeries('parth')}
+                className="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow-sm transition-all"
+              >
+                Explore Active PARTH 2027 Mocks →
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate(activeSeries === 'karna' ? '#/test/jee-advanced/pta-04' : '#/test/jee-mains/ptm-01')}
+                className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all ${activeSeriesObj.tokens.buttonClass}`}
+              >
+                {activeSeries === 'karna' ? 'Try Live Adv PTA 04 →' : 'Try Live Main PTM 01 →'}
+              </button>
+            </div>
+          </div>
+        ) : (
+        <>
         {/* Phase Filter Tabs & View Mode Switcher */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-8 no-print">
           
@@ -488,7 +597,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   key={item.id}
                   maxTilt={8}
                   perspective={1100}
-                  className="print-card rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md p-6 shadow-md hover:shadow-xl dark:shadow-zinc-950/50 transition-all flex flex-col justify-between"
+                  className="print-card rounded-3xl border border-slate-200 dark:border-zinc-800 border-t-4 border-t-green-600 dark:border-t-green-500 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md p-6 shadow-md hover:shadow-xl dark:shadow-zinc-950/50 transition-all flex flex-col justify-between"
                 >
                   <div>
                     {/* Top Meta Strip: Phase Pill + Event Tag */}
@@ -833,6 +942,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             Open Formula Vault & Resources →
           </button>
         </div>
+        </>
+        )}
 
       </div>
 

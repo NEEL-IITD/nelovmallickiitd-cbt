@@ -442,7 +442,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const searchItems = useMemo<SearchEntry[]>(() => {
     const navs: SearchEntry[] = [
       { id: 'n_home', kind: 'Tab', title: 'Dashboard Home', subtitle: 'Overview, KPIs & Quick Launch', keywords: 'home dashboard overview', badgeClass: 'bg-indigo-500/20 text-indigo-400', hash: '#/dashboard' },
-      { id: 'n_tests', kind: 'Tab', title: 'Mock Tests & Schedule', subtitle: 'PTM 01–20 + Live PTA 04–06', keywords: 'mock tests ptm schedule', badgeClass: 'bg-blue-500/20 text-blue-400', hash: '#/dashboard/tests' },
+      { id: 'n_tests', kind: 'Tab', title: 'PARTH · ASTRA · KARNA 2027', subtitle: 'Part-Syllabus & Full Mock Series', keywords: 'parth astra karna mock tests ptm schedule', badgeClass: 'bg-green-500/20 text-green-400', hash: '#/dashboard/tests' },
       { id: 'n_score', kind: 'Perf', title: 'SCORE · Test History', subtitle: 'Marks, Rank Est & Review', keywords: 'score marks attempts', badgeClass: 'bg-emerald-500/20 text-emerald-400', hash: '#/dashboard/performance/score' },
       { id: 'n_analysis', kind: 'Perf', title: 'Analysis · Subject Diagnostics', subtitle: 'Subject accuracy & Time-Sink overview', keywords: 'analysis performance time', badgeClass: 'bg-emerald-500/20 text-emerald-400', hash: '#/dashboard/performance/analysis' },
       { id: 'n_mistakes', kind: 'Perf', title: 'Mistakes · Re-Practice Queue', subtitle: 'Auto-collected wrong & skipped questions', keywords: 'mistakes wrong revision', badgeClass: 'bg-rose-500/20 text-rose-400', hash: '#/dashboard/performance/mistakes' },
@@ -711,9 +711,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         >
           <span className="flex items-center gap-3 min-w-0">
             <ClipboardCheck className="w-[18px] h-[18px] shrink-0" />
-            {!sidebarCollapsed && <span className="text-[13px] truncate">Mock Tests</span>}
+            {!sidebarCollapsed && <span className="text-[13px] truncate">Test Series</span>}
           </span>
-          {!sidebarCollapsed && <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/10">20 PTM</span>}
+          {!sidebarCollapsed && <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-green-500/20 text-green-400">PARTH</span>}
         </button>
 
         <div className="space-y-1">
@@ -1032,7 +1032,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </p>
                 <div className="flex flex-wrap gap-3 mt-4">
                   <button type="button" onClick={() => onNavigate('#/dashboard/tests')} className="px-5 py-2.5 rounded-xl bg-white text-indigo-700 font-black text-xs flex items-center gap-1.5">
-                    Attempt Mock Tests <ArrowRight className="w-4 h-4" />
+                    Open PARTH 2027 Test Series <ArrowRight className="w-4 h-4" />
                   </button>
                   <button type="button" onClick={() => onNavigate('#/dashboard/trackers')} className="px-4 py-2.5 rounded-xl bg-white/10 text-white border border-white/20 font-bold text-xs">
                     83-Chapter Tracker

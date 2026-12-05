@@ -640,14 +640,17 @@
           const sp = new URLSearchParams(window.location.search || '');
           const hParts = String(window.location.hash || '').split('?');
           const hp = hParts.length > 1 ? new URLSearchParams(hParts[1]) : null;
-          rawDest = sp.get('redirect') || sp.get('from') || hp?.get('redirect') || hp?.get('from') || sessionStorage.getItem(REDIRECT_KEY) || '';
+          rawDest = sp.get('redirect') || sp.get('from') || sp.get('next') || hp?.get('redirect') || hp?.get('from') || hp?.get('next') || sessionStorage.getItem(REDIRECT_KEY) || localStorage.getItem(REDIRECT_KEY) || '';
         } catch (e) {}
       }
       const sanitized = sanitizeHashRedirect(rawDest);
       const destination = (!rawDest || sanitized === '#/' || sanitized === '#' || sanitized.startsWith('#/login') || sanitized.startsWith('#/signup'))
         ? '#/schedule'
         : sanitized;
-      sessionStorage.setItem(REDIRECT_KEY, destination);
+      try {
+        sessionStorage.setItem(REDIRECT_KEY, destination);
+        localStorage.setItem(REDIRECT_KEY, destination);
+      } catch (e) {}
 
       if (this.isCloudConnected()) {
         const cleanPath = destination.startsWith('#/') ? ('/' + destination.slice(2).split('?')[0]) : '/schedule';
@@ -937,6 +940,7 @@
         localStorage.removeItem(SESSION_KEY);
         localStorage.removeItem('nelov_test_student_override');
         sessionStorage.removeItem(REDIRECT_KEY);
+        localStorage.removeItem(REDIRECT_KEY);
         window.dispatchEvent(new CustomEvent('nelov_auth_changed', { detail: { user: null } }));
       } catch (e) {}
     }
@@ -987,6 +991,56 @@
       } catch (e) {}
     },
 
+    async startSession(userId, testId, sessionMeta = {}) {
+      if (!userId || !testId) return null;
+      const nowIso = new Date().toISOString();
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const existingLocal = this.getSession(userId, testId) || {};
+      let draftId = sessionMeta.cloudDraftId || existingLocal.cloudDraftId;
+      if (!draftId || !uuidRegex.test(draftId)) {
+        draftId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : undefined;
+      }
+
+      const initialDraft = {
+        ...existingLocal,
+        ...sessionMeta,
+        cloudDraftId: draftId,
+        testId,
+        startedAt: existingLocal.startedAt || sessionMeta.startedAt || nowIso,
+        expiresAt: existingLocal.expiresAt || sessionMeta.expiresAt || new Date(Date.now() + 180 * 60 * 1000).toISOString(),
+        responses: existingLocal.responses || sessionMeta.responses || {},
+        statuses: existingLocal.statuses || sessionMeta.statuses || {},
+        questionTimings: existingLocal.questionTimings || existingLocal.questionTimes || {},
+        updatedAt: nowIso
+      };
+      try {
+        localStorage.setItem(`nelov_${userId}_session_${testId}`, JSON.stringify(initialDraft));
+      } catch (e) {}
+
+      await this._upsertInProgressDraftToCloud(userId, testId, initialDraft);
+      return initialDraft;
+    },
+
+    async flushSessionNow(userId, testId, sessionData) {
+      if (!userId || !testId) return;
+      const key = `${userId}:${testId}`;
+      if (this._draftTimers[key]) {
+        clearTimeout(this._draftTimers[key]);
+        delete this._draftTimers[key];
+      }
+      const existingLocal = this.getSession(userId, testId) || {};
+      const stamped = {
+        ...existingLocal,
+        ...(sessionData || {}),
+        testId,
+        updatedAt: new Date().toISOString()
+      };
+      try {
+        localStorage.setItem(`nelov_${userId}_session_${testId}`, JSON.stringify(stamped));
+      } catch (e) {}
+      await this._upsertInProgressDraftToCloud(userId, testId, stamped);
+    },
+
     _scheduleSessionCloudSync(userId, testId, stamped) {
       if (typeof window === 'undefined') return;
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -994,76 +1048,246 @@
 
       const key = `${userId}:${testId}`;
       if (this._draftTimers[key]) clearTimeout(this._draftTimers[key]);
-      this._draftTimers[key] = setTimeout(async () => {
-        try {
-          emitSyncStatus('saving', 'Syncing CBT session');
-          const { data: sessData } = await supabaseClient.auth.getSession();
-          const authUid = sessData?.session?.user?.id;
-          if (!authUid || !uuidRegex.test(authUid)) return;
+      this._draftTimers[key] = setTimeout(() => {
+        this._upsertInProgressDraftToCloud(userId, testId, stamped).catch(() => {});
+      }, 1500);
+    },
 
-          const canon = this._canonicalizeTestKey(testId, stamped.testCode);
-          let draftId = stamped.cloudDraftId;
-          if (!draftId || !uuidRegex.test(draftId)) {
-            const { data: existingDraft } = await supabaseClient
-              .from('test_attempts')
-              .select('id')
-              .eq('user_id', authUid)
-              .eq('test_id', canon.testId)
-              .eq('status', 'in_progress')
-              .maybeSingle();
-            draftId = existingDraft?.id || (typeof crypto !== 'undefined' && crypto.randomUUID
-              ? crypto.randomUUID()
-              : undefined);
-            if (draftId) {
-              stamped.cloudDraftId = draftId;
-              try {
-                localStorage.setItem(`nelov_${userId}_session_${testId}`, JSON.stringify(stamped));
-              } catch (e) {}
-            }
-          }
+    async _upsertInProgressDraftToCloud(userId, testId, stamped) {
+      if (typeof window === 'undefined' || !window.authService?.isCloudConnected() || !supabaseClient) return;
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(String(userId))) return;
+      try {
+        emitSyncStatus('saving', 'Syncing CBT session');
+        const { data: sessData } = await supabaseClient.auth.getSession();
+        const authUid = sessData?.session?.user?.id;
+        if (!authUid || !uuidRegex.test(authUid)) return;
 
-          const rawStatuses = stamped.statuses || {};
-          const markedOnlyList = Object.keys(rawStatuses).filter((k) => rawStatuses[k] === 'marked' || rawStatuses[k] === 'marked_answered');
-          const draftPayload = {
-            ...(draftId ? { id: draftId } : {}),
-            user_id: authUid,
-            test_id: canon.testId,
-            exam_type: canon.examType,
-            test_type: canon.testType,
-            status: 'in_progress',
-            code: canon.code,
-            responses: stamped.responses || {},
-            time_taken_seconds: stamped.timeSpentSeconds ?? 0,
-            time_per_question: stamped.questionTimings || {},
-            question_timings: stamped.questionTimings || {},
-            obtained_marks: 0,
-            total_marks: stamped.totalMaxMarks || 300,
-            percentage: 0,
-            accuracy: 0,
-            mistake_tags: {
-              ...(stamped.mistakeTags || {}),
-              question_statuses: rawStatuses,
-              marked_for_review: markedOnlyList,
-              time_remaining_seconds: stamped.timeLeft ?? stamped.timeLeftSeconds ?? stamped.timeRemainingSeconds ?? null,
-              draft_current_q_index: stamped.currentQIndex ?? 0,
-              draft_exam_end_time: stamped.examEndTime ?? null
-            },
-            updated_at: new Date().toISOString()
-          };
-
-          let { error } = await supabaseClient
+        const canon = this._canonicalizeTestKey(testId, stamped.testCode);
+        let draftId = stamped.cloudDraftId;
+        if (!draftId || !uuidRegex.test(draftId)) {
+          const { data: existingDraft } = await supabaseClient
             .from('test_attempts')
-            .upsert(draftPayload, { onConflict: 'id' });
-          if (error && (error.status === 400 || error.code === '42703' || /column|schema cache/i.test(error.message || ''))) {
-            ['question_timings', 'test_type', 'updated_at', 'time_taken_seconds'].forEach((col) => {
-              if (col in draftPayload && String(error.message || '').includes(col)) delete draftPayload[col];
-            });
-            const resRetry = await supabaseClient.from('test_attempts').upsert(draftPayload, { onConflict: 'id' });
-            error = resRetry.error;
+            .select('*')
+            .eq('user_id', authUid)
+            .eq('test_id', canon.testId)
+            .eq('status', 'in_progress')
+            .maybeSingle();
+          draftId = existingDraft?.id || ((typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : undefined);
+          if (draftId) {
+            stamped.cloudDraftId = draftId;
+            try {
+              const latestRaw = localStorage.getItem(`nelov_${userId}_session_${testId}`);
+              const mergedLocal = latestRaw ? { ...JSON.parse(latestRaw), cloudDraftId: draftId } : stamped;
+              localStorage.setItem(`nelov_${userId}_session_${testId}`, JSON.stringify(mergedLocal));
+            } catch (e) {}
           }
-          if (!error) emitSyncStatus('saved', 'Session synced');
+        }
+
+        const nowIso = new Date().toISOString();
+        const rawStatuses = stamped.statuses || {};
+        const markedOnlyList = Object.keys(rawStatuses).filter((k) => rawStatuses[k] === 'marked' || rawStatuses[k] === 'marked_answered');
+        const draftPayload = {
+          ...(draftId ? { id: draftId } : {}),
+          user_id: authUid,
+          test_id: canon.testId,
+          exam_type: canon.examType,
+          test_type: canon.testType,
+          status: 'in_progress',
+          code: canon.code,
+          student_name: stamped.candidateName || stamped.studentName || window.authService?.getCurrentUser()?.name || 'JEE Aspirant',
+          responses: stamped.responses || {},
+          time_taken_seconds: stamped.timeSpentSeconds ?? stamped.timeTakenSeconds ?? 0,
+          time_per_question: stamped.questionTimings || {},
+          question_timings: stamped.questionTimings || {},
+          obtained_marks: Number(stamped.provisionalMarks ?? 0),
+          total_marks: Number(stamped.totalMaxMarks ?? 300),
+          percentage: Number(stamped.provisionalPercentage ?? 0),
+          accuracy: Number(stamped.provisionalAccuracy ?? 0),
+          subject_breakdown: stamped.provisionalSubjectStats || {},
+          mistake_tags: {
+            ...(stamped.mistakeTags || {}),
+            question_statuses: rawStatuses,
+            marked_for_review: markedOnlyList,
+            time_remaining_seconds: stamped.timeLeft ?? stamped.timeLeftSeconds ?? stamped.timeRemainingSeconds ?? null,
+            draft_current_q_index: stamped.currentQIndex ?? 0,
+            draft_exam_end_time: stamped.examEndTime ?? null
+          },
+          started_at: stamped.startedAt || nowIso,
+          last_saved_at: nowIso,
+          expires_at: stamped.expiresAt || (stamped.examEndTime ? new Date(stamped.examEndTime).toISOString() : new Date(Date.now() + 180 * 60 * 1000).toISOString()),
+          updated_at: nowIso
+        };
+
+        let { error } = await supabaseClient
+          .from('test_attempts')
+          .upsert(draftPayload, { onConflict: 'id' });
+        for (let rTry = 0; rTry < 4 && error && (error.status === 400 || error.code === '42703' || error.code === 'PGRST204' || /column|schema cache/i.test(error.message || '')); rTry++) {
+          ['student_name', 'started_at', 'last_saved_at', 'expires_at', 'submission_reason'].forEach((col) => {
+            if (col in draftPayload) delete draftPayload[col];
+          });
+          ['question_timings', 'test_type', 'updated_at', 'time_taken_seconds'].forEach((col) => {
+            if (col in draftPayload && String(error.message || '').includes(col)) delete draftPayload[col];
+          });
+          const resRetry = await supabaseClient.from('test_attempts').upsert(draftPayload, { onConflict: 'id' });
+          error = resRetry.error;
+        }
+        if (!error) emitSyncStatus('saved', 'Session synced');
+      } catch (e) {}
+    },
+
+    queuePendingAutoSubmit(payload) {
+      if (!payload || !payload.testId) return;
+      try {
+        const key = 'nelov_pending_auto_submit_v1';
+        const raw = localStorage.getItem(key);
+        const list = raw ? JSON.parse(raw) : [];
+        const arr = Array.isArray(list) ? list : [];
+        const filtered = arr.filter((item) => !(item.testId === payload.testId && item.userId === payload.userId));
+        filtered.push({ ...payload, queuedAt: new Date().toISOString() });
+        localStorage.setItem(key, JSON.stringify(filtered));
+      } catch (e) {}
+    },
+
+    clearPendingAutoSubmit(testId, userId) {
+      try {
+        const key = 'nelov_pending_auto_submit_v1';
+        const raw = localStorage.getItem(key);
+        if (!raw) return;
+        const list = JSON.parse(raw);
+        if (!Array.isArray(list)) return;
+        const next = list.filter((item) => {
+          if (testId && item.testId !== testId) return true;
+          if (userId && item.userId && item.userId !== userId) return true;
+          return false;
+        });
+        if (next.length > 0) localStorage.setItem(key, JSON.stringify(next));
+        else localStorage.removeItem(key);
+      } catch (e) {}
+    },
+
+    async flushPendingAutoSubmits(userObj) {
+      if (typeof window === 'undefined' || !window.authService?.isCloudConnected() || !supabaseClient) {
+        return { submitted: 0, results: [] };
+      }
+      const key = 'nelov_pending_auto_submit_v1';
+      let items = [];
+      try {
+        const raw = localStorage.getItem(key);
+        items = raw ? JSON.parse(raw) : [];
+      } catch (e) {}
+      if (!Array.isArray(items) || items.length === 0) return { submitted: 0, results: [] };
+
+      let token = '';
+      let uid = userObj?.id || '';
+      try {
+        const { data: sessData } = await supabaseClient.auth.getSession();
+        token = sessData?.session?.access_token || '';
+        uid = uid || sessData?.session?.user?.id || '';
+      } catch (e) {}
+      if (!token) return { submitted: 0, results: [] };
+
+      const remaining = [];
+      const results = [];
+      for (const item of items) {
+        if (!item || !item.testId) continue;
+        if (item.userId && uid && item.userId !== uid) {
+          remaining.push(item);
+          continue;
+        }
+        try {
+          const resp = await fetch('/api/tests/auto-submit', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              ...item,
+              reason: item.reason || 'abandoned_sync'
+            })
+          });
+          if (resp.ok) {
+            const json = await resp.json().catch(() => ({}));
+            results.push(json);
+            if (uid) {
+              try { localStorage.removeItem(`nelov_${uid}_session_${item.testId}`); } catch (e) {}
+              this.fetchAttemptsFromCloud(uid).catch(() => {});
+            }
+          } else if (resp.status >= 400 && resp.status < 500 && resp.status !== 401 && resp.status !== 429) {
+            // Drop malformed client item permanently
+          } else {
+            remaining.push(item);
+          }
+        } catch (e) {
+          remaining.push(item);
+        }
+      }
+
+      try {
+        if (remaining.length > 0) localStorage.setItem(key, JSON.stringify(remaining));
+        else localStorage.removeItem(key);
+      } catch (e) {}
+
+      if (results.length > 0 && typeof window !== 'undefined') {
+        try {
+          window.dispatchEvent(new CustomEvent('nelov_auto_submit_recovered', { detail: { results } }));
         } catch (e) {}
-      }, 1400);
+      }
+      return { submitted: results.length, results };
+    },
+
+    async getCompletedAttemptForTest(userId, testId) {
+      if (!userId || !testId) return null;
+      const canon = this._canonicalizeTestKey(testId);
+      const localList = this.getAttempts(userId) || [];
+      const localFound = localList.find((a) => {
+        if (!a || a.status === 'in_progress') return false;
+        const aCanon = this._canonicalizeTestKey(a.testId, a.testCode);
+        return aCanon.testId === canon.testId;
+      });
+      if (localFound) return localFound;
+
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (window.authService?.isCloudConnected() && supabaseClient && uuidRegex.test(String(userId))) {
+        try {
+          const { data } = await supabaseClient
+            .from('test_attempts')
+            .select('*')
+            .eq('user_id', userId)
+            .in('test_id', [canon.testId, `ptm-${canon.testId.slice(-2)}`, `pta-${canon.testId.slice(-2)}`])
+            .in('status', ['completed', 'submitted'])
+            .order('submitted_at', { ascending: false })
+            .limit(1);
+          if (Array.isArray(data) && data.length > 0) {
+            const d = data[0];
+            const mTags = d.mistake_tags || {};
+            return {
+              id: d.id,
+              testId: d.test_id,
+              testCode: d.code,
+              testTitle: `${d.exam_type} – ${d.code} Mock Test`,
+              examType: d.exam_type,
+              status: d.status || 'submitted',
+              submissionReason: d.submission_reason || mTags.submission_reason || 'manual',
+              submissionTrigger: mTags.submission_trigger || d.submission_reason || 'manual',
+              totalMarksScored: Number(d.obtained_marks || 0),
+              totalMaxMarks: Number(d.total_marks || 300),
+              percentage: Number(d.percentage || 0),
+              accuracy: Number(d.accuracy || 0),
+              timeTakenSeconds: Number(d.time_taken_seconds || 0),
+              completedAt: d.submitted_at,
+              responses: d.responses || {},
+              questionTimings: d.question_timings || d.time_per_question || {},
+              questionStatuses: mTags.question_statuses || {},
+              regradedAt: d.regraded_at || mTags.regraded_at || null
+            };
+          }
+        } catch (e) {}
+      }
+      return null;
     },
 
     getSession(userId, testId) {
@@ -1217,16 +1441,21 @@
 
       // 2. Cloud sync to Supabase public.test_attempts with profile pre-check and retry
       if (window.authService?.isCloudConnected() && supabaseClient && uuidRegex.test(effectiveUserId)) {
-        // Pre-check / upsert student profile so foreign key constraint test_attempts_user_id_fkey is satisfied
+        // Pre-check / upsert student profile only when email or contact is available (satisfies check_email_or_contact)
         try {
-          const profileName = attemptRecord.candidateName || attemptRecord.studentName || 'JEE Aspirant';
-          const profileEmail = attemptRecord.email || attemptRecord.studentEmail || null;
-          await supabaseClient.from('profiles').upsert({
-            id: effectiveUserId,
-            full_name: profileName,
-            email: profileEmail,
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'id', ignoreDuplicates: true });
+          const activeUsr = window.authService?.getCurrentUser?.();
+          const profileName = attemptRecord.candidateName || attemptRecord.studentName || activeUsr?.name || 'JEE Aspirant';
+          const profileEmail = attemptRecord.email || attemptRecord.studentEmail || activeUsr?.email || null;
+          const profilePhone = attemptRecord.contactNumber || activeUsr?.contactNumber || null;
+          if (profileEmail || profilePhone) {
+            await supabaseClient.from('profiles').upsert({
+              id: effectiveUserId,
+              full_name: profileName,
+              ...(profileEmail ? { email: profileEmail } : {}),
+              ...(profilePhone ? { contact_number: profilePhone } : {}),
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'id', ignoreDuplicates: true });
+          }
         } catch (pe) {
           console.warn('[Supabase] profile pre-check notice:', pe);
         }
@@ -1235,13 +1464,18 @@
         const obtainedMarksNum = Number(attemptRecord.totalMarksScored ?? attemptRecord.obtainedMarks ?? 0);
         const totalMarksNum = Number(attemptRecord.totalMaxMarks ?? attemptRecord.totalMarks ?? 300);
         const testTypeVal = canonicalTestId.includes('chapter') ? 'chapter_exercise' : 'mock';
+        const submissionReasonVal = attemptRecord.submissionReason || (attemptRecord.submissionTrigger === 'timeout' ? 'timer_expired' : attemptRecord.submissionTrigger) || 'manual';
+        const nowIso = new Date().toISOString();
+        const resolvedStudentName = attemptRecord.candidateName || attemptRecord.studentName || window.authService?.getCurrentUser()?.name || 'JEE Aspirant';
         const payload = {
           id: attemptUuid,
           user_id: effectiveUserId,
           test_id: canonicalTestId,
           exam_type: attemptRecord.examType || (canonicalTestId.includes('mains') ? 'JEE Mains' : 'JEE Advanced'),
           test_type: testTypeVal,
-          status: 'completed',
+          status: 'submitted',
+          submission_reason: submissionReasonVal,
+          student_name: resolvedStudentName,
           code: canonicalCode,
           obtained_marks: obtainedMarksNum,
           total_marks: totalMarksNum,
@@ -1253,20 +1487,27 @@
           responses: attemptRecord.responses || {},
           time_per_question: attemptRecord.questionTimings || attemptRecord.question_timings || attemptRecord.timePerQuestion || {},
           question_timings: attemptRecord.questionTimings || attemptRecord.question_timings || attemptRecord.timePerQuestion || {},
-          mistake_tags: this._buildAttemptMistakeTags(attemptRecord),
-          submitted_at: attemptRecord.completedAt || attemptRecord.submittedAt || new Date().toISOString(),
-          updated_at: new Date().toISOString()
+          mistake_tags: this._buildAttemptMistakeTags(attemptRecord, { submission_reason: submissionReasonVal }),
+          submitted_at: attemptRecord.completedAt || attemptRecord.submittedAt || nowIso,
+          last_saved_at: nowIso,
+          updated_at: nowIso
         };
 
         emitSyncStatus('saving', 'Saving test attempt');
         let savedCloud = false;
-        for (let tryIdx = 0; tryIdx < 3; tryIdx++) {
+        for (let tryIdx = 0; tryIdx < 5; tryIdx++) {
           try {
             const { data, error } = await supabaseClient.from('test_attempts').upsert(payload, { onConflict: 'id' });
             if (error) {
               console.warn(`[Supabase] saveAttempt try ${tryIdx + 1} warning:`, error.message);
-              // Fallback: If DB schema is missing additive columns yet, strip only columns named by error message
-              if (error.status === 400 || error.code === '42703' || /column|schema cache/i.test(error.message || '')) {
+              if (/chk_test_attempts_status/i.test(error.message || '') || /check constraint/i.test(error.message || '')) {
+                payload.status = 'completed';
+              }
+              // Fallback: If DB schema is missing additive columns yet, strip all additive lifecycle columns + named columns
+              if (error.status === 400 || error.code === '42703' || error.code === 'PGRST204' || /column|schema cache/i.test(error.message || '')) {
+                ['submission_reason', 'student_name', 'last_saved_at', 'started_at', 'expires_at'].forEach((col) => {
+                  if (col in payload) delete payload[col];
+                });
                 ['question_timings', 'test_type', 'updated_at', 'time_taken_seconds'].forEach((col) => {
                   if (col in payload && String(error.message || '').includes(col)) {
                     delete payload[col];
@@ -1579,7 +1820,7 @@
             const { data: pageRows, error: pageErr } = await supabaseClient
               .from('test_attempts')
               .select('*')
-              .eq('status', 'completed')
+              .in('status', ['completed', 'submitted'])
               .not('submitted_at', 'is', null)
               .order('submitted_at', { ascending: false })
               .range(offset, offset + PAGE_SIZE - 1);
@@ -1802,7 +2043,7 @@
           const res = await supabaseClient
             .from('test_attempts')
             .select('id', { count: 'exact', head: true })
-            .eq('status', 'completed')
+            .in('status', ['completed', 'submitted'])
             .not('submitted_at', 'is', null);
           if (!res.error && typeof res.count === 'number') exactCompletedCount = res.count;
           const ipRes = await supabaseClient
@@ -1913,6 +2154,7 @@
               examType: d.exam_type,
               testType: d.test_type || (String(d.test_id || '').includes('chapter') ? 'chapter_exercise' : 'mock'),
               status: d.status || 'completed',
+              submissionReason: d.submission_reason || mTags.submission_reason || mTags.submission_trigger || 'manual',
               totalMarksScored: Number(d.obtained_marks),
               totalMaxMarks: Number(d.total_marks),
               percentage: Number(d.percentage),
@@ -2713,6 +2955,19 @@
 
       if (window.authService.isCloudConnected() && supabaseClient) {
         try {
+          // Finalize any stale/expired 'in_progress' rows before fetching rankings
+          if (!this._finalizeRpcMissing) {
+            try {
+              const finRes = await Promise.race([
+                supabaseClient.rpc('finalize_stale_attempts', { p_test_id: canonicalId }),
+                new Promise((r) => setTimeout(() => r({ timedOut: true }), 900))
+              ]);
+              if (finRes?.error && (finRes.error.status === 404 || finRes.error.code === 'PGRST202' || finRes.error.code === '42883' || /schema cache|does not exist/i.test(finRes.error.message || ''))) {
+                this._finalizeRpcMissing = true;
+              }
+            } catch (fe) {}
+          }
+
           const { data, error } = await supabaseClient.rpc('get_test_leaderboard', { p_test_id: canonicalId });
           if (!error && data) {
             const mapEntry = e => ({
@@ -2726,6 +2981,7 @@
               timeTakenSeconds: Number(e.time_taken_seconds ?? e.timeTakenSeconds ?? 0),
               submittedAt: e.submitted_at || e.submittedAt,
               attemptedInLiveWindow: Boolean(e.attempted_in_live_window),
+              submissionReason: e.submission_reason || e.submissionReason || 'manual',
               isCurrentUser: Boolean(e.is_current_user)
             });
 
@@ -2733,11 +2989,11 @@
             const rawAll = Array.isArray(data.all_entries) ? data.all_entries : [];
             const rawEntries = Array.isArray(data.entries) && data.entries.length > 0
               ? data.entries
-              : (rawTop5.length > 0 ? rawTop5 : rawAll);
+              : (rawAll.length > 0 ? rawAll : rawTop5);
 
             const top5 = (rawTop5.length > 0 ? rawTop5 : rawEntries.slice(0, 5)).map(mapEntry);
-            const allEntries = rawAll.map(mapEntry);
-            const entries = rawEntries.map(mapEntry);
+            const allEntries = (rawAll.length > 0 ? rawAll : rawEntries).map(mapEntry);
+            const entries = (rawAll.length > 0 ? rawAll : rawEntries).map(mapEntry);
 
             return {
               locked: false,
@@ -3365,7 +3621,7 @@
         });
       }
 
-      const saved = sessionStorage.getItem(REDIRECT_KEY);
+      const saved = sessionStorage.getItem(REDIRECT_KEY) || localStorage.getItem(REDIRECT_KEY);
       const isRecoveryUrl = typeof window !== 'undefined' && (
         window.location.pathname.toLowerCase() === '/reset-password' ||
         String(window.location.hash || '').toLowerCase().includes('reset-password') ||
@@ -3374,19 +3630,46 @@
         String(window.location.search || '').toLowerCase().includes('type=recovery')
       );
       if (saved && !isRecoveryUrl) {
-        sessionStorage.removeItem(REDIRECT_KEY);
+        try {
+          sessionStorage.removeItem(REDIRECT_KEY);
+          localStorage.removeItem(REDIRECT_KEY);
+        } catch (e) {}
         window.location.hash = saved;
       }
     };
 
-    // Immediately check session on init
-    supabaseClient.auth.getSession().then(async ({ data: { session } }) => {
+    // Immediately check session on init (wait cleanly, validate stale tokens without kicking offline users)
+    supabaseClient.auth.getSession().then(async ({ data: { session }, error }) => {
       if (session) {
         await processSession(session);
+      } else {
+        const hasSbToken = Boolean(typeof window !== 'undefined' && localStorage.getItem('nelov_supabase_auth_token'));
+        const isRevoked = Boolean(error && /invalid|expired|revoked|refresh_token_not_found/i.test(String(error.message || '')));
+        if (isRevoked || !hasSbToken) {
+          if (localStorage.getItem(SESSION_KEY)) {
+            window.authService.logOut({ skipSupabaseSignOut: true });
+          }
+        }
       }
     }).catch(err => console.warn('getSession init error:', err)).finally(() => {
       markAuthReady();
     });
+
+    // Multi-tab real-time session synchronization (sign in / sign out across open tabs)
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === SESSION_KEY) {
+          try {
+            const parsed = ev.newValue ? JSON.parse(ev.newValue) : null;
+            window.dispatchEvent(new CustomEvent('nelov_auth_changed', { detail: { user: parsed } }));
+          } catch (e) {}
+        } else if (ev.key === 'nelov_supabase_auth_token' && ev.newValue && supabaseClient?.auth?.getSession) {
+          supabaseClient.auth.getSession().then(({ data }) => {
+            if (data?.session) processSession(data.session);
+          }).catch(() => {});
+        }
+      });
+    }
 
     // Handle all auth state events (never flip loading/unmount on token refresh)
     supabaseClient.auth.onAuthStateChange(async (event, session) => {

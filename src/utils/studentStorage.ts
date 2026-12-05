@@ -1057,10 +1057,24 @@ export const studentStorage = {
     }
   },
 
+  _finalizeRpcMissing: false,
+
   async getTestLeaderboard(testId: string): Promise<LeaderboardResult> {
     const canonicalId = canonicalizeLeaderboardTestId(testId);
     if (isSupabaseConfigured && supabase) {
       try {
+        if (!this._finalizeRpcMissing) {
+          try {
+            const finRes: any = await Promise.race([
+              supabase.rpc('finalize_stale_attempts', { p_test_id: canonicalId }),
+              new Promise((r) => setTimeout(() => r({ timedOut: true }), 900))
+            ]);
+            if (finRes?.error && (finRes.error.status === 404 || finRes.error.code === 'PGRST202' || finRes.error.code === '42883' || /schema cache|does not exist/i.test(finRes.error.message || ''))) {
+              this._finalizeRpcMissing = true;
+            }
+          } catch {}
+        }
+
         const { data, error } = await supabase.rpc('get_test_leaderboard', { p_test_id: canonicalId });
         if (!error && data) {
           const mapEntry = (e: any): LeaderboardEntry => ({
@@ -1074,6 +1088,7 @@ export const studentStorage = {
             timeTakenSeconds: Number(e.time_taken_seconds ?? 0),
             submittedAt: e.submitted_at,
             attemptedInLiveWindow: Boolean(e.attempted_in_live_window),
+            submissionReason: e.submission_reason || e.submissionReason || 'manual',
             isCurrentUser: Boolean(e.is_current_user)
           });
 
@@ -1081,11 +1096,11 @@ export const studentStorage = {
           const rawAll = Array.isArray(data.all_entries) ? data.all_entries : [];
           const rawEntries = Array.isArray(data.entries) && data.entries.length > 0
             ? data.entries
-            : (rawTop5.length > 0 ? rawTop5 : rawAll);
+            : (rawAll.length > 0 ? rawAll : rawTop5);
 
           const top5 = (rawTop5.length > 0 ? rawTop5 : rawEntries.slice(0, 5)).map(mapEntry);
-          const allEntries = rawAll.map(mapEntry);
-          const entries = rawEntries.map(mapEntry);
+          const allEntries = (rawAll.length > 0 ? rawAll : rawEntries).map(mapEntry);
+          const entries = (rawAll.length > 0 ? rawAll : rawEntries).map(mapEntry);
 
           return {
             locked: false,

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nelov Mallick · Free JEE Mains & Advanced CBT Test Portal</title>
+  <title>PARTH · ASTRA · KARNA 2027 | Free JEE CBT Portal — Nelov Mallick (IIT Delhi)</title>
   <meta name="description" content="Official test preparation platform by Nelov Mallick (IIT Delhi). Authentic Computer-Based Test (CBT) engine for JEE Mains & JEE Advanced, video lectures, and study resources. 100% Free." />
 
   <!-- Open Graph & Social Sharing Metadata -->
@@ -74,6 +74,8 @@
 
   <!-- Loaded Test Registries and Test Papers -->
   <script src="/data/siteData.js"></script>
+  <script src="/data/examGrader.js?v=20261205"></script>
+  <script src="/data/testSeriesConfig.js?v=20261205"></script>
   <script src="/data/testsIndex.js?v=ptm08-20261215"></script>
   <script src="/data/scheduleData.js?v=ptm08-20261215"></script>
   <script src="/data/examCalendar2027.js?v=20261129"></script>
@@ -9838,7 +9840,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           const sp = new URLSearchParams(window.location.search || '');
           const hParts = String(window.location.hash || '').split('?');
           const hp = hParts.length > 1 ? new URLSearchParams(hParts[1]) : null;
-          const raw = sp.get('redirect') || sp.get('from') || sp.get('next') || hp?.get('redirect') || hp?.get('from') || hp?.get('next') || sessionStorage.getItem('nelov_auth_redirect') || '';
+          const raw = sp.get('redirect') || sp.get('from') || sp.get('next') || hp?.get('redirect') || hp?.get('from') || hp?.get('next') || sessionStorage.getItem('nelov_auth_redirect') || localStorage.getItem('nelov_auth_redirect') || '';
           if (raw && raw.startsWith('#') && !raw.startsWith('#/login') && !raw.startsWith('#/signup')) {
             return raw;
           }
@@ -9877,7 +9879,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             ? await window.authService.logIn({ email: email.trim().toLowerCase(), password })
             : await window.authService.logIn({ contactNumber: contactNumber.trim(), password });
           setSuccessMsg('Signed in! Redirecting...');
-          sessionStorage.removeItem('nelov_auth_redirect');
+          try {
+            sessionStorage.removeItem('nelov_auth_redirect');
+            localStorage.removeItem('nelov_auth_redirect');
+          } catch (re) {}
           onAuthSuccess(user, dest);
         } catch (err) {
           const msg = err.message || 'Sign in failed.';
@@ -9929,7 +9934,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             setAuthMode('login');
           } else {
             setSuccessMsg('Account created! Redirecting...');
-            sessionStorage.removeItem('nelov_auth_redirect');
+            try {
+              sessionStorage.removeItem('nelov_auth_redirect');
+              localStorage.removeItem('nelov_auth_redirect');
+            } catch (re) {}
             onAuthSuccess(user, dest);
           }
         } catch (err) {
@@ -10534,7 +10542,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               {/* 2. Desktop Navigation: Clean Single-Row Links */}
               <div className="hidden lg:flex items-center gap-0.5 xl:gap-1 text-xs xl:text-[13px] font-semibold text-slate-700 dark:text-zinc-300 min-w-0">
                 
-                {/* DROPDOWN 1: Mock Tests */}
+                {/* DROPDOWN 1: Test Series */}
                 <div
                   className="relative"
                   onMouseEnter={() => handleMouseEnter('tests')}
@@ -10550,9 +10558,9 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                         : 'hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-indigo-600 dark:hover:text-indigo-400'
                     }`}
                   >
-                    <span>Mock Tests</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                      3 Live
+                    <span>Test Series</span>
+                    <span className="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-400 border border-green-300 dark:border-green-800">
+                      3 Tracks
                     </span>
                     <svg
                       className={`w-3.5 h-3.5 transition-transform duration-200 ${activeDropdown === 'tests' ? 'rotate-180' : ''}`}
@@ -10565,59 +10573,81 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   </button>
 
                   {activeDropdown === 'tests' && (
-                    <div className="absolute left-0 mt-1.5 w-72 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#0E1322] p-2 shadow-2xl z-50 text-xs animate-in fade-in slide-in-from-top-1">
+                    <div className="absolute left-0 mt-1.5 w-80 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#0E1322] p-2 shadow-2xl z-50 text-xs animate-in fade-in slide-in-from-top-1">
                       <div className="px-3 py-2 text-[10px] font-extrabold tracking-wider text-slate-400 uppercase">
-                        JEE Computer-Based Tests
+                        JEE 2027 Test Series Tracks
                       </div>
                       <button
                         type="button"
-                        onClick={() => { setActiveCategory('jee-advanced'); navigateTo('home', '#/tests/jee-advanced'); }}
-                        className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-zinc-800/70 text-left transition-colors"
+                        onClick={() => { setActiveDropdown(null); navigateTo('schedule', '#/schedule?series=parth'); }}
+                        className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-green-50 dark:hover:bg-green-950/30 text-left transition-colors"
                       >
                         <div>
                           <div className="font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
-                            <span>JEE Advanced</span>
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
-                              3 Live
+                            <span className="w-2 h-2 rounded-full bg-green-500" />
+                            <span>PARTH 2027</span>
+                            <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-green-100 dark:bg-green-950 text-green-800 dark:text-green-300 border border-green-300 dark:border-green-800">
+                              Part-Syllabus
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">PTA 01–10 authentic mock series</p>
+                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">17 Mains PTMs + 6 Adv PTAs</p>
                         </div>
-                        <span className="text-slate-400">→</span>
+                        <span className="text-green-600 dark:text-green-400">→</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setActiveDropdown(null); navigateTo('schedule', '#/schedule?series=astra'); }}
+                        className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/30 text-left transition-colors"
+                      >
+                        <div>
+                          <div className="font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-blue-500" />
+                            <span>ASTRA 2027</span>
+                            <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
+                              Main Full
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">Full-Syllabus · 300 Marks · 3 Hrs</p>
+                        </div>
+                        <span className="text-blue-600 dark:text-blue-400">→</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setActiveDropdown(null); navigateTo('schedule', '#/schedule?series=karna'); }}
+                        className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/30 text-left transition-colors"
+                      >
+                        <div>
+                          <div className="font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-red-500" />
+                            <span>KARNA 2027</span>
+                            <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300 border border-red-300 dark:border-red-800">
+                              Adv Full
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">Full-Syllabus Paper 1 &amp; 2 Mocks</p>
+                        </div>
+                        <span className="text-red-600 dark:text-red-400">→</span>
+                      </button>
+
+                      <div className="my-1 border-t border-slate-100 dark:border-zinc-800/80" />
+                      <button
+                        type="button"
+                        onClick={() => { setActiveCategory('jee-advanced'); navigateTo('home', '#/tests/jee-advanced'); }}
+                        className="w-full flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-zinc-800/70 text-left transition-colors"
+                      >
+                        <span className="font-semibold text-slate-700 dark:text-zinc-300">PARTH · JEE Advanced (PTA 01–10)</span>
+                        <span className="text-[10px] font-extrabold text-green-600 dark:text-green-400">3 Live</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => { setActiveCategory('jee-mains'); navigateTo('home', '#/tests/jee-mains'); }}
-                        className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-zinc-800/70 text-left transition-colors"
+                        className="w-full flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-zinc-800/70 text-left transition-colors"
                       >
-                        <div>
-                          <div className="font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
-                            <span>JEE Mains</span>
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-                              20 Tests
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">PTM 01–20 full mock series</p>
-                        </div>
-                        <span className="text-slate-400">→</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => { setActiveDropdown(null); navigateTo('schedule', '#/schedule'); }}
-                        className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-left transition-colors"
-                      >
-                        <div>
-                          <div className="font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
-                            <span>🗓️ 2027 PTM Schedule</span>
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-                              20 Tests
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">3D Interactive Jan 2027 Calendar</p>
-                        </div>
-                        <span className="text-indigo-500">→</span>
+                        <span className="font-semibold text-slate-700 dark:text-zinc-300">PARTH · JEE Mains (PTM 01–20)</span>
+                        <span className="text-[10px] font-extrabold text-green-600 dark:text-green-400">20 Tests</span>
                       </button>
 
                       <button
@@ -10789,11 +10819,11 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                       <div className="my-1 border-t border-slate-100 dark:border-zinc-800/80" />
                       <button
                         type="button"
-                        onClick={() => navigateTo('schedule', '#/schedule')}
-                        className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-left transition-colors"
+                        onClick={() => navigateTo('schedule', '#/schedule?series=parth')}
+                        className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-green-50 dark:hover:bg-green-950/40 text-left transition-colors"
                       >
-                        <span className="font-bold text-indigo-700 dark:text-indigo-300">🗓️ 2027 PTM Planner (20 Mock Tests)</span>
-                        <span className="text-indigo-500">→</span>
+                        <span className="font-bold text-green-700 dark:text-green-300">PARTH 2027 Schedule (Part-Syllabus)</span>
+                        <span className="text-green-600 dark:text-green-400">→</span>
                       </button>
                     </div>
                   )}
@@ -11223,8 +11253,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     className="w-full flex items-center justify-between p-3 bg-slate-50 dark:bg-zinc-900/60 text-xs font-bold text-slate-800 dark:text-zinc-200"
                   >
                     <span className="flex items-center gap-2">
-                      <span>📝</span> Mock Tests
-                      <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-extrabold">3 Live</span>
+                      <span>📝</span> Test Series
+                      <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-300 font-extrabold">3 Tracks</span>
                     </span>
                     <span>{mobileSectionOpen === 'tests' ? '▲' : '▼'}</span>
                   </button>
@@ -11232,30 +11262,43 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     <div className="p-2 space-y-1 bg-white dark:bg-[#0E1322]">
                       <button
                         type="button"
-                        onClick={() => { setActiveCategory('jee-advanced'); navigateTo('home', '#/tests/jee-advanced'); }}
-                        className="w-full text-left py-2 px-3 rounded-lg text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-between"
+                        onClick={() => { setMobileMenuOpen(false); navigateTo('schedule', '#/schedule?series=parth'); }}
+                        className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950/40 hover:bg-green-100 flex items-center justify-between"
                       >
-                        <span>JEE Advanced (PTA 01–10)</span>
-                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">3 Live</span>
+                        <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" /> PARTH 2027 (Part-Syllabus)</span>
+                        <span className="text-[10px] font-bold">Active →</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setMobileMenuOpen(false); navigateTo('schedule', '#/schedule?series=astra'); }}
+                        className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/30 flex items-center justify-between"
+                      >
+                        <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" /> ASTRA 2027 (Main Full)</span>
+                        <span className="text-[10px] font-bold">Full Series →</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setMobileMenuOpen(false); navigateTo('schedule', '#/schedule?series=karna'); }}
+                        className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-between"
+                      >
+                        <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" /> KARNA 2027 (Adv Full)</span>
+                        <span className="text-[10px] font-bold">Adv Series →</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setActiveCategory('jee-advanced'); navigateTo('home', '#/tests/jee-advanced'); }}
+                        className="w-full text-left py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-between"
+                      >
+                        <span>PARTH · JEE Advanced (PTA 01–10)</span>
+                        <span className="text-[10px] text-green-600 dark:text-green-400 font-bold">3 Live</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setActiveCategory('jee-mains'); navigateTo('home', '#/tests/jee-mains'); }}
-                        className="w-full text-left py-2 px-3 rounded-lg text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-between"
+                        className="w-full text-left py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-between"
                       >
-                        <span>JEE Mains (PTM 01–20)</span>
-                        <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold">20 Tests</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => { setMobileMenuOpen(false); navigateTo('schedule', '#/schedule'); }}
-                        className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 flex items-center justify-between"
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <span>🗓️</span>
-                          <span>2027 PTM Schedule</span>
-                        </span>
-                        <span className="text-[10px] bg-indigo-600 text-white px-1.5 py-0.2 rounded font-extrabold">20 Tests →</span>
+                        <span>PARTH · JEE Mains (PTM 01–20)</span>
+                        <span className="text-[10px] text-green-600 dark:text-green-400 font-bold">20 Tests</span>
                       </button>
                       <button
                         type="button"
@@ -11792,7 +11835,17 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     className="p-5 rounded-2xl border border-slate-200 dark:border-zinc-800 hover:border-indigo-300 dark:hover:border-indigo-800/80 transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-slate-50/50 dark:bg-zinc-900/30"
                   >
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {(() => {
+                          const s = window.getSeriesForTestId ? window.getSeriesForTestId(attempt.testId) : null;
+                          if (!s) return null;
+                          return (
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${s.tokens.badgeCombinedClass}`}>
+                              <SeriesTrackIcon iconName={s.iconName} className="w-3 h-3" />
+                              <span>{s.name}</span>
+                            </span>
+                          );
+                        })()}
                         <span className="px-2.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-extrabold">
                           {attempt.testCode}
                         </span>
@@ -12766,9 +12819,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     const tid = t.testId || t.id;
                     const ovCnt = overrideCounts[tid] || 0;
                     const attCnt = perTestBreakdownMap[tid]?.completedCount || 0;
+                    const seriesObj = window.getSeriesForTestId ? window.getSeriesForTestId(tid) : null;
                     return (
                       <option key={tid} value={tid}>
-                        {t.code} ({t.examType || (tid.includes('ptm') ? 'JEE Mains' : 'JEE Adv')}) · {ovCnt} edits · {attCnt} attempts
+                        {seriesObj ? `[${seriesObj.name}] ` : ''}{t.code} ({t.examType || (tid.includes('ptm') ? 'JEE Mains' : 'JEE Adv')}) · {ovCnt} edits · {attCnt} attempts
                       </option>
                     );
                   })}
@@ -16882,11 +16936,14 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const currentTestObj = currentTestList.find((t) => t.testId === selectedTestId);
       const selectedTestCode = currentTestObj?.code || selectedTestId.split('-').pop()?.toUpperCase() || 'this paper';
 
-      const visibleRows = isAdmin && leaderboardData?.allEntries && leaderboardData.allEntries.length > 0
+      const top5Rows = leaderboardData?.top5 && leaderboardData.top5.length > 0
+        ? leaderboardData.top5
+        : (leaderboardData?.entries || []).slice(0, 5);
+      const visibleRows = leaderboardData?.allEntries && leaderboardData.allEntries.length > 0
         ? leaderboardData.allEntries
-        : (leaderboardData?.top5 && leaderboardData.top5.length > 0
-          ? leaderboardData.top5
-          : (leaderboardData?.entries || []).slice(0, 5));
+        : (leaderboardData?.entries && leaderboardData.entries.length > 0
+          ? leaderboardData.entries
+          : top5Rows);
 
       const filteredEntries = visibleRows.filter(entry =>
         (entry.displayName || '').toLowerCase().includes(searchQuery.toLowerCase())
@@ -17492,7 +17549,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                                     )}
                                   </td>
                                   <td className="p-3.5">
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-2 flex-wrap">
                                       <span className="text-slate-900 dark:text-zinc-100">{row.displayName}</span>
                                       {row.isCurrentUser && (
                                         <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-indigo-600 text-white">
@@ -17502,6 +17559,14 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                                       {row.attemptedInLiveWindow && (
                                         <span className="px-1.5 py-0.2 rounded text-[8px] font-extrabold uppercase bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
                                           Live Window
+                                        </span>
+                                      )}
+                                      {row.submissionReason && row.submissionReason !== 'manual' && (
+                                        <span
+                                          className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/60"
+                                          title={row.submissionReason === 'timer_expired' ? 'Auto-submitted on timer expiry' : row.submissionReason === 'tab_closed' ? 'Auto-submitted when tab closed' : 'Auto-submitted on reconnect'}
+                                        >
+                                          Auto-submitted
                                         </span>
                                       )}
                                     </div>
@@ -18052,13 +18117,69 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
     }
 
     // ==============================================================================
-    // 3D INTERACTIVE JEE MAINS 2027 (JANUARY ATTEMPT) 20-TEST PTM SCHEDULE VIEW
+    function SeriesTrackIcon({ iconName, className = 'w-4 h-4' }) {
+      if (iconName === 'Target') {
+        return (
+          <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="5" />
+            <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+          </svg>
+        );
+      }
+      if (iconName === 'Flame') {
+        return (
+          <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 3c1.5 3.2 4.5 5 4.5 8.5a4.5 4.5 0 11-9 0c0-1.6.7-3.1 1.7-4.3.3 1.4 1.3 2.3 2.3 2.3 0-2.3.1-4.5.5-6.5z" />
+          </svg>
+        );
+      }
+      return (
+        <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l9 4.5-9 4.5-9-4.5L12 3z" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l9 4.5 9-4.5" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5l9 4.5 9-4.5" />
+        </svg>
+      );
+    }
+
+    // ==============================================================================
+    // 3D INTERACTIVE TEST SERIES HUB & SCHEDULE VIEW (PARTH / ASTRA / KARNA 2027)
     // Curated by Nelov Mallick (IIT Delhi) · 100% Free Forever
     // ==============================================================================
     function ScheduleView({ currentUser, setView, openAuth, handleSelectTest, testConfigs = {}, embedded = false }) {
+      const readSeriesFromUrl = () => {
+        try {
+          const hash = String(window.location.hash || '');
+          const qIdx = hash.indexOf('?');
+          const hashQuery = qIdx !== -1 ? hash.slice(qIdx + 1) : '';
+          const params = new URLSearchParams(hashQuery || window.location.search || '');
+          return (window.getSeriesBySlug ? window.getSeriesBySlug(params.get('series')).slug : 'parth');
+        } catch {
+          return 'parth';
+        }
+      };
+
+      const [activeSeries, setActiveSeries] = useState(readSeriesFromUrl);
       const [selectedPhase, setSelectedPhase] = useState('all');
       const [viewMode, setViewMode] = useState('cards');
       const [copiedToast, setCopiedToast] = useState(false);
+
+      useEffect(() => {
+        const onHash = () => setActiveSeries(readSeriesFromUrl());
+        window.addEventListener('hashchange', onHash);
+        return () => window.removeEventListener('hashchange', onHash);
+      }, []);
+
+      const handleSwitchSeries = (slug) => {
+        setActiveSeries(slug);
+        if (!embedded) {
+          window.location.hash = `#/schedule?series=${slug}`;
+        }
+      };
+
+      const seriesList = window.TEST_SERIES_CONFIG || [];
+      const activeSeriesObj = window.getSeriesBySlug ? window.getSeriesBySlug(activeSeries) : { name: 'PARTH 2027', slug: 'parth', tagline: 'Part-Syllabus Mastery Series', subtitle: '17 Mains PTMs + 6 Adv PTAs', description: '', tokens: {} };
 
       // Live ticking clock for real-time countdown & auto-unlock
       const [now, setNow] = useState(Date.now());
@@ -18316,9 +18437,9 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
               {/* Top Pill Tags */}
               <div className="flex flex-wrap items-center gap-2.5 mb-4">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                  JEE Mains 2027 Calendar
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-green-500/20 text-green-300 border border-green-400/30">
+                  <span className="w-2 h-2 rounded-full bg-green-400 animate-ping" />
+                  PARTH · ASTRA · KARNA 2027 Hub
                 </span>
                 <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
                   100% Free Forever
@@ -18329,16 +18450,20 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-4">
-                JEE Mains 2027 (January Attempt)<br className="hidden sm:inline" />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300">
-                  20-Test Practice Test Mains (PTM) Schedule
+                {activeSeriesObj.name} · Test Series Hub<br className="hidden sm:inline" />
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-green-300 via-sky-300 to-rose-300">
+                  {activeSeries === 'parth'
+                    ? 'PARTH 2027 — Part-Syllabus Schedule (PTM & PTA)'
+                    : activeSeries === 'astra'
+                    ? 'ASTRA 2027 — JEE Main Full Test Series'
+                    : 'KARNA 2027 — JEE Advanced Full Test Series'}
                 </span>
               </h1>
 
               {/* Academic Director Quote */}
-              <div className="relative my-6 pl-4 border-l-4 border-indigo-400 text-slate-200 italic text-sm sm:text-base font-medium max-w-3xl leading-relaxed">
-                &ldquo;The 20-Test PTM Series is designed to calibrate your exam temperament, eliminate negative marking, and lock your timing before January 2027. Treat every mock with the sanctity of the actual examination.&rdquo;
-                <div className="not-italic text-xs font-semibold text-indigo-300 mt-2">
+              <div className="relative my-6 pl-4 border-l-4 border-green-400 text-slate-200 italic text-sm sm:text-base font-medium max-w-3xl leading-relaxed">
+                &ldquo;PARTH 2027 builds your chapter-by-chapter foundation before ASTRA 2027 (JEE Main Full Mocks) and KARNA 2027 (JEE Advanced Full Mocks) lock your peak rank.&rdquo;
+                <div className="not-italic text-xs font-semibold text-green-300 mt-2">
                   — Nelov Mallick, Academic Director &amp; Mentor (IIT Delhi)
                 </div>
               </div>
@@ -18387,6 +18512,87 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               </div>
             </div>
 
+            {/* 3-Track Color-Coded Series Switcher (PARTH Green / ASTRA Blue / KARNA Red) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 no-print" data-testid="schedule-series-switcher">
+              {seriesList.map((series) => {
+                const isSelectedSeries = activeSeries === series.slug;
+                return (
+                  <button
+                    key={series.id}
+                    type="button"
+                    data-testid={`series-tab-${series.slug}`}
+                    onClick={() => handleSwitchSeries(series.slug)}
+                    className={`text-left rounded-2xl p-4 sm:p-5 border transition-all flex flex-col justify-between gap-2 ${
+                      isSelectedSeries
+                        ? `${series.tokens.activeTabClass} ring-2 ring-offset-2 dark:ring-offset-[#080B14] ring-current`
+                        : `bg-white dark:bg-zinc-900/90 border-slate-200 dark:border-zinc-800 ${series.tokens.topBorderClass} ${series.tokens.cardHoverBorderClass}`
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className={`w-8 h-8 rounded-xl flex items-center justify-center ${isSelectedSeries ? 'bg-white/20 text-white' : series.tokens.iconBgClass}`}>
+                          <SeriesTrackIcon iconName={series.iconName} className="w-4 h-4" />
+                        </span>
+                        <div>
+                          <div className={`text-sm font-black tracking-tight ${isSelectedSeries ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
+                            {series.name}
+                          </div>
+                          <div className={`text-[11px] font-semibold ${isSelectedSeries ? 'text-white/90' : 'text-slate-500 dark:text-zinc-400'}`}>
+                            {series.tagline}
+                          </div>
+                        </div>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${isSelectedSeries ? 'bg-white/20 text-white border-white/30' : series.tokens.badgeCombinedClass}`}>
+                        {series.status === 'active' ? 'Active' : 'Coming Soon'}
+                      </span>
+                    </div>
+                    <div className={`text-[11px] font-medium ${isSelectedSeries ? 'text-white/90' : 'text-slate-600 dark:text-zinc-400'}`}>
+                      {series.summaryStats}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeSeries !== 'parth' ? (
+              <div className={`rounded-3xl p-8 sm:p-10 bg-white dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 ${activeSeriesObj.tokens?.topBorderClass || ''} shadow-lg space-y-5 mb-12`} data-testid={`series-panel-${activeSeries}`}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border ${activeSeriesObj.tokens?.badgeCombinedClass || ''}`}>
+                    <SeriesTrackIcon iconName={activeSeriesObj.iconName} className="w-3.5 h-3.5" />
+                    <span>{activeSeriesObj.name} · {activeSeriesObj.tagline}</span>
+                  </span>
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
+                    100% Free · Curated by Nelov Mallick (IIT Delhi)
+                  </span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                  {activeSeriesObj.name}: {activeSeriesObj.subtitle}
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-zinc-300 max-w-3xl leading-relaxed">
+                  {activeSeriesObj.description} Full-syllabus tests in this track unlock after the core part-syllabus cycle. Start practicing live tests in <strong>PARTH 2027</strong> now.
+                </p>
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchSeries('parth')}
+                    className="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow-sm transition-all"
+                  >
+                    Explore Active PARTH 2027 Mocks →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetTid = activeSeries === 'karna' ? 'jee-advanced-pta-04' : 'jee-mains-ptm-01';
+                      handleSelectTest ? handleSelectTest(targetTid) : (window.location.hash = '#/schedule?series=parth');
+                    }}
+                    className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all ${activeSeriesObj.tokens?.buttonClass || 'bg-indigo-600 text-white'}`}
+                  >
+                    {activeSeries === 'karna' ? 'Attempt Live Adv PTA 04 →' : 'Attempt Live Main PTM 01 →'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+            <>
             {/* Phase Filter Tabs & View Mode Switcher */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-8 no-print">
               
@@ -18489,16 +18695,22 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                       key={item.id}
                       maxTilt={8}
                       perspective={1100}
-                      className="print-card rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md p-6 shadow-md hover:shadow-xl dark:shadow-zinc-950/50 transition-all flex flex-col justify-between"
+                      className="print-card rounded-3xl border border-slate-200 dark:border-zinc-800 border-t-4 border-t-green-600 dark:border-t-green-500 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md p-6 shadow-md hover:shadow-xl dark:shadow-zinc-950/50 transition-all flex flex-col justify-between"
                     >
                       <div>
-                        {/* Top Meta Strip: Phase Pill + Event Tag */}
-                        <div className="flex items-center justify-between gap-2 mb-4">
-                          <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
-                            {item.phase === 1 && 'Phase 1 · Build & Calibrate'}
-                            {item.phase === 2 && 'Phase 2 · Speed & Endurance'}
-                            {item.phase === 3 && 'Phase 3 · NTA Shift Sim'}
-                          </span>
+                        {/* Top Meta Strip: Series Badge + Phase Pill + Event Tag */}
+                        <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-green-100 text-green-800 border border-green-300 dark:bg-green-950/60 dark:text-green-300 dark:border-green-800/80">
+                              <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                              PARTH 2027
+                            </span>
+                            <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
+                              {item.phase === 1 && 'Phase 1 · Build'}
+                              {item.phase === 2 && 'Phase 2 · Endurance'}
+                              {item.phase === 3 && 'Phase 3 · NTA Sim'}
+                            </span>
+                          </div>
 
                           {item.tag && (
                             <span className="text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
@@ -18827,6 +19039,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 Open Formula Vault &amp; Resources →
               </button>
             </div>
+            </>
+            )}
 
           </div>
 
@@ -24849,7 +25063,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const searchItems = useMemo(() => {
         const tabNavs = [
           { id: 'nav_home', kind: 'Tab', title: 'Dashboard Home Overview', subtitle: 'KPIs, 3D Subject Vaults & Upcoming Mocks', tabId: 'home', hash: '#/dashboard', badgeClass: 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' },
-          { id: 'nav_tests', kind: 'Tab', title: 'Mock Tests & 2027 PTM Schedule', subtitle: 'PTM 01–20 + Live PTA 04–06 CBT Exams', tabId: 'tests', hash: '#/dashboard/tests', badgeClass: 'bg-blue-500/20 text-blue-300 border border-blue-500/30' },
+          { id: 'nav_tests', kind: 'Tab', title: 'PARTH · ASTRA · KARNA 2027', subtitle: 'Part-Syllabus (Green), Main Full (Blue), Adv Full (Red)', tabId: 'tests', hash: '#/dashboard/tests', badgeClass: 'bg-green-500/20 text-green-300 border border-green-500/30' },
           { id: 'nav_score', kind: 'Perf', title: 'SCORE · Attempt History & Marks', subtitle: 'Detailed scorecards and paper solution review', tabId: 'score', hash: '#/dashboard/performance/score', badgeClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' },
           { id: 'nav_analysis', kind: 'Perf', title: 'Analysis · Subject Time & Accuracy', subtitle: 'Physics, Chemistry, Maths accuracy & Time-Sink analytics', tabId: 'analysis', hash: '#/dashboard/performance/analysis', badgeClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' },
           { id: 'nav_mistakes', kind: 'Perf', title: 'Mistakes · Wrong & Unattempted Log', subtitle: 'Practice collected errors and view solutions', tabId: 'mistakes', hash: '#/dashboard/performance/mistakes', badgeClass: 'bg-rose-500/20 text-rose-300 border border-rose-500/30' },
@@ -25059,7 +25273,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
       const tabTitles = {
         home: 'Dashboard Overview',
-        tests: 'Mock Tests & 2027 PTM Schedule',
+        tests: 'PARTH · ASTRA · KARNA 2027 Test Series',
         score: 'SCORE · Test Attempts & Scorecards',
         analysis: 'Performance Analysis & Time Metrics',
         mistakes: 'Mistakes Log & Rapid Re-Practice',
@@ -25842,7 +26056,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-base sm:text-lg font-black tracking-tight">Upcoming &amp; Live Mock Tests</h3>
-                        <p className={`text-xs ${mutedText}`}>JEE Mains 2027 PTM schedule with automatic go-live countdowns &amp; Preview Details</p>
+                        <p className={`text-xs ${mutedText}`}>PARTH 2027 Part-Syllabus schedule with automatic go-live countdowns &amp; Preview Details</p>
                       </div>
                       <button
                         type="button"
@@ -27361,8 +27575,24 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const handleAuthSuccess = (user, redirect) => {
         setCurrentUser(user);
         closeAuth();
-        let rawDest = redirect || sessionStorage.getItem('nelov_auth_redirect') || '';
-        sessionStorage.removeItem('nelov_auth_redirect');
+        let rawDest = redirect || '';
+        if (!rawDest) {
+          try {
+            const sp = new URLSearchParams(window.location.search || '');
+            const hParts = String(window.location.hash || '').split('?');
+            const hp = hParts.length > 1 ? new URLSearchParams(hParts[1]) : null;
+            rawDest = sp.get('redirect') || sp.get('next') || sp.get('from') || hp?.get('redirect') || hp?.get('next') || hp?.get('from') || '';
+          } catch (e) {}
+        }
+        if (!rawDest) {
+          try {
+            rawDest = sessionStorage.getItem('nelov_auth_redirect') || localStorage.getItem('nelov_auth_redirect') || '';
+          } catch (e) {}
+        }
+        try {
+          sessionStorage.removeItem('nelov_auth_redirect');
+          localStorage.removeItem('nelov_auth_redirect');
+        } catch (e) {}
         if (!rawDest || rawDest === '#' || rawDest === '#/' || rawDest.startsWith('#/login') || rawDest.startsWith('#/signup')) {
           rawDest = '#/schedule';
         }
@@ -27503,6 +27733,9 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false);
       const [faqOpenIdx, setFaqOpenIdx] = useState(null);
       const [noticeModal, setNoticeModal] = useState(null);
+      const [showPreStartConfirmModal, setShowPreStartConfirmModal] = useState(false);
+      const [exitLockModal, setExitLockModal] = useState({ isOpen: false, pendingHash: '' });
+      const [autoSubmitToast, setAutoSubmitToast] = useState(null);
 
       // CBT Operational Refs for Drift-Proof Wall-Clock Timer & Atomic State Tracking
       const answersRef = useRef({});
@@ -27516,6 +27749,57 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const timeLeftRef = useRef(180 * 60);
       const notifiedTenMinRef = useRef(false);
       const notifiedOneMinRef = useRef(false);
+      const attemptUuidRef = useRef(null);
+      const examStartedAtRef = useRef(null);
+      const accessTokenRef = useRef('');
+
+      // Sync Supabase access token ref & recover any queued offline auto-submit attempts
+      useEffect(() => {
+        const readSyncToken = () => {
+          try {
+            const raw = localStorage.getItem('nelov_supabase_auth_token');
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              const tok = parsed?.access_token || parsed?.currentSession?.access_token || '';
+              if (tok) accessTokenRef.current = tok;
+            }
+          } catch (e) {}
+        };
+        const refreshLiveTokenAndRecover = async () => {
+          readSyncToken();
+          try {
+            const sb = window.authService?.getSupabaseClient?.();
+            if (sb?.auth?.getSession) {
+              const { data } = await sb.auth.getSession();
+              if (data?.session?.access_token) accessTokenRef.current = data.session.access_token;
+            }
+            const cur = window.authService?.getCurrentUser?.();
+            if (cur && window.studentStorage?.flushPendingAutoSubmits) {
+              window.studentStorage.flushPendingAutoSubmits(cur).catch(() => {});
+            }
+            if (cur && sb?.rpc) {
+              sb.rpc('finalize_stale_attempts', { p_test_id: null }).then(() => {}).catch(() => {});
+            }
+          } catch (e) {}
+        };
+        refreshLiveTokenAndRecover();
+        const onAuthChangedTok = () => { refreshLiveTokenAndRecover(); };
+        const onRecovered = (ev) => {
+          const count = ev?.detail?.results?.length || 1;
+          setAutoSubmitToast(
+            count > 1
+              ? `${count} interrupted test attempts were automatically submitted and recorded on the leaderboard.`
+              : 'Your previous attempt was automatically submitted and recorded on the leaderboard.'
+          );
+          setTimeout(() => setAutoSubmitToast(null), 9000);
+        };
+        window.addEventListener('nelov_auth_changed', onAuthChangedTok);
+        window.addEventListener('nelov_auto_submit_recovered', onRecovered);
+        return () => {
+          window.removeEventListener('nelov_auth_changed', onAuthChangedTok);
+          window.removeEventListener('nelov_auto_submit_recovered', onRecovered);
+        };
+      }, []);
 
       // Registries
       const mainsList = window.jeeMainsTests || [];
@@ -27702,7 +27986,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         // Wait cleanly if session hydration is still settling on protected deep links (never kick logged-in users out on refresh)
         const isAuthHydrated = Boolean(window.authService?.isAuthReady ? window.authService.isAuthReady() : true);
         const redirectToLoginWithReturn = (returnHash) => {
-          try { sessionStorage.setItem('nelov_auth_redirect', returnHash); } catch (e) {}
+          try {
+            sessionStorage.setItem('nelov_auth_redirect', returnHash);
+            localStorage.setItem('nelov_auth_redirect', returnHash);
+          } catch (e) {}
           setView('login');
           window.location.hash = `#/login?redirect=${encodeURIComponent(returnHash)}`;
         };
@@ -27907,7 +28194,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           return;
         }
 
-        if (hash === '#/schedule' || hash === '#schedule' || (isHashEmpty && path === '/schedule')) {
+        if (hash === '#/schedule' || hash.startsWith('#/schedule?') || hash === '#schedule' || (isHashEmpty && path === '/schedule')) {
           setView('schedule');
           window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
@@ -28001,27 +28288,172 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         activeQuestionEnteredAtRef.current = now;
       };
 
-      // Synchronize Live Answers & Statuses to Operational Refs and Local Draft
+      // Synchronize Live Answers & Statuses to Operational Refs, Provisional Score, Local Draft & Debounced Cloud Sync
+      const buildDraftSnapshot = (newAnswers, newStatuses) => {
+        const paper = currentPaper || (typeof getFullTestPaperById === 'function' ? getFullTestPaperById(activeTestId) : null);
+        const resp = newAnswers || answersRef.current || {};
+        const stats = newStatuses || statusesRef.current || {};
+        const durationSec = (paper?.durationMinutes || 180) * 60;
+        const remainingSec = Math.max(0, timeLeftRef.current || 0);
+        const timeSpentSeconds = Math.max(1, durationSec - remainingSec);
+        let prov = { totalMarksScored: 0, percentage: 0, accuracy: 0, subjectStats: {}, totalMaxMarks: paper?.maxMarks || 300 };
+        if (paper && window.examGrader?.gradeExam) {
+          try {
+            prov = window.examGrader.gradeExam(paper, resp, questionTimingsRef.current, stats);
+          } catch (ge) {}
+        }
+        return {
+          cloudDraftId: attemptUuidRef.current,
+          candidateName: currentUser?.name || 'JEE Aspirant',
+          studentName: currentUser?.name || 'JEE Aspirant',
+          activeTestId,
+          responses: resp,
+          statuses: stats,
+          currentQIndex: currentQIndexRef.current,
+          timeLeft: timeLeftRef.current,
+          examEndTime: examEndTimeRef.current,
+          startedAt: examStartedAtRef.current,
+          expiresAt: examEndTimeRef.current ? new Date(examEndTimeRef.current).toISOString() : undefined,
+          timeSpentSeconds,
+          timeTakenSeconds: timeSpentSeconds,
+          questionTimes: questionTimingsRef.current,
+          questionTimings: questionTimingsRef.current,
+          provisionalMarks: prov.totalMarksScored,
+          provisionalPercentage: prov.percentage,
+          provisionalAccuracy: prov.accuracy,
+          provisionalSubjectStats: prov.subjectStats,
+          totalMaxMarks: prov.totalMaxMarks
+        };
+      };
+
       const syncSessionDraft = (newAnswers, newStatuses) => {
         if (!currentUser || !activeTestId) return;
         try {
           flushCurrentQuestionTime();
-          const draft = {
-            candidateName: currentUser.name,
-            activeTestId,
-            responses: newAnswers || answersRef.current,
-            statuses: newStatuses || statusesRef.current,
-            currentQIndex: currentQIndexRef.current,
-            timeLeft: timeLeftRef.current,
-            examEndTime: examEndTimeRef.current,
-            questionTimes: questionTimingsRef.current,
-            questionTimings: questionTimingsRef.current
-          };
+          const draft = buildDraftSnapshot(newAnswers, newStatuses);
           window.studentStorage?.saveSession(currentUser.id, activeTestId, draft);
         } catch (e) {
           console.warn("Failed to sync session draft:", e);
         }
       };
+
+      // Continuous 15s Heartbeat + Mandatory Exit Lock (popstate) + Tab-Close Keepalive Auto-Submit (pagehide/beforeunload)
+      useEffect(() => {
+        if (view !== 'exam') return;
+
+        // 15s live heartbeat sync to Supabase 'in_progress' row
+        const hbTimer = setInterval(() => {
+          if (hasSubmittedRef.current || !currentUser || !activeTestIdRef.current) return;
+          try {
+            flushCurrentQuestionTime();
+            const snap = buildDraftSnapshot(answersRef.current, statusesRef.current);
+            window.studentStorage?.flushSessionNow?.(currentUser.id, activeTestIdRef.current, snap);
+          } catch (e) {}
+        }, 15000);
+
+        const canonicalExamHash = () => {
+          const tid = activeTestIdRef.current || activeTestId || '';
+          return tid.startsWith('jee-mains-')
+            ? `#/test/jee-mains/${tid.replace('jee-mains-', '')}`
+            : `#/test/jee-advanced/${tid.replace('jee-advanced-', '')}`;
+        };
+
+        try {
+          if (!window.history.state || !window.history.state.cbtExamGuard) {
+            window.history.pushState({ cbtExamGuard: true, testId: activeTestIdRef.current }, '', window.location.href);
+          }
+        } catch (e) {}
+
+        const onPopState = () => {
+          if (viewRef.current !== 'exam' || hasSubmittedRef.current) return;
+          try {
+            window.history.pushState({ cbtExamGuard: true, testId: activeTestIdRef.current }, '', '/' + canonicalExamHash());
+          } catch (e) {}
+          setExitLockModal({ isOpen: true, pendingHash: '#/schedule?series=parth' });
+        };
+
+        const onBeforeUnload = (e) => {
+          if (viewRef.current !== 'exam' || hasSubmittedRef.current) return;
+          e.preventDefault();
+          e.returnValue = 'Your test is still in progress. Leaving or closing now will automatically submit your current answers to the leaderboard.';
+          return e.returnValue;
+        };
+
+        const onPageHide = () => {
+          if (viewRef.current !== 'exam' || hasSubmittedRef.current) return;
+          flushCurrentQuestionTime();
+          if (currentQuestion && (currentQuestion.type === 'numerical' || currentQuestion.type === 'integer')) {
+            try {
+              const domNum = document.querySelector('[data-cbt-numerical-input="true"]');
+              if (domNum && domNum.value !== undefined) {
+                const curKey = String(currentQuestion.id);
+                if (isQuestionAttempted(domNum.value)) answersRef.current[curKey] = domNum.value;
+              }
+            } catch (e) {}
+          }
+
+          let syncToken = accessTokenRef.current;
+          if (!syncToken) {
+            try {
+              const rawTok = localStorage.getItem('nelov_supabase_auth_token');
+              if (rawTok) {
+                const pTok = JSON.parse(rawTok);
+                syncToken = pTok?.access_token || pTok?.currentSession?.access_token || '';
+              }
+            } catch (e) {}
+          }
+
+          const tid = activeTestIdRef.current || activeTestId;
+          const uid = currentUser?.id || window.authService?.getCurrentUser?.()?.id || '';
+          const durationSec = (currentPaper?.durationMinutes || 180) * 60;
+          const remainingSec = Math.max(0, timeLeftRef.current || 0);
+          const payload = {
+            attemptId: attemptUuidRef.current,
+            userId: uid,
+            testId: tid,
+            testCode: currentPaper?.code,
+            studentName: currentUser?.name || candidateName || 'JEE Aspirant',
+            responses: { ...(answersRef.current || {}) },
+            statuses: { ...(statusesRef.current || {}) },
+            questionTimings: { ...(questionTimingsRef.current || {}) },
+            timeLeft: remainingSec,
+            timeTakenSeconds: Math.max(1, durationSec - remainingSec),
+            startedAt: examStartedAtRef.current,
+            expiresAt: examEndTimeRef.current ? new Date(examEndTimeRef.current).toISOString() : undefined,
+            reason: 'tab_closed'
+          };
+
+          window.studentStorage?.queuePendingAutoSubmit?.(payload);
+
+          if (syncToken && tid) {
+            try {
+              fetch('/api/tests/auto-submit', {
+                method: 'POST',
+                keepalive: true,
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${syncToken}`
+                },
+                body: JSON.stringify(payload)
+              }).then((r) => {
+                if (r && r.ok) {
+                  window.studentStorage?.clearPendingAutoSubmit?.(tid, uid);
+                }
+              }).catch(() => {});
+            } catch (e) {}
+          }
+        };
+
+        window.addEventListener('popstate', onPopState);
+        window.addEventListener('beforeunload', onBeforeUnload);
+        window.addEventListener('pagehide', onPageHide);
+        return () => {
+          clearInterval(hbTimer);
+          window.removeEventListener('popstate', onPopState);
+          window.removeEventListener('beforeunload', onBeforeUnload);
+          window.removeEventListener('pagehide', onPageHide);
+        };
+      }, [view, currentUser, activeTestId, currentPaper]);
 
       // Drift-Proof Wall-Clock Timer & Auto-Submit Engine (Verified on 500ms intervals + tab events)
       useEffect(() => {
@@ -28193,7 +28625,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           const mPta = lowT.match(/pta-?0*(\d+)/);
           if (mPtm) authReturnHash = `#/test/jee-mains/ptm-${String(parseInt(mPtm[1], 10)).padStart(2, '0')}`;
           else if (mPta) authReturnHash = `#/test/jee-advanced/pta-${String(parseInt(mPta[1], 10)).padStart(2, '0')}`;
-          try { sessionStorage.setItem('nelov_auth_redirect', authReturnHash); } catch (e) {}
+          try {
+            sessionStorage.setItem('nelov_auth_redirect', authReturnHash);
+            localStorage.setItem('nelov_auth_redirect', authReturnHash);
+          } catch (e) {}
           window.location.hash = `#/login?redirect=${encodeURIComponent(authReturnHash)}`;
           return;
         }
@@ -28299,6 +28734,43 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           window.location.hash = targetHash;
         }
 
+        // Single Official Attempt Guard: if non-admin student already completed/submitted this test, route straight to official Results
+        if (!isStrictAdmin && window.studentStorage?.getCompletedAttemptForTest) {
+          try {
+            const doneAttempt = await window.studentStorage.getCompletedAttemptForTest(user.id, canonicalId);
+            if (doneAttempt) {
+              const liveOvDone = window.studentStorage?.getQuestionOverrides
+                ? await window.studentStorage.getQuestionOverrides(canonicalId, true)
+                : [];
+              const baseDonePaper = await ensureTestPaperLoadedAsync(canonicalId, false) || getFullTestPaperById(canonicalId);
+              const mergedDonePaper = baseDonePaper ? mergePaperWithOverrides(baseDonePaper, liveOvDone) : null;
+              if (mergedDonePaper) {
+                const doneEval = evaluatePaper(
+                  mergedDonePaper,
+                  doneAttempt.responses || {},
+                  doneAttempt.questionTimings || doneAttempt.timePerQuestion || {},
+                  doneAttempt.questionStatuses || doneAttempt.statuses || doneAttempt.mistakeTags?.question_statuses || {}
+                );
+                doneEval.testId = canonicalId;
+                doneEval.completedAt = doneAttempt.completedAt || new Date().toISOString();
+                doneEval.regradedAt = doneAttempt.regradedAt || null;
+                doneEval.submissionTrigger = doneAttempt.submissionTrigger || doneAttempt.submissionReason || 'manual';
+                doneEval.submissionReason = doneAttempt.submissionReason || doneAttempt.submissionTrigger || 'manual';
+                doneEval.alreadySubmittedNotice = true;
+                try {
+                  sessionStorage.setItem('nelov_attempt_id_' + canonicalId, String(doneAttempt.id));
+                  sessionStorage.setItem('nelov_eval_' + canonicalId, JSON.stringify(doneEval));
+                  sessionStorage.setItem('nelov_active_view_' + canonicalId, 'result');
+                } catch (e) {}
+                setEvaluationData(doneEval);
+                setView('result');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+              }
+            }
+          } catch (guardErr) {}
+        }
+
         // Check if viewing completed results of this test (preserves Results on hard refresh & re-hydrates from Supabase)
         const savedView = sessionStorage.getItem('nelov_active_view_' + canonicalId);
         const savedEvalRaw = sessionStorage.getItem('nelov_eval_' + canonicalId);
@@ -28378,6 +28850,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         // Check for saved session scoped strictly to this user
         const saved = window.studentStorage.getSession(user.id, canonicalId);
         if (saved && saved.responses) {
+          attemptUuidRef.current = saved.cloudDraftId || attemptUuidRef.current;
+          examStartedAtRef.current = saved.startedAt || examStartedAtRef.current || new Date().toISOString();
           const restoredTimings = saved.questionTimings || saved.questionTimes || {};
           const normResponses = {};
           Object.entries(saved.responses || {}).forEach(([k, v]) => {
@@ -28445,18 +28919,21 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           timeLeftRef.current = totalDurationSec;
           setTimeLeft(totalDurationSec);
         }
+        setShowPreStartConfirmModal(false);
         setView('instructions');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       };
 
-      const handleBeginExam = () => {
+      const confirmBeginExam = () => {
         if (!agreeTerms) {
           alert('Please check the declaration box to proceed.');
           return;
         }
+        setShowPreStartConfirmModal(false);
         hasSubmittedRef.current = false;
         setIsSubmitting(false);
         setSubmitTrigger(null);
+        setExitLockModal({ isOpen: false, pendingHash: '' });
         activeQuestionEnteredAtRef.current = Date.now();
 
         const durationSec = (currentPaper?.durationMinutes || 180) * 60;
@@ -28464,6 +28941,9 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           examEndTimeRef.current = Date.now() + durationSec * 1000;
           timeLeftRef.current = durationSec;
           setTimeLeft(durationSec);
+        }
+        if (!examStartedAtRef.current) {
+          examStartedAtRef.current = new Date().toISOString();
         }
 
         const q1 = currentQuestions[0];
@@ -28474,9 +28954,43 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         }
 
         currentQIndexRef.current = currentQIndex || 0;
+
+        const user = currentUser || window.authService?.getCurrentUser?.();
+        if (user && window.studentStorage?.startSession) {
+          window.studentStorage.startSession(user.id, activeTestId, {
+            candidateName: user.name,
+            studentName: user.name,
+            activeTestId,
+            testCode: currentPaper?.code,
+            startedAt: examStartedAtRef.current,
+            expiresAt: new Date(examEndTimeRef.current).toISOString(),
+            totalMaxMarks: currentPaper?.maxMarks || 300,
+            examEndTime: examEndTimeRef.current,
+            timeLeft: timeLeftRef.current,
+            currentQIndex: currentQIndexRef.current,
+            responses: answersRef.current,
+            statuses: statusesRef.current,
+            questionTimings: questionTimingsRef.current
+          }).then((draftObj) => {
+            if (draftObj?.cloudDraftId) attemptUuidRef.current = draftObj.cloudDraftId;
+          }).catch(() => {});
+        }
+
+        try {
+          window.history.pushState({ cbtExamGuard: true, testId: activeTestId }, '', window.location.href);
+        } catch (e) {}
+
         setView('exam');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         syncSessionDraft(answersRef.current, statusesRef.current);
+      };
+
+      const handleBeginExam = () => {
+        if (!agreeTerms) {
+          alert('Please check the declaration box to proceed.');
+          return;
+        }
+        setShowPreStartConfirmModal(true);
       };
 
       // Answering handlers (Committed immediately to answersRef & statusesRef under normalized String(q.id) keys)
@@ -28696,13 +29210,14 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       };
 
       // Unified Robust Submit Function (Supports Manual Submit & 3-Hour Auto-Submit; evaluates BOTH 'answered' & 'marked_answered')
-      const submitExam = async (trigger = 'manual') => {
+      const submitExam = async (trigger = 'manual', redirectAfterHash = '') => {
         if (hasSubmittedRef.current) return;
         flushCurrentQuestionTime();
         hasSubmittedRef.current = true;
         setIsSubmitting(true);
         setSubmitTrigger(trigger);
         setShowSubmitModal(false);
+        setExitLockModal({ isOpen: false, pendingHash: '' });
 
         // Flush any in-focus active numerical input prior to reading finalAnswers
         if (currentQuestion && (currentQuestion.type === 'numerical' || currentQuestion.type === 'integer')) {
@@ -28767,12 +29282,22 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         const user = currentUser || window.authService?.getCurrentUser();
         const candidateUser = user || { id: 'anon_' + Date.now(), name: candidateName || 'Aspirant', email: '' };
 
+        const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        const resolvedAttemptId = (attemptUuidRef.current && uuidRe.test(attemptUuidRef.current))
+          ? attemptUuidRef.current
+          : ((typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('att_' + Date.now().toString(36)));
+        const resolvedReason = trigger === 'timeout' ? 'timer_expired' : (trigger || 'manual');
+        evalResults.submissionReason = resolvedReason;
+
         const attemptRecord = {
-          id: 'att_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 5),
+          id: resolvedAttemptId,
           testId: activeTestId,
           testCode: paperToEval.code || 'PTM',
           testTitle: paperToEval.title,
           examType: paperToEval.examType || (paperToEval.examCategory === 'jee-advanced' ? 'JEE Advanced' : 'JEE Mains'),
+          candidateName: candidateUser.name || candidateName || 'JEE Aspirant',
+          studentName: candidateUser.name || candidateName || 'JEE Aspirant',
+          submissionReason: resolvedReason,
           totalMarksScored: evalResults.totalMarksScored,
           totalMaxMarks: evalResults.totalMaxMarks,
           percentage: evalResults.percentage,
@@ -28815,13 +29340,22 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         if (window.studentStorage?.clearSession) {
           try {
             window.studentStorage.clearSession(candidateUser.id, activeTestId);
+            window.studentStorage.clearPendingAutoSubmit?.(activeTestId, candidateUser.id);
           } catch (e) {}
         }
 
+        attemptUuidRef.current = null;
+        examStartedAtRef.current = null;
         setEvaluationData(evalResults);
         setIsSubmitting(false);
-        setView('result');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (redirectAfterHash) {
+          setView('home');
+          window.location.hash = redirectAfterHash;
+          handleHashRoute();
+        } else {
+          setView('result');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       };
 
       const handleSubmitExam = () => {
@@ -28930,6 +29464,16 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     </svg>
                     <span>{formatTime(timeLeft)}</span>
                   </div>
+
+                  <button
+                    type="button"
+                    data-testid="cbt-exit-attempt-btn"
+                    onClick={() => setExitLockModal({ isOpen: true, pendingHash: '#/schedule?series=parth' })}
+                    className="hidden sm:inline-flex px-3 py-2 rounded-xl border border-rose-300 dark:border-rose-800/80 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold text-xs transition-colors"
+                    title="Submit & exit this test"
+                  >
+                    Exit Test
+                  </button>
 
                   <button
                     onClick={() => setShowSubmitModal(true)}
@@ -29560,6 +30104,43 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               </div>
             )}
 
+            {/* MANDATORY EXIT LOCK MODAL (Blocks leaving exam without submission) */}
+            {exitLockModal.isOpen && (
+              <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in" role="dialog" aria-modal="true" data-testid="cbt-exit-lock-modal">
+                <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#12172A] p-6 sm:p-8 shadow-2xl space-y-5">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 text-2xl flex items-center justify-center mx-auto shadow-md">
+                    🔒
+                  </div>
+                  <div className="text-center space-y-2">
+                    <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                      Finish &amp; Submit Before Leaving
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
+                      Once you start a test, you must submit it before leaving. Your score and name will be recorded on the leaderboard immediately.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <button
+                      type="button"
+                      data-testid="exit-lock-continue-btn"
+                      onClick={() => setExitLockModal({ isOpen: false, pendingHash: '' })}
+                      className="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-800 dark:text-zinc-200 font-bold text-xs hover:bg-slate-50 dark:hover:bg-zinc-800"
+                    >
+                      Continue Test
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="exit-lock-submit-btn"
+                      onClick={() => submitExam('manual', exitLockModal.pendingHash || '')}
+                      className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/25"
+                    >
+                      Submit Test Now &amp; Exit
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <ReportErrorModalDialog
               isOpen={reportModal.isOpen}
               questionInfo={reportModal.questionInfo}
@@ -29796,6 +30377,53 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               </div>
             </div>
           </div>
+
+          {/* PRE-START MANDATORY EXAM RULES MODAL */}
+          {showPreStartConfirmModal && (
+            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in" role="dialog" aria-modal="true" data-testid="prestart-rules-modal">
+              <div className="w-full max-w-lg rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#12172A] p-6 sm:p-8 shadow-2xl space-y-5">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xl flex items-center justify-center shrink-0">
+                    🛡️
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                      Confirm Mandatory Exam Rules
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400">
+                      {currentPaper ? currentPaper.title : 'Official JEE CBT Paper'}
+                    </p>
+                  </div>
+                </div>
+                <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 text-xs sm:text-sm text-amber-900 dark:text-amber-200 leading-relaxed space-y-2">
+                  <p className="font-bold">
+                    Once you start this test, you cannot leave without submitting.
+                  </p>
+                  <p>
+                    Closing this tab or browser will automatically submit your current answers (including 0 marks if unanswered) and record your score on the official leaderboard.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <button
+                    type="button"
+                    data-testid="prestart-cancel-btn"
+                    onClick={() => setShowPreStartConfirmModal(false)}
+                    className="w-full py-3 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 font-bold text-xs hover:bg-slate-50 dark:hover:bg-zinc-800"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="prestart-confirm-btn"
+                    onClick={confirmBeginExam}
+                    className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md shadow-emerald-600/25"
+                  >
+                    I Understand — Start Test Now →
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
           </CBTErrorBoundary>
         );
       }
@@ -29891,10 +30519,21 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   ← Back to Test Series Home
                 </button>
                 <div className="flex flex-wrap items-center gap-2">
-                  {ev.submissionTrigger === 'timeout' ? (
+                  {ev.alreadySubmittedNotice && (
+                    <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800 flex items-center gap-1.5">
+                      <span>🔒</span>
+                      <span>Already Submitted — Official Scorecard &amp; Leaderboard</span>
+                    </span>
+                  )}
+                  {(ev.submissionTrigger === 'timeout' || ev.submissionReason === 'timer_expired') ? (
                     <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 flex items-center gap-1.5 shadow-xs">
                       <span>⏰</span>
                       <span>Auto-Submitted (Time Expired)</span>
+                    </span>
+                  ) : (ev.submissionTrigger === 'tab_closed' || ev.submissionTrigger === 'abandoned_sync' || ev.submissionReason === 'tab_closed' || ev.submissionReason === 'abandoned_sync') ? (
+                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 flex items-center gap-1.5 shadow-xs">
+                      <span>⚡</span>
+                      <span>Auto-Submitted (Session Closed)</span>
                     </span>
                   ) : (
                     <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5 shadow-xs">
@@ -29921,6 +30560,16 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
+                      {(() => {
+                        const s = window.getSeriesForTestId ? window.getSeriesForTestId(activeTestId) : null;
+                        if (!s) return null;
+                        return (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-extrabold uppercase tracking-wider text-white border border-white/25">
+                            <span className={`w-2 h-2 rounded-full ${s.tokens.dotClass}`} />
+                            <span>{s.name}</span>
+                          </span>
+                        );
+                      })()}
                       <span className="px-3 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider text-indigo-100">
                         {currentPaper ? currentPaper.examType : 'JEE'} Diagnostic Scorecard
                       </span>
@@ -30541,6 +31190,53 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               </div>
             </div>
           </div>
+
+          {/* PRE-START MANDATORY EXAM RULES MODAL */}
+          {showPreStartConfirmModal && (
+            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in" role="dialog" aria-modal="true" data-testid="prestart-rules-modal">
+              <div className="w-full max-w-lg rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#12172A] p-6 sm:p-8 shadow-2xl space-y-5">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xl flex items-center justify-center shrink-0">
+                    🛡️
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                      Confirm Mandatory Exam Rules
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400">
+                      {currentPaper ? currentPaper.title : 'Official JEE CBT Paper'}
+                    </p>
+                  </div>
+                </div>
+                <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 text-xs sm:text-sm text-amber-900 dark:text-amber-200 leading-relaxed space-y-2">
+                  <p className="font-bold">
+                    Once you start this test, you cannot leave without submitting.
+                  </p>
+                  <p>
+                    Closing this tab or browser will automatically submit your current answers (including 0 marks if unanswered) and record your score on the official leaderboard.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <button
+                    type="button"
+                    data-testid="prestart-cancel-btn"
+                    onClick={() => setShowPreStartConfirmModal(false)}
+                    className="w-full py-3 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 font-bold text-xs hover:bg-slate-50 dark:hover:bg-zinc-800"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="prestart-confirm-btn"
+                    onClick={confirmBeginExam}
+                    className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md shadow-emerald-600/25"
+                  >
+                    I Understand — Start Test Now →
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
           </CBTErrorBoundary>
         );
       }
@@ -30579,6 +31275,43 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               onClose={closeAuth}
               onAuthSuccess={handleAuthSuccess}
             />
+            {/* MANDATORY EXIT LOCK MODAL (Blocks leaving exam without submission) */}
+            {exitLockModal.isOpen && (
+              <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in" role="dialog" aria-modal="true" data-testid="cbt-exit-lock-modal">
+                <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#12172A] p-6 sm:p-8 shadow-2xl space-y-5">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 text-2xl flex items-center justify-center mx-auto shadow-md">
+                    🔒
+                  </div>
+                  <div className="text-center space-y-2">
+                    <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                      Finish &amp; Submit Before Leaving
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
+                      Once you start a test, you must submit it before leaving. Your score and name will be recorded on the leaderboard immediately.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <button
+                      type="button"
+                      data-testid="exit-lock-continue-btn"
+                      onClick={() => setExitLockModal({ isOpen: false, pendingHash: '' })}
+                      className="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-800 dark:text-zinc-200 font-bold text-xs hover:bg-slate-50 dark:hover:bg-zinc-800"
+                    >
+                      Continue Test
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="exit-lock-submit-btn"
+                      onClick={() => submitExam('manual', exitLockModal.pendingHash || '')}
+                      className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/25"
+                    >
+                      Submit Test Now &amp; Exit
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <ReportErrorModalDialog
               isOpen={reportModal.isOpen}
               questionInfo={reportModal.questionInfo}
@@ -31158,6 +31891,43 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               onClose={closeAuth}
               onAuthSuccess={handleAuthSuccess}
             />
+            {/* MANDATORY EXIT LOCK MODAL (Blocks leaving exam without submission) */}
+            {exitLockModal.isOpen && (
+              <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in" role="dialog" aria-modal="true" data-testid="cbt-exit-lock-modal">
+                <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#12172A] p-6 sm:p-8 shadow-2xl space-y-5">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 text-2xl flex items-center justify-center mx-auto shadow-md">
+                    🔒
+                  </div>
+                  <div className="text-center space-y-2">
+                    <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                      Finish &amp; Submit Before Leaving
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
+                      Once you start a test, you must submit it before leaving. Your score and name will be recorded on the leaderboard immediately.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <button
+                      type="button"
+                      data-testid="exit-lock-continue-btn"
+                      onClick={() => setExitLockModal({ isOpen: false, pendingHash: '' })}
+                      className="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-zinc-700 text-slate-800 dark:text-zinc-200 font-bold text-xs hover:bg-slate-50 dark:hover:bg-zinc-800"
+                    >
+                      Continue Test
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="exit-lock-submit-btn"
+                      onClick={() => submitExam('manual', exitLockModal.pendingHash || '')}
+                      className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/25"
+                    >
+                      Submit Test Now &amp; Exit
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <ReportErrorModalDialog
               isOpen={reportModal.isOpen}
               questionInfo={reportModal.questionInfo}
@@ -31663,15 +32433,54 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 
                 {/* Heading */}
                 <div className="text-center max-w-3xl mx-auto space-y-3">
-                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider">
-                    ⚡ Complete Test Library (PTA 01 – PTA 10)
+                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-green-50 dark:bg-green-950/50 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-400 text-xs font-bold uppercase tracking-wider">
+                    ⚡ 3-Track Test Architecture · 100% Free
                   </div>
                   <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-zinc-50 tracking-tight">
-                    Structured Test Series Categories
+                    PARTH · ASTRA · KARNA 2027
                   </h2>
                   <p className="text-base sm:text-lg text-slate-600 dark:text-zinc-400">
-                    Explore full-syllabus test papers categorized for <strong>JEE Mains</strong> and <strong>JEE Advanced</strong>. PTA 04, PTA 05 & PTA 06 are live now.
+                    Three color-separated JEE 2027 mock tracks crafted by <strong>Nelov Mallick (IIT Delhi)</strong>: <strong>PARTH 2027</strong> (Part-Syllabus), <strong>ASTRA 2027</strong> (Main Full), and <strong>KARNA 2027</strong> (Adv Full).
                   </p>
+                </div>
+
+                {/* 3 Color-Coded Series Track Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-6xl mx-auto" data-testid="home-series-tracks">
+                  {(window.TEST_SERIES_CONFIG || []).map((series) => (
+                    <div
+                      key={series.id}
+                      className={`rounded-3xl bg-white dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 ${series.tokens.topBorderClass} ${series.tokens.cardHoverBorderClass} p-6 shadow-md transition-all flex flex-col justify-between gap-4`}
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`w-10 h-10 rounded-2xl flex items-center justify-center ${series.tokens.iconBgClass}`}>
+                            <SeriesTrackIcon iconName={series.iconName} className="w-5 h-5" />
+                          </span>
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${series.tokens.badgeCombinedClass}`}>
+                            {series.badgeText}
+                          </span>
+                        </div>
+                        <div>
+                          <h3 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                            {series.name}
+                          </h3>
+                          <p className="text-xs font-bold text-slate-500 dark:text-zinc-400 mt-0.5">
+                            {series.subtitle}
+                          </p>
+                        </div>
+                        <p className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                          {series.description}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { setView('schedule'); window.location.hash = `#/schedule?series=${series.slug}`; }}
+                        className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${series.tokens.buttonClass}`}
+                      >
+                        <span>{series.status === 'active' ? `Explore ${series.name} →` : `View ${series.name} Track →`}</span>
+                      </button>
+                    </div>
+                  ))}
                 </div>
 
                 {/* 2 Category Folder Tabs */}
@@ -31738,18 +32547,18 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                         <span className="text-xs text-slate-300 font-medium">Curated by Nelov Mallick (IIT Delhi)</span>
                       </div>
                       <h4 className="text-base sm:text-lg font-bold text-white">
-                        Complete 20-Test Practice Test Mains (PTM 01–20) Schedule
+                        PARTH 2027 · Complete JEE Mains (PTM 01–20) Schedule
                       </h4>
                       <p className="text-xs text-slate-300">
-                        Phase 1 (Nov 22) to Phase 3 (Jan 17). Missed a slot? Every test remains 100% open anytime afterward!
+                        Part-Syllabus Mastery Track · Phase 1 to Phase 3. Missed a slot? Every live test remains 100% open anytime afterward!
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => { setView('schedule'); window.location.hash = '#/schedule'; }}
-                      className="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 whitespace-nowrap"
+                      onClick={() => { setView('schedule'); window.location.hash = '#/schedule?series=parth'; }}
+                      className="shrink-0 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 whitespace-nowrap"
                     >
-                      View 20-Test Schedule →
+                      Open PARTH 2027 Schedule →
                     </button>
                   </div>
                 )}
@@ -32280,6 +33089,24 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               </div>
             </div>
           )}
+
+            {/* AUTO-SUBMIT RECOVERY TOAST */}
+            {autoSubmitToast && (
+              <div className="fixed bottom-5 right-5 z-[120] max-w-sm rounded-2xl border border-amber-400/50 bg-slate-900/95 text-white px-4 py-3 shadow-2xl flex items-start gap-3 text-xs animate-in fade-in" data-testid="auto-submit-recovery-toast">
+                <span className="text-lg shrink-0">⚡</span>
+                <div className="space-y-1 flex-1">
+                  <p className="font-bold text-amber-300">Auto-Submit Synced</p>
+                  <p className="text-slate-200 leading-relaxed">{autoSubmitToast}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAutoSubmitToast(null)}
+                  className="text-slate-400 hover:text-white font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
 
         </div>
       );

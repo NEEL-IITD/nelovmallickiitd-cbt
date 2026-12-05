@@ -50,6 +50,7 @@ export interface LeaderboardEntry {
   timeTakenSeconds: number;
   submittedAt: string;
   attemptedInLiveWindow?: boolean;
+  submissionReason?: string;
   isCurrentUser?: boolean;
 }
 

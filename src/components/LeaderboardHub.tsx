@@ -17,7 +17,7 @@ export const LeaderboardHub: React.FC<LeaderboardHubProps> = ({
   onSelectTest,
   onNavigateHome
 }) => {
-  const { isAuthenticated, isAdmin, openAuthModal } = useAuth();
+  const { isAuthenticated, openAuthModal } = useAuth();
   const normalizedInitial = canonicalizeLeaderboardTestId(initialTestId);
 
   const isJeeMainsId = (id: string) => (id || '').toLowerCase().includes('jee-mains-') || (id || '').toLowerCase().includes('ptm');
@@ -135,12 +135,14 @@ export const LeaderboardHub: React.FC<LeaderboardHubProps> = ({
   const currentTestObj = currentTestList.find((t) => t.testId === selectedTestId);
   const selectedTestCode = currentTestObj?.code || selectedTestId.split('-').pop()?.toUpperCase() || 'this paper';
 
-  // Always render top_5 cleanly for students & visitors; admins inspect allEntries when available
-  const visibleRows = isAdmin && leaderboardData?.allEntries && leaderboardData.allEntries.length > 0
+  const top5Rows = leaderboardData?.top5 && leaderboardData.top5.length > 0
+    ? leaderboardData.top5
+    : (leaderboardData?.entries || []).slice(0, 5);
+  const visibleRows = leaderboardData?.allEntries && leaderboardData.allEntries.length > 0
     ? leaderboardData.allEntries
-    : (leaderboardData?.top5 && leaderboardData.top5.length > 0
-      ? leaderboardData.top5
-      : (leaderboardData?.entries || []).slice(0, 5));
+    : (leaderboardData?.entries && leaderboardData.entries.length > 0
+      ? leaderboardData.entries
+      : top5Rows);
 
   // Filter entries by search query
   const filteredEntries = visibleRows.filter((entry) =>
@@ -753,7 +755,7 @@ export const LeaderboardHub: React.FC<LeaderboardHubProps> = ({
                                 )}
                               </td>
                               <td className="p-3.5">
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 flex-wrap">
                                   <span className="text-slate-900 dark:text-zinc-100">{row.displayName}</span>
                                   {row.isCurrentUser && (
                                     <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-indigo-600 text-white">
@@ -763,6 +765,14 @@ export const LeaderboardHub: React.FC<LeaderboardHubProps> = ({
                                   {row.attemptedInLiveWindow && (
                                     <span className="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
                                       Live Window
+                                    </span>
+                                  )}
+                                  {row.submissionReason && row.submissionReason !== 'manual' && (
+                                    <span
+                                      className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/60"
+                                      title={row.submissionReason === 'timer_expired' ? 'Auto-submitted on timer expiry' : row.submissionReason === 'tab_closed' ? 'Auto-submitted when tab closed' : 'Auto-submitted on reconnect'}
+                                    >
+                                      Auto-submitted
                                     </span>
                                   )}
                                 </div>

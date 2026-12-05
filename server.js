@@ -2,6 +2,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { handleAutoSubmitRequest } from './api/_lib/autoSubmitHandler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -76,6 +77,7 @@ const BLOCKED_PATH_PATTERNS = [
   /^\/\.git/i,
   /^\/\.vercel/i,
   /^\/supabase(?:\/|$)/i,
+  /^\/api(?:\/|$)/i,
   /^\/scripts(?:\/|$)/i,
   /^\/node_modules(?:\/|$)/i,
   /^\/src(?:\/|$)/i,
@@ -123,6 +125,15 @@ function buildSecurityHeaders(req, extraHeaders = {}) {
 }
 
 const server = http.createServer(async (req, res) => {
+  const reqPathOnly = (req.url || '/').split('?')[0];
+  if (reqPathOnly === '/api/tests/auto-submit') {
+    const corsExtra = {
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+    };
+    return handleAutoSubmitRequest(req, res, buildSecurityHeaders(req, corsExtra));
+  }
+
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, buildSecurityHeaders(req, { 'Content-Type': 'application/json; charset=utf-8' }));
     return res.end(JSON.stringify({ error: 'Method Not Allowed' }));

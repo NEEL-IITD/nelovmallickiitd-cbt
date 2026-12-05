@@ -138,9 +138,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     : 'hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-indigo-600 dark:hover:text-indigo-400'
                 }`}
               >
-                <span>Mock Tests</span>
-                <span className="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                  3 Live
+                <span>Test Series</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-400 border border-green-300 dark:border-green-800">
+                  3 Tracks
                 </span>
                 <svg
                   className={`w-3.5 h-3.5 transition-transform duration-200 ${activeDropdown === 'tests' ? 'rotate-180' : ''}`}
@@ -155,57 +155,70 @@ export const Navbar: React.FC<NavbarProps> = ({
               {activeDropdown === 'tests' && (
                 <div className="absolute left-0 mt-1.5 w-72 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#0E1322] p-2 shadow-2xl z-50 text-xs animate-in fade-in slide-in-from-top-1">
                   <div className="px-3 py-2 text-[10px] font-extrabold tracking-wider text-slate-400 uppercase">
-                    JEE Computer-Based Tests
+                    JEE 2027 Test Series Tracks
                   </div>
                   <button
                     type="button"
-                    onClick={() => navigateTo('#tests')}
-                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-zinc-800/70 text-left transition-colors"
+                    onClick={() => navigateTo('#/schedule?series=parth')}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-green-50 dark:hover:bg-green-950/30 text-left transition-colors"
                   >
                     <div>
                       <div className="font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
-                        <span>JEE Advanced</span>
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
-                          3 Live
+                        <span className="w-2 h-2 rounded-full bg-green-500" />
+                        <span>PARTH 2027</span>
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-green-100 dark:bg-green-950 text-green-800 dark:text-green-300 border border-green-300 dark:border-green-800">
+                          Part-Syllabus
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">PTA 01–10 authentic mock series</p>
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">17 Mains PTMs + 6 Adv PTAs</p>
                     </div>
-                    <span className="text-slate-400">→</span>
+                    <span className="text-green-600 dark:text-green-400">→</span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => navigateTo('#tests')}
-                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-zinc-800/70 text-left transition-colors"
+                    onClick={() => navigateTo('#/schedule?series=astra')}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/30 text-left transition-colors"
                   >
                     <div>
                       <div className="font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
-                        <span>JEE Mains</span>
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-                          20 Tests
+                        <span className="w-2 h-2 rounded-full bg-blue-500" />
+                        <span>ASTRA 2027</span>
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
+                          Main Full
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">PTM 01–20 full mock series</p>
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">Full-Syllabus · 300 Marks · 3 Hrs</p>
                     </div>
-                    <span className="text-slate-400">→</span>
+                    <span className="text-blue-600 dark:text-blue-400">→</span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => navigateTo('#/schedule')}
-                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-left transition-colors"
+                    onClick={() => navigateTo('#/schedule?series=karna')}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/30 text-left transition-colors"
                   >
                     <div>
                       <div className="font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
-                        <span>🗓️ 2027 PTM Schedule</span>
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-                          20 Tests
+                        <span className="w-2 h-2 rounded-full bg-red-500" />
+                        <span>KARNA 2027</span>
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300 border border-red-300 dark:border-red-800">
+                          Adv Full
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">3D Interactive Jan 2027 Calendar</p>
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">Full-Syllabus Paper 1 &amp; 2 Mocks</p>
                     </div>
-                    <span className="text-indigo-500">→</span>
+                    <span className="text-red-600 dark:text-red-400">→</span>
+                  </button>
+
+                  <div className="my-1 border-t border-slate-100 dark:border-zinc-800/80" />
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('#tests')}
+                    className="w-full flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-zinc-800/70 text-left transition-colors"
+                  >
+                    <span className="font-semibold text-slate-700 dark:text-zinc-300">PARTH · Quick Launch (PTA &amp; PTM)</span>
+                    <span className="text-slate-400">→</span>
                   </button>
 
                   <button
@@ -374,11 +387,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <div className="my-1 border-t border-slate-100 dark:border-zinc-800/80" />
                   <button
                     type="button"
-                    onClick={() => navigateTo('#/schedule')}
-                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-left transition-colors"
+                    onClick={() => navigateTo('#/schedule?series=parth')}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-green-50 dark:hover:bg-green-950/40 text-left transition-colors"
                   >
-                    <span className="font-bold text-indigo-700 dark:text-indigo-300">🗓️ 2027 PTM Planner (20 Mock Tests)</span>
-                    <span className="text-indigo-500">→</span>
+                    <span className="font-bold text-green-700 dark:text-green-300">PARTH 2027 Schedule (Part-Syllabus)</span>
+                    <span className="text-green-600 dark:text-green-400">→</span>
                   </button>
                 </div>
               )}
@@ -806,8 +819,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="w-full flex items-center justify-between p-3 bg-slate-50 dark:bg-zinc-900/60 text-xs font-bold text-slate-800 dark:text-zinc-200"
               >
                 <span className="flex items-center gap-2">
-                  <span>📝</span> Mock Tests
-                  <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-extrabold">3 Live</span>
+                  <span>📝</span> Test Series
+                  <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-300 font-extrabold">PARTH · ASTRA · KARNA</span>
                 </span>
                 <span>{mobileSectionOpen === 'tests' ? '▲' : '▼'}</span>
               </button>
@@ -815,27 +828,27 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div className="p-2 space-y-1 bg-white dark:bg-[#0E1322]">
                   <button
                     type="button"
-                    onClick={() => navigateTo('#tests')}
-                    className="w-full text-left py-2 px-3 rounded-lg text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-between"
+                    onClick={() => navigateTo('#/schedule?series=parth')}
+                    className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950/40 hover:bg-green-100 flex items-center justify-between"
                   >
-                    <span>JEE Advanced (PTA 01–10)</span>
-                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">3 Live</span>
+                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" /> PARTH 2027 Schedule</span>
+                    <span className="text-[10px] font-bold">Part-Syllabus →</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigateTo('#tests')}
-                    className="w-full text-left py-2 px-3 rounded-lg text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-between"
+                    onClick={() => navigateTo('#/schedule?series=astra')}
+                    className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/30 flex items-center justify-between"
                   >
-                    <span>JEE Mains (PTM 01–20)</span>
-                    <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold">20 Tests</span>
+                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" /> ASTRA 2027</span>
+                    <span className="text-[10px] font-bold">Main Full →</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigateTo('#/schedule')}
-                    className="w-full text-left py-2 px-3 rounded-lg text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 flex items-center justify-between"
+                    onClick={() => navigateTo('#/schedule?series=karna')}
+                    className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-between"
                   >
-                    <span>🗓️ 2027 PTM Schedule</span>
-                    <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold">20 Tests →</span>
+                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" /> KARNA 2027</span>
+                    <span className="text-[10px] font-bold">Adv Full →</span>
                   </button>
                   <button
                     type="button"
