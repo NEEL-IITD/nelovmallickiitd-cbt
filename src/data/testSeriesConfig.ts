@@ -34,6 +34,7 @@ export interface TestSeriesDefinition {
   colorName: 'green' | 'blue' | 'red' | 'amber' | 'purple' | 'teal';
   iconName: TestSeriesIconName;
   badgeText: string;
+  pillText: string;
   summaryStats: string;
   testPatterns: RegExp[];
   status: 'active' | 'coming_soon';
@@ -53,6 +54,7 @@ export const TEST_SERIES_CONFIG: TestSeriesDefinition[] = [
     colorName: 'green',
     iconName: 'Layers',
     badgeText: 'Part-Syllabus Series',
+    pillText: 'Part-Syllabus',
     summaryStats: '20 Part Test Mains',
     testPatterns: [/^(?:jee-mains-)?ptm[-_ ]*\d+/i],
     status: 'active',
@@ -84,6 +86,7 @@ export const TEST_SERIES_CONFIG: TestSeriesDefinition[] = [
     colorName: 'blue',
     iconName: 'Target',
     badgeText: 'JEE Main Full Series',
+    pillText: 'Main Full',
     summaryStats: '20 Full Tests · 300 Marks · 3 Hrs',
     testPatterns: [/^(?:jee-mains-)?astra[-_ ]*\d+/i, /^(?:jee-mains-)?ftm[-_ ]*\d+/i],
     status: 'coming_soon',
@@ -115,6 +118,7 @@ export const TEST_SERIES_CONFIG: TestSeriesDefinition[] = [
     colorName: 'red',
     iconName: 'Flame',
     badgeText: 'JEE Adv Full Series',
+    pillText: 'Adv Full',
     summaryStats: '20 Full Tests · Paper 1 & 2 Mocks',
     testPatterns: [/^(?:jee-advanced-)?karna[-_ ]*\d+/i, /^(?:jee-advanced-)?fta[-_ ]*\d+/i],
     status: 'coming_soon',
