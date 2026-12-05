@@ -104,7 +104,7 @@ window.rankerStrategyInsights = [
     id: 2,
     tag: "Crowd Intelligence",
     badge: "Missed Easy Fix",
-    title: "Eliminate Silly Mistakes via Crowd Accuracy",
+    title: "Eliminating Silly Mistakes via Crowd Accuracy",
     metric: ">70% Crowd Check",
     summary: "After submitting, filter your review for questions where Crowd Accuracy exceeded 70% yet you lost marks—turning unforced sign/reading errors into permanent free marks."
   },
@@ -112,7 +112,7 @@ window.rankerStrategyInsights = [
     id: 3,
     tag: "Time-Sink Control",
     badge: "90s Cutoff Rule",
-    title: "Detect & Cut Time Traps Early",
+    title: "Time-Sink Control",
     metric: "Save 25+ Mins/Paper",
     summary: "Use Time-Per-Question & Time-Sink analytics to identify ego-trap problems stealing 4+ minutes. Skipping a dead-end at 90s protects 3 clean questions elsewhere."
   },
@@ -120,7 +120,7 @@ window.rankerStrategyInsights = [
     id: 4,
     tag: "NTA Section B",
     badge: "Zero Guesswork",
-    title: "Section B Compulsory Numerical Precision",
+    title: "Section B Compulsory Numerical Accuracy",
     metric: "5-Mark Swing Protection",
     summary: "Under compulsory Section B (+4 / -1), verify units, significant digits, and negative signs before saving numerical keypad inputs—preventing avoidable -5 mark swings."
   }

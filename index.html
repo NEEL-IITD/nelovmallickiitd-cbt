@@ -30208,7 +30208,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           id: 2,
           tag: 'Crowd Intelligence',
           badge: 'Missed Easy Fix',
-          title: 'Eliminate Silly Mistakes via Crowd Accuracy',
+          title: 'Eliminating Silly Mistakes via Crowd Accuracy',
           metric: '>70% Crowd Check',
           summary: 'Review any missed problem with >70% crowd accuracy immediately so silly arithmetic and sign slips disappear permanently.'
         },
@@ -30216,7 +30216,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           id: 3,
           tag: 'Time-Sink Control',
           badge: '90s Cutoff Rule',
-          title: 'Detect & Cut Time Traps Early',
+          title: 'Time-Sink Control',
           metric: 'Save 25+ Mins/Paper',
           summary: 'Spot 4+ minute traps in Time-Per-Question analytics—learning when to move on protects 3 clean questions elsewhere.'
         },
@@ -30224,7 +30224,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           id: 4,
           tag: 'NTA Section B',
           badge: 'Zero Guesswork',
-          title: 'Section B Compulsory Numerical Precision',
+          title: 'Section B Compulsory Numerical Accuracy',
           metric: '5-Mark Swing Protection',
           summary: 'Verify units, sign conventions, and rounding before locking compulsory Section B numerical inputs.'
         }
@@ -30379,9 +30379,18 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         }
       };
 
+      useEffect(() => {
+        if (!composerOpen) return;
+        const onKey = (e) => {
+          if (e.key === 'Escape') setComposerOpen(false);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [composerOpen]);
+
       return (
-        <section id="ranks" className="py-20 sm:py-24 bg-slate-100/70 dark:bg-[#0B101D] border-y border-slate-200/80 dark:border-white/5 relative">
-          <div id="reviews" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+        <section id="ranks" data-testid="top-rankers-insights-section" className="py-20 sm:py-24 bg-slate-100/70 dark:bg-[#0B101D] border-y border-slate-200/80 dark:border-white/5 relative">
+          <div id="reviews" className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
             {/* Sub-block 1: Top Rankers Strategy Insights */}
             <div className="space-y-8">
               <div className="text-center max-w-3xl mx-auto space-y-2.5">
@@ -30396,13 +30405,13 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" style={{ perspective: '1200px' }}>
                 {insights.map((item) => (
                   <Tilt3DCard
                     key={item.id}
                     maxTilt={5}
-                    perspective={1000}
-                    className="rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121829] p-6 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between gap-4"
+                    perspective={1200}
+                    className="rounded-3xl border border-slate-200/90 dark:border-[#F5C451]/20 bg-white/95 dark:bg-[#0D1426]/90 backdrop-blur-xl p-6 shadow-md hover:shadow-xl transition-[border-color,box-shadow] duration-200 flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
@@ -30431,13 +30440,13 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
             {/* Sub-block 2: Real Student Website Reviews & Live Form */}
             <div className="space-y-6 pt-4 border-t border-slate-200/80 dark:border-white/10" data-testid="student-reviews-section">
-              <div className="rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121829] p-6 sm:p-7 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="rounded-3xl border border-slate-200/90 dark:border-[#F5C451]/25 bg-white/95 dark:bg-[#0D1426]/90 backdrop-blur-xl p-6 sm:p-7 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-[border-color,box-shadow] duration-200">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
                       Student Portal Reviews
                     </h3>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800" data-testid="reviews-summary-badge">
+                    <span className="px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 dark:bg-[#F5C451]/15 text-amber-800 dark:text-[#F5C451] border border-amber-300 dark:border-[#F5C451]/40" data-testid="reviews-summary-badge">
                       {avgRating ? `★ ${avgRating} / 5` : '★ No Ratings Yet'} · {reviews.length} Verified {reviews.length === 1 ? 'Review' : 'Reviews'}
                     </span>
                   </div>
@@ -30451,7 +30460,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     type="button"
                     data-testid="write-review-btn"
                     onClick={openComposerWithPrefill}
-                    className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-md transition-all hover:scale-[1.02] active:scale-[0.98]"
+                    className="px-5 py-2.5 rounded-xl bg-[#F5C451] hover:bg-amber-300 text-[#080B14] font-black text-xs sm:text-sm shadow-md transition-transform hover:scale-[1.02] active:scale-[0.98]"
                   >
                     {myReview ? 'Edit My Review ★' : 'Write a Review ★'}
                   </button>
@@ -30487,17 +30496,17 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" data-testid="reviews-list-grid">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" style={{ perspective: '1200px' }} data-testid="reviews-list-grid">
                   {reviews.map((rev) => (
                     <Tilt3DCard
                       key={rev.id}
                       maxTilt={4}
-                      perspective={1000}
+                      perspective={1200}
                       data-testid={`site-review-card-${rev.id}`}
-                      className={`rounded-3xl border p-6 shadow-sm flex flex-col justify-between gap-4 bg-white dark:bg-[#121829] ${
+                      className={`rounded-3xl border p-6 shadow-md flex flex-col justify-between gap-4 bg-white/95 dark:bg-[#0D1426]/90 backdrop-blur-xl transition-[border-color,box-shadow] duration-200 ${
                         rev.isFeatured
-                          ? 'border-amber-400 dark:border-amber-500/70 ring-1 ring-amber-400/30'
-                          : 'border-slate-200 dark:border-white/10'
+                          ? 'border-amber-400 dark:border-[#F5C451]/70 ring-1 ring-[#F5C451]/35'
+                          : 'border-slate-200/90 dark:border-white/15'
                       }`}
                     >
                       <div className="space-y-3">
@@ -30537,14 +30546,14 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 </div>
               )}
 
-              {/* Interactive Review Composer Modal */}
+              {/* Interactive 3D Glass Review Composer Modal */}
               {composerOpen && (
-                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in" onClick={() => setComposerOpen(false)}>
+                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md" onClick={() => setComposerOpen(false)}>
                   <form
                     onSubmit={handleSubmitReview}
                     onClick={(e) => e.stopPropagation()}
                     data-testid="student-review-modal"
-                    className="w-full max-w-lg rounded-3xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#121829] p-6 sm:p-7 shadow-2xl space-y-5 text-slate-900 dark:text-white"
+                    className="w-full max-w-lg rounded-3xl border border-slate-200 dark:border-[#F5C451]/35 bg-white/95 dark:bg-[#0D1426]/95 backdrop-blur-2xl p-6 sm:p-7 shadow-2xl space-y-5 text-slate-900 dark:text-white"
                   >
                     <div className="flex items-center justify-between">
                       <div>
@@ -30644,6 +30653,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                       {myReview ? (
                         <button
                           type="button"
+                          data-testid="review-delete-btn"
                           disabled={savingReview}
                           onClick={handleDeleteOwnReview}
                           className="px-4 py-2.5 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-950/30"
