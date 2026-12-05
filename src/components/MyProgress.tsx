@@ -109,23 +109,23 @@ export const MyProgress: React.FC<MyProgressProps> = ({
                   No Mock Tests Attempted Yet
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-zinc-400">
-                  Attempt live test PTA 04 or PTA 05 to view your diagnostic scorecard, rank projection, and personalized mistake analytics!
+                  Attempt live PARTH 2027 test PTM 01 or PTM 08 to view your diagnostic scorecard, rank projection, and personalized mistake analytics!
                 </p>
               </div>
               <div className="flex justify-center gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => onSelectTest?.('jee-advanced-pta-04') || (window.location.hash = '#/test/jee-advanced/pta-04')}
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition-all"
+                  onClick={() => onSelectTest?.('jee-mains-ptm-01') || (window.location.hash = '#/test/jee-mains/ptm-01')}
+                  className="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow-md shadow-green-600/30 transition-all"
                 >
-                  Attempt PTA 04 Free →
+                  Attempt PTM 01 Free →
                 </button>
                 <button
                   type="button"
-                  onClick={() => onSelectTest?.('jee-advanced-pta-05') || (window.location.hash = '#/test/jee-advanced/pta-05')}
+                  onClick={() => onSelectTest?.('jee-mains-ptm-08') || (window.location.hash = '#/test/jee-mains/ptm-08')}
                   className="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-bold text-xs transition-colors"
                 >
-                  Attempt PTA 05 Free →
+                  Attempt PTM 08 Free →
                 </button>
               </div>
             </div>

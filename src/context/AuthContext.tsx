@@ -523,8 +523,8 @@ interface ProtectedRouteProps {
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
-  redirectUrl = '#/test/jee-advanced/pta-04',
-  fallbackMessage = 'Sign in or create a free account to attempt live PTA tests, view detailed solutions, and track your JEE rank.',
+  redirectUrl = '#/schedule?series=parth',
+  fallbackMessage = 'Sign in or create a free account to attempt live PARTH, ASTRA & KARNA tests, view detailed solutions, and track your JEE rank.',
 }) => {
   const { isAuthenticated, isLoading, openAuthModal } = useAuth();
 

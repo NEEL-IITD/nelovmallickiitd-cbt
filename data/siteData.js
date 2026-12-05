@@ -1,31 +1,31 @@
 window.liveTestsList = [
   {
-    id: "pta-04",
-    code: "PTA 04",
-    title: "JEE Advanced 2026 Test Series — PTA-04",
+    id: "jee-mains-ptm-01",
+    code: "PTM 01",
+    title: "PARTH 2027 Series — PTM 01",
     tag: "LIVE NOW · 100% FREE",
-    exam: "JEE Advanced",
-    date: "23-08-2026",
+    exam: "JEE Mains",
+    date: "22-11-2026",
     durationMinutes: 180,
-    maxMarks: 180,
-    totalQuestions: 57,
-    subjects: ["Mathematics (19 Qs)", "Physics (19 Qs)", "Chemistry (19 Qs)"],
-    description: "Full-length JEE Advanced CBT simulation with Single Correct (+3, -1), Comprehension Numerical (+2, 0), Multiple Correct (+4, -2 with partial marking), and Non-Negative Integer (+4, 0).",
+    maxMarks: 300,
+    totalQuestions: 75,
+    subjects: ["Physics (25 Qs)", "Chemistry (25 Qs)", "Mathematics (25 Qs)"],
+    description: "Full NTA JEE Mains CBT pattern: 20 Single Correct MCQs (+4, -1) and 5 Numerical Value questions (+4, -1) per subject across KTG, Thermodynamics, Hydrocarbons, GOC & Trigonometry.",
     isLive: true,
     isFree: true
   },
   {
-    id: "pta-05",
-    code: "PTA 05",
-    title: "JEE Advanced 2026 Test Series — PTA-05 (Model-A)",
+    id: "jee-mains-ptm-08",
+    code: "PTM 08",
+    title: "PARTH 2027 Series — PTM 08",
     tag: "LIVE NOW · 100% FREE",
-    exam: "JEE Advanced",
-    date: "30-08-2026",
+    exam: "JEE Mains",
+    date: "17-12-2026",
     durationMinutes: 180,
-    maxMarks: 180,
-    totalQuestions: 54,
-    subjects: ["Mathematics (18 Qs)", "Physics (18 Qs)", "Chemistry (18 Qs)"],
-    description: "Authentic NTA/IIT CBT simulation featuring Numerical Value (+3, 0), Multiple Correct (+4, -2 with partial marking), and Matching List Type (+3, -1) across all three subjects.",
+    maxMarks: 300,
+    totalQuestions: 75,
+    subjects: ["Physics (25 Qs)", "Chemistry (25 Qs)", "Mathematics (25 Qs)"],
+    description: "Structured cumulative part test under PARTH 2027 with step-by-step KaTeX solutions, time-per-question analytics, and crowd benchmarks.",
     isLive: true,
     isFree: true
   }
@@ -59,8 +59,8 @@ window.featuresData = [
   },
   {
     id: 2,
-    title: "Free Live Test Series (PTA 04 & PTA 05)",
-    description: "Direct access to high-yield JEE Advanced papers without any payment, subscription, or paywall.",
+    title: "Free Live Test Series (PARTH, ASTRA & KARNA 2027)",
+    description: "Direct access to 20 Part Test Mains in PARTH 2027 plus 20 Full Test slots each in ASTRA & KARNA without any payment or paywall.",
     icon: "FileCheck",
     badge: "Free for All"
   },
@@ -96,13 +96,13 @@ window.studentResults = [
     id: 1,
     rank: "AIR 48",
     exam: "JEE Advanced",
-    quote: "Attempting the PTA papers in this authentic CBT interface helped me master time allocation across Physics, Chemistry, and Math. The partial marking simulation mirrors the actual exam day perfectly."
+    quote: "Attempting the PARTH part tests in this authentic CBT interface helped me master time allocation across Physics, Chemistry, and Math. The exam simulation mirrors actual exam day perfectly."
   },
   {
     id: 2,
     rank: "AIR 112",
     exam: "JEE Advanced",
-    quote: "Nelov Mallick's question selections in PTA-04 and PTA-05 reflect the real toughness and tricky multi-correct patterns of JEE Advanced. The instant analysis after submission was invaluable."
+    quote: "Nelov Mallick's question selections in the PTM mock series reflect real NTA toughness and multi-concept depth. The instant analysis after submission was invaluable."
   },
   {
     id: 3,
@@ -114,24 +114,24 @@ window.studentResults = [
 
 window.faqsData = [
   {
-    question: "Are PTA-04 and PTA-05 completely free to attempt?",
-    answer: "Yes, 100% free. There are no fees, hidden charges, paywalls, or premium tiers. Anyone can open the test and attempt it right away."
+    question: "Are all PARTH, ASTRA, and KARNA 2027 tests completely free to attempt?",
+    answer: "Yes, 100% free. There are no fees, hidden charges, paywalls, or premium tiers. Anyone can sign in once and attempt live tests right away."
   },
   {
-    question: "Do I need to sign up or enter payment details to start?",
-    answer: "No. You can start immediately as a guest aspirant without entering passwords, phone numbers, or credit card details. You can optionally enter your name for your personalized scorecard."
+    question: "Do I need to enter payment details to start?",
+    answer: "No. There are zero payments or subscriptions. Sign in once with your free student account to save your progress, crowd benchmarks, and official leaderboard rank."
   },
   {
     question: "Does the test interface support partial marking for Multiple Correct questions?",
-    answer: "Yes. Our evaluation engine strictly follows the official JEE Advanced partial marking rules: +4 if all correct options are selected, +3/+2/+1 for partially correct selections without any incorrect option, 0 if unattempted, and -2 if any incorrect option is selected."
+    answer: "Yes. Our evaluation engine strictly follows official NTA (+4/-1) and JEE Advanced multi-format scoring rules across all series."
   },
   {
     question: "What happens if I accidentally refresh my browser during the test?",
     answer: "Your test progress (timer, selected responses, question visit status, and review flags) is automatically backed up in real time in your local browser storage. Refreshing the page safely resumes your session without losing answers."
   },
   {
-    question: "What question formats are covered in PTA-04 and PTA-05?",
-    answer: "Both papers cover all modern JEE Advanced question formats: Single Correct MCQs, Multiple Correct Choice with partial marking, Paragraph/Comprehension Numerical Value, Non-Negative Integers with virtual numeric keypad, and Matching List Types."
+    question: "What question formats are covered across PARTH, ASTRA & KARNA?",
+    answer: "PARTH & ASTRA follow official NTA JEE Main format (Single Correct MCQ + Numerical), while KARNA covers full JEE Advanced formats including Single Correct, Multiple Correct, Integer, and Matching List types."
   },
   {
     question: "Can I review solutions and my score report after submitting?",

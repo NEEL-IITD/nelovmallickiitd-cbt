@@ -503,3 +503,83 @@ export const FINAL_REVISION_CARD = {
   route: "/resources",
   hashRoute: "#/resources"
 };
+
+export interface SeriesMockSlot {
+  id: string;
+  code: string;
+  num: number;
+  series: 'astra' | 'karna';
+  examCategory: 'jee-mains' | 'jee-advanced';
+  examType: 'JEE Mains' | 'JEE Advanced';
+  title: string;
+  subtitle: string;
+  durationStr?: string;
+  formatStr?: string;
+  durationMinutes: number;
+  totalMarks: number;
+  totalQuestions?: number;
+  marking: string;
+  subjects: string[];
+  syllabusTag: string;
+  tag: string;
+  status: 'live' | 'coming_soon';
+  isLive: boolean;
+  isFree: boolean;
+  route: string;
+  hashRoute: string;
+}
+
+export const ASTRA_2027_SLOTS: SeriesMockSlot[] = Array.from({ length: 20 }, (_, i) => {
+  const n = i + 1;
+  const pad = String(n).padStart(2, '0');
+  return {
+    id: `astra-${pad}`,
+    code: `FTM ${pad}`,
+    num: n,
+    series: 'astra',
+    examCategory: 'jee-mains',
+    examType: 'JEE Mains',
+    title: `ASTRA 2027 — Full Test ${pad}`,
+    subtitle: 'Full Syllabus · NTA 300-Mark Pattern',
+    durationMinutes: 180,
+    totalMarks: 300,
+    totalQuestions: 75,
+    marking: '+4 / -1',
+    subjects: ['Physics (25 Qs)', 'Chemistry (25 Qs)', 'Mathematics (25 Qs)'],
+    syllabusTag: 'Full Syllabus — Physics, Chemistry & Mathematics (JEE Main Pattern)',
+    tag: `Full Test ${pad}`,
+    status: 'coming_soon',
+    isLive: false,
+    isFree: true,
+    route: `/test/jee-mains/astra-${pad}`,
+    hashRoute: `#/test/jee-mains/astra-${pad}`
+  };
+});
+
+export const KARNA_2027_SLOTS: SeriesMockSlot[] = Array.from({ length: 20 }, (_, i) => {
+  const n = i + 1;
+  const pad = String(n).padStart(2, '0');
+  return {
+    id: `karna-${pad}`,
+    code: `FTA ${pad}`,
+    num: n,
+    series: 'karna',
+    examCategory: 'jee-advanced',
+    examType: 'JEE Advanced',
+    title: `KARNA 2027 — Full Test ${pad}`,
+    subtitle: 'Full Syllabus · Paper 1 & Paper 2 · 3 Hrs Each · JEE Advanced Pattern',
+    durationStr: 'Paper 1 & Paper 2 · 3 Hrs Each',
+    formatStr: 'Full Syllabus · Paper 1 & Paper 2 · 3 Hrs Each · JEE Advanced Pattern',
+    durationMinutes: 180,
+    totalMarks: 360,
+    marking: 'Multi-Format Adv',
+    subjects: ['Physics', 'Chemistry', 'Mathematics'],
+    syllabusTag: 'Full Syllabus — Physics, Chemistry & Mathematics (JEE Advanced Pattern)',
+    tag: `Full Test ${pad}`,
+    status: 'coming_soon',
+    isLive: false,
+    isFree: true,
+    route: `/test/jee-advanced/karna-${pad}`,
+    hashRoute: `#/test/jee-advanced/karna-${pad}`
+  };
+});

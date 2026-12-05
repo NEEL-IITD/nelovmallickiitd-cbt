@@ -44,6 +44,30 @@
   );
 
   let supabaseClient = null;
+  let _authReadyResolved = !isConfigured;
+  let _resolveAuthReady = null;
+  const _authReadyPromise = new Promise((resolve) => {
+    _resolveAuthReady = resolve;
+    if (_authReadyResolved) resolve(true);
+  });
+  function markAuthReady() {
+    if (_authReadyResolved) return;
+    _authReadyResolved = true;
+    if (_resolveAuthReady) _resolveAuthReady(true);
+    try {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('nelov_auth_ready'));
+      }
+    } catch (e) {}
+  }
+
+  function withTimeout(promise, ms = 3500) {
+    return Promise.race([
+      Promise.resolve(promise),
+      new Promise((resolve) => setTimeout(() => resolve({ data: null, timedOut: true }), ms))
+    ]);
+  }
+
   if (isConfigured && window.supabase && window.supabase.createClient) {
     try {
       supabaseClient = window.supabase.createClient(envUrl, envAnonKey, {
@@ -51,12 +75,16 @@
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: true,
+          storage: typeof window !== 'undefined' ? window.localStorage : undefined,
           storageKey: 'nelov_supabase_auth_token'
         }
       });
     } catch (e) {
       console.warn('Failed to initialize browser Supabase client:', e);
+      markAuthReady();
     }
+  } else {
+    markAuthReady();
   }
 
   function checkRateLimit(bucket, maxRequests, windowMs) {
@@ -194,6 +222,14 @@
       return Boolean(isConfigured && supabaseClient);
     },
 
+    isAuthReady() {
+      return _authReadyResolved;
+    },
+
+    whenReady() {
+      return _authReadyPromise;
+    },
+
     getSupabaseClient() {
       return supabaseClient;
     },
@@ -251,11 +287,14 @@
 
       // 1. Supabase Cloud Auth
       if (this.isCloudConnected()) {
+        const emailRedirectTo = typeof window !== 'undefined'
+          ? (window.location.origin + '/')
+          : undefined;
         const { data, error } = await supabaseClient.auth.signUp({
           email: authEmail,
           password,
           options: {
-            emailRedirectTo: typeof window !== 'undefined' ? (window.location.origin + window.location.pathname) : undefined,
+            emailRedirectTo,
             data: {
               full_name: trimmedName,
               contact_number: formattedContact,
@@ -270,10 +309,21 @@
         });
 
         if (error) {
-          if (error.message.toLowerCase().includes('already registered')) {
-            throw new Error(authMethod === 'phone' ? 'This contact number is already registered. Please log in.' : 'An account with this email already exists. Please log in.');
+          const msgLower = String(error.message || '').toLowerCase();
+          if (msgLower.includes('already registered') || msgLower.includes('already exists') || msgLower.includes('already in use')) {
+            throw new Error(
+              authMethod === 'phone'
+                ? 'This contact number is already registered. Please log in instead.'
+                : 'An account with this email already exists. Please log in (or use "Forgot Password?" / "Continue with Google" if you registered earlier).'
+            );
           }
-          throw new Error(error.message);
+          if (error.status === 429 || msgLower.includes('rate limit') || msgLower.includes('too many')) {
+            throw new Error('Too many signup attempts right now. Please wait a minute and try again.');
+          }
+          if (msgLower.includes('database error saving new user')) {
+            throw new Error('Could not create your profile on server right now. Please try again in a moment.');
+          }
+          throw new Error(error.message || 'Registration failed. Please try again.');
         }
         if (!data.user) throw new Error('Registration failed. Please try again.');
 
@@ -393,95 +443,124 @@
 
       // 1. Supabase Cloud Auth
       if (this.isCloudConnected()) {
+        if (!isPhoneLogin && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authEmail)) {
+          throw new Error('Please enter a valid email address (or switch to the Name + Contact tab to sign in with your mobile number).');
+        }
         const { data, error } = await supabaseClient.auth.signInWithPassword({
           email: authEmail,
           password
         });
 
         if (error) {
-          throw new Error(isPhoneLogin ? 'Incorrect contact number or password/PIN.' : error.message);
+          const msgLower = String(error.message || '').toLowerCase();
+          const codeLower = String(error.code || '').toLowerCase();
+          if (isPhoneLogin) {
+            throw new Error('Incorrect contact number or password/PIN. Check your digits and password, or register a free account.');
+          }
+          if (codeLower === 'email_not_confirmed' || msgLower.includes('email not confirmed')) {
+            const unconfirmedErr = new Error(
+              'Your email address is not confirmed yet. Check your inbox (and spam folder) for the confirmation link, or click "Resend Verification Email" below.'
+            );
+            unconfirmedErr.code = 'EMAIL_NOT_CONFIRMED';
+            throw unconfirmedErr;
+          }
+          if (codeLower === 'invalid_credentials' || msgLower.includes('invalid login credentials') || msgLower.includes('invalid_credentials')) {
+            const credErr = new Error(
+              'Incorrect email or password. Tip: If you originally signed up with "Continue with Google", click "Continue with Google" above — or use "Forgot Password?" to create a portal password.'
+            );
+            credErr.code = 'INVALID_CREDENTIALS';
+            throw credErr;
+          }
+          if (error.status === 429 || msgLower.includes('rate limit') || msgLower.includes('too many')) {
+            throw new Error('Too many login attempts right now. Please wait a minute and try again.');
+          }
+          throw new Error(error.message || 'Unable to sign in. Please try again.');
         }
         if (!data.user) throw new Error('Invalid credentials.');
 
-        let role = 'student';
-        let fullName = data.user.user_metadata?.full_name || (isPhoneLogin ? 'Student Aspirant' : authEmail.split('@')[0]);
-        let targetExam = data.user.user_metadata?.preferred_exam || data.user.user_metadata?.target_exam || 'JEE 2027';
-        let userContact = formattedPhone || data.user.user_metadata?.contact_number || null;
-        let authMethod = isPhoneLogin ? 'phone' : (isGmail(authEmail) ? 'gmail' : 'email');
-        let displayEmail = isPhoneLogin ? null : authEmail;
-        let avatarUrl = data.user.user_metadata?.avatar_url || data.user.user_metadata?.picture || null;
-        let localGoal = 30;
-        try {
-          const lp = JSON.parse(localStorage.getItem(`nelov_${data.user.id}_daily_planner_v1`) || 'null');
-          if (lp?.dailyTarget) localGoal = Number(lp.dailyTarget);
-        } catch (e) {}
-        let dailyQuestionGoal = Number(data.user.user_metadata?.daily_question_goal || localGoal || 30);
-        let currentStreak = 0;
-        const localConsent = typeof window !== 'undefined' ? localStorage.getItem(`consent_v2026_11_${data.user.id}`) : null;
-        let acceptedTermsAt = data.user.user_metadata?.accepted_terms_at || localConsent || new Date().toISOString();
-        let acceptedTermsVersion = data.user.user_metadata?.accepted_terms_version || '2026-11';
-        let parentalConsentConfirmed = Boolean(data.user.user_metadata?.parental_consent_confirmed);
+      let fullName = data.user.user_metadata?.full_name || (isPhoneLogin ? 'Student Aspirant' : authEmail.split('@')[0]);
+      let role = 'student';
+      let targetExam = data.user.user_metadata?.preferred_exam || data.user.user_metadata?.target_exam || 'JEE 2027';
+      let userContact = formattedPhone || data.user.user_metadata?.contact_number || null;
+      let authMethod = isPhoneLogin ? 'phone' : (isGmail(authEmail) ? 'gmail' : 'email');
+      let displayEmail = isPhoneLogin ? null : authEmail;
+      let avatarUrl = data.user.user_metadata?.avatar_url || data.user.user_metadata?.picture || null;
+      let localGoal = 30;
+      try {
+        const lp = JSON.parse(localStorage.getItem(`nelov_${data.user.id}_daily_planner_v1`) || 'null');
+        if (lp?.dailyTarget) localGoal = Number(lp.dailyTarget);
+      } catch (e) {}
+      let dailyQuestionGoal = Number(data.user.user_metadata?.daily_question_goal || localGoal || 30);
+      let currentStreak = 0;
+      const localConsent = typeof window !== 'undefined' ? localStorage.getItem(`consent_v2026_11_${data.user.id}`) : null;
+      let acceptedTermsAt = data.user.user_metadata?.accepted_terms_at || localConsent || new Date().toISOString();
+      let acceptedTermsVersion = data.user.user_metadata?.accepted_terms_version || '2026-11';
+      let parentalConsentConfirmed = Boolean(data.user.user_metadata?.parental_consent_confirmed);
 
-        try {
-          const { data: profile } = await supabaseClient
+      try {
+        const profRace = await withTimeout(
+          supabaseClient
             .from('profiles')
             .select('*')
             .eq('id', data.user.id)
-            .maybeSingle();
+            .maybeSingle(),
+          3500
+        );
+        const profile = profRace?.data || null;
 
-          if (profile) {
-            role = profile.role === 'admin' ? 'admin' : 'student';
-            if (profile.full_name) fullName = profile.full_name;
-            if (profile.contact_number) userContact = profile.contact_number;
-            if (profile.auth_method) authMethod = profile.auth_method;
-            if (profile.target_exam) {
-              targetExam = (profile.target_exam === 'Both' && data.user.user_metadata?.preferred_exam)
-                ? data.user.user_metadata.preferred_exam
-                : profile.target_exam;
-            }
-            if (profile.avatar_url) avatarUrl = profile.avatar_url;
-            if (profile.daily_question_goal) dailyQuestionGoal = Number(profile.daily_question_goal);
-            if (profile.current_streak !== undefined && profile.current_streak !== null) currentStreak = Number(profile.current_streak) || 0;
-            if (profile.accepted_terms_at) acceptedTermsAt = profile.accepted_terms_at;
-            if (profile.accepted_terms_version) acceptedTermsVersion = profile.accepted_terms_version;
-            if (profile.parental_consent_confirmed) parentalConsentConfirmed = Boolean(profile.parental_consent_confirmed);
-            if (profile.email && !profile.email.includes('@phone.nelovportal.local')) {
-              displayEmail = profile.email;
-            }
+        if (profile) {
+          role = profile.role === 'admin' ? 'admin' : 'student';
+          if (profile.full_name) fullName = profile.full_name;
+          if (profile.contact_number) userContact = profile.contact_number;
+          if (profile.auth_method) authMethod = profile.auth_method;
+          if (profile.target_exam) {
+            targetExam = (profile.target_exam === 'Both' && data.user.user_metadata?.preferred_exam)
+              ? data.user.user_metadata.preferred_exam
+              : profile.target_exam;
           }
-
-          if (typeof window !== 'undefined' && acceptedTermsAt) {
-            try {
-              localStorage.setItem(`consent_v2026_11_${data.user.id}`, acceptedTermsAt);
-            } catch (e) {}
+          if (profile.avatar_url) avatarUrl = profile.avatar_url;
+          if (profile.daily_question_goal) dailyQuestionGoal = Number(profile.daily_question_goal);
+          if (profile.current_streak !== undefined && profile.current_streak !== null) currentStreak = Number(profile.current_streak) || 0;
+          if (profile.accepted_terms_at) acceptedTermsAt = profile.accepted_terms_at;
+          if (profile.accepted_terms_version) acceptedTermsVersion = profile.accepted_terms_version;
+          if (profile.parental_consent_confirmed) parentalConsentConfirmed = Boolean(profile.parental_consent_confirmed);
+          if (profile.email && !profile.email.includes('@phone.nelovportal.local')) {
+            displayEmail = profile.email;
           }
-
-          if (!profile) {
-            const safeExam = targetExam === 'JEE 2027' ? 'Both' : targetExam;
-            const safeMethod = (authMethod === 'email') ? 'gmail' : authMethod;
-            await supabaseClient.from('profiles').upsert({
-              id: data.user.id,
-              full_name: fullName,
-              email: displayEmail,
-              contact_number: userContact,
-              auth_method: safeMethod,
-              target_exam: safeExam,
-              role: 'student',
-              accepted_terms_at: acceptedTermsAt,
-              accepted_terms_version: acceptedTermsVersion,
-              parental_consent_confirmed: parentalConsentConfirmed,
-              last_login_at: new Date().toISOString()
-            }, { onConflict: 'id', ignoreDuplicates: true });
-          } else if (!profile.accepted_terms_at) {
-            await supabaseClient.from('profiles').update({
-              accepted_terms_at: acceptedTermsAt,
-              accepted_terms_version: acceptedTermsVersion,
-              last_login_at: new Date().toISOString()
-            }).eq('id', data.user.id);
-          }
-        } catch (e) {
-          console.warn('Profile sync notice:', e);
         }
+
+        if (typeof window !== 'undefined' && acceptedTermsAt) {
+          try {
+            localStorage.setItem(`consent_v2026_11_${data.user.id}`, acceptedTermsAt);
+          } catch (e) {}
+        }
+
+        if (!profile && !profRace?.timedOut) {
+          const safeExam = targetExam === 'JEE 2027' ? 'Both' : targetExam;
+          const safeMethod = (authMethod === 'email') ? 'gmail' : authMethod;
+          Promise.resolve(supabaseClient.from('profiles').upsert({
+            id: data.user.id,
+            full_name: fullName,
+            email: displayEmail,
+            contact_number: userContact,
+            auth_method: safeMethod,
+            target_exam: safeExam,
+            role: 'student',
+            accepted_terms_at: acceptedTermsAt,
+            accepted_terms_version: acceptedTermsVersion,
+            parental_consent_confirmed: parentalConsentConfirmed,
+            last_login_at: new Date().toISOString()
+          }, { onConflict: 'id', ignoreDuplicates: true })).catch(() => {});
+        } else if (profile && !profile.accepted_terms_at) {
+          Promise.resolve(supabaseClient.from('profiles').update({
+            accepted_terms_at: acceptedTermsAt,
+            accepted_terms_version: acceptedTermsVersion,
+            last_login_at: new Date().toISOString()
+          }).eq('id', data.user.id)).catch(() => {});
+        }
+      } catch (e) {
+        console.warn('Profile sync notice:', e);
+      }
 
         const cleanUser = {
           id: data.user.id,
@@ -555,11 +634,27 @@
     },
 
     async signInWithGoogle(redirectTo) {
-      const destination = sanitizeHashRedirect(redirectTo || window.location.hash || '#/');
-      sessionStorage.setItem(REDIRECT_KEY, destination);
+      let rawDest = redirectTo || '';
+      if (!rawDest && typeof window !== 'undefined') {
+        try {
+          const sp = new URLSearchParams(window.location.search || '');
+          const hParts = String(window.location.hash || '').split('?');
+          const hp = hParts.length > 1 ? new URLSearchParams(hParts[1]) : null;
+          rawDest = sp.get('redirect') || sp.get('from') || sp.get('next') || hp?.get('redirect') || hp?.get('from') || hp?.get('next') || sessionStorage.getItem(REDIRECT_KEY) || localStorage.getItem(REDIRECT_KEY) || '';
+        } catch (e) {}
+      }
+      const sanitized = sanitizeHashRedirect(rawDest);
+      const destination = (!rawDest || sanitized === '#/' || sanitized === '#' || sanitized.startsWith('#/login') || sanitized.startsWith('#/signup'))
+        ? '#/schedule'
+        : sanitized;
+      try {
+        sessionStorage.setItem(REDIRECT_KEY, destination);
+        localStorage.setItem(REDIRECT_KEY, destination);
+      } catch (e) {}
 
       if (this.isCloudConnected()) {
-        const redirectUrl = window.location.origin + window.location.pathname;
+        const cleanPath = destination.startsWith('#/') ? ('/' + destination.slice(2).split('?')[0]) : '/schedule';
+        const redirectUrl = window.location.origin + (cleanPath && cleanPath !== '/' ? cleanPath : '/schedule');
         const { error } = await supabaseClient.auth.signInWithOAuth({
           provider: 'google',
           options: {
@@ -594,12 +689,18 @@
 
       if (this.isCloudConnected()) {
         const redirectTo = typeof window !== 'undefined'
-          ? (window.location.origin + window.location.pathname + '#/login?recovery=1')
+          ? (window.location.origin + '/reset-password')
           : undefined;
         const { error } = await supabaseClient.auth.resetPasswordForEmail(trimmedEmail, {
           redirectTo
         });
-        if (error) throw new Error(error.message);
+        if (error) {
+          const msgLower = String(error.message || '').toLowerCase();
+          if (error.status === 429 || msgLower.includes('rate limit') || msgLower.includes('too many')) {
+            throw new Error('Too many reset emails requested. Please wait a few minutes and check your inbox/spam folder.');
+          }
+          throw new Error(error.message);
+        }
         return {
           sentEmail: true,
           message: `Password reset instructions sent to ${trimmedEmail}. Check your inbox (and spam folder).`
@@ -607,6 +708,38 @@
       }
 
       throw new Error('Email password reset requires Supabase Cloud connection. Configure Supabase env vars or sign in locally.');
+    },
+
+    async resendVerificationEmail(email) {
+      const rlResend = checkRateLimit('resend_verification', 3, 5 * 60 * 1000);
+      if (!rlResend.allowed) {
+        throw new Error(`Please wait ${rlResend.retryAfterSec}s before requesting another verification email.`);
+      }
+      const trimmedEmail = (email || '').trim().toLowerCase();
+      if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+        throw new Error('Please enter a valid email address first.');
+      }
+      if (!this.isCloudConnected() || !supabaseClient) {
+        throw new Error('Email verification requires Supabase Cloud connection.');
+      }
+      const { error } = await supabaseClient.auth.resend({
+        type: 'signup',
+        email: trimmedEmail,
+        options: {
+          emailRedirectTo: typeof window !== 'undefined' ? (window.location.origin + '/') : undefined
+        }
+      });
+      if (error) {
+        const msgLower = String(error.message || '').toLowerCase();
+        if (error.status === 429 || msgLower.includes('rate limit') || msgLower.includes('too many')) {
+          throw new Error('Please wait a minute before requesting another verification email.');
+        }
+        throw new Error(error.message || 'Could not resend verification email.');
+      }
+      return {
+        sent: true,
+        message: `Verification link resent to ${trimmedEmail}. Please check your inbox and spam folder.`
+      };
     },
 
     async updatePassword(newPassword) {
@@ -807,6 +940,7 @@
         localStorage.removeItem(SESSION_KEY);
         localStorage.removeItem('nelov_test_student_override');
         sessionStorage.removeItem(REDIRECT_KEY);
+        localStorage.removeItem(REDIRECT_KEY);
         window.dispatchEvent(new CustomEvent('nelov_auth_changed', { detail: { user: null } }));
       } catch (e) {}
     }
@@ -857,6 +991,56 @@
       } catch (e) {}
     },
 
+    async startSession(userId, testId, sessionMeta = {}) {
+      if (!userId || !testId) return null;
+      const nowIso = new Date().toISOString();
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const existingLocal = this.getSession(userId, testId) || {};
+      let draftId = sessionMeta.cloudDraftId || existingLocal.cloudDraftId;
+      if (!draftId || !uuidRegex.test(draftId)) {
+        draftId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : undefined;
+      }
+
+      const initialDraft = {
+        ...existingLocal,
+        ...sessionMeta,
+        cloudDraftId: draftId,
+        testId,
+        startedAt: existingLocal.startedAt || sessionMeta.startedAt || nowIso,
+        expiresAt: existingLocal.expiresAt || sessionMeta.expiresAt || new Date(Date.now() + 180 * 60 * 1000).toISOString(),
+        responses: existingLocal.responses || sessionMeta.responses || {},
+        statuses: existingLocal.statuses || sessionMeta.statuses || {},
+        questionTimings: existingLocal.questionTimings || existingLocal.questionTimes || {},
+        updatedAt: nowIso
+      };
+      try {
+        localStorage.setItem(`nelov_${userId}_session_${testId}`, JSON.stringify(initialDraft));
+      } catch (e) {}
+
+      await this._upsertInProgressDraftToCloud(userId, testId, initialDraft);
+      return initialDraft;
+    },
+
+    async flushSessionNow(userId, testId, sessionData) {
+      if (!userId || !testId) return;
+      const key = `${userId}:${testId}`;
+      if (this._draftTimers[key]) {
+        clearTimeout(this._draftTimers[key]);
+        delete this._draftTimers[key];
+      }
+      const existingLocal = this.getSession(userId, testId) || {};
+      const stamped = {
+        ...existingLocal,
+        ...(sessionData || {}),
+        testId,
+        updatedAt: new Date().toISOString()
+      };
+      try {
+        localStorage.setItem(`nelov_${userId}_session_${testId}`, JSON.stringify(stamped));
+      } catch (e) {}
+      await this._upsertInProgressDraftToCloud(userId, testId, stamped);
+    },
+
     _scheduleSessionCloudSync(userId, testId, stamped) {
       if (typeof window === 'undefined') return;
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -864,60 +1048,246 @@
 
       const key = `${userId}:${testId}`;
       if (this._draftTimers[key]) clearTimeout(this._draftTimers[key]);
-      this._draftTimers[key] = setTimeout(async () => {
-        try {
-          emitSyncStatus('saving', 'Syncing CBT session');
-          const { data: sessData } = await supabaseClient.auth.getSession();
-          const authUid = sessData?.session?.user?.id;
-          if (!authUid || !uuidRegex.test(authUid)) return;
+      this._draftTimers[key] = setTimeout(() => {
+        this._upsertInProgressDraftToCloud(userId, testId, stamped).catch(() => {});
+      }, 1500);
+    },
 
-          const canon = this._canonicalizeTestKey(testId, stamped.testCode);
-          let draftId = stamped.cloudDraftId;
-          if (!draftId || !uuidRegex.test(draftId)) {
-            const { data: existingDraft } = await supabaseClient
-              .from('test_attempts')
-              .select('id')
-              .eq('user_id', authUid)
-              .eq('test_id', canon.testId)
-              .eq('status', 'in_progress')
-              .maybeSingle();
-            draftId = existingDraft?.id || (typeof crypto !== 'undefined' && crypto.randomUUID
-              ? crypto.randomUUID()
-              : undefined);
-            if (draftId) {
-              stamped.cloudDraftId = draftId;
-              try {
-                localStorage.setItem(`nelov_${userId}_session_${testId}`, JSON.stringify(stamped));
-              } catch (e) {}
-            }
-          }
+    async _upsertInProgressDraftToCloud(userId, testId, stamped) {
+      if (typeof window === 'undefined' || !window.authService?.isCloudConnected() || !supabaseClient) return;
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(String(userId))) return;
+      try {
+        emitSyncStatus('saving', 'Syncing CBT session');
+        const { data: sessData } = await supabaseClient.auth.getSession();
+        const authUid = sessData?.session?.user?.id;
+        if (!authUid || !uuidRegex.test(authUid)) return;
 
-          const draftPayload = {
-            ...(draftId ? { id: draftId } : {}),
-            user_id: authUid,
-            test_id: canon.testId,
-            exam_type: canon.examType,
-            test_type: canon.testType,
-            code: canon.code,
-            status: 'in_progress',
-            responses: stamped.responses || {},
-            marked_for_review: stamped.markedForReview || stamped.reviewSet || [],
-            time_remaining_seconds: stamped.timeLeftSeconds ?? stamped.timeRemainingSeconds ?? null,
-            time_spent_seconds: stamped.timeSpentSeconds ?? 0,
-            time_per_question: stamped.questionTimings || {},
-            obtained_marks: 0,
-            total_marks: stamped.totalMaxMarks || 300,
-            percentage: 0,
-            accuracy: 0,
-            updated_at: new Date().toISOString()
-          };
-
-          const { error } = await supabaseClient
+        const canon = this._canonicalizeTestKey(testId, stamped.testCode);
+        let draftId = stamped.cloudDraftId;
+        if (!draftId || !uuidRegex.test(draftId)) {
+          const { data: existingDraft } = await supabaseClient
             .from('test_attempts')
-            .upsert(draftPayload, { onConflict: 'id' });
-          if (!error) emitSyncStatus('saved', 'Session synced');
+            .select('*')
+            .eq('user_id', authUid)
+            .eq('test_id', canon.testId)
+            .eq('status', 'in_progress')
+            .maybeSingle();
+          draftId = existingDraft?.id || ((typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : undefined);
+          if (draftId) {
+            stamped.cloudDraftId = draftId;
+            try {
+              const latestRaw = localStorage.getItem(`nelov_${userId}_session_${testId}`);
+              const mergedLocal = latestRaw ? { ...JSON.parse(latestRaw), cloudDraftId: draftId } : stamped;
+              localStorage.setItem(`nelov_${userId}_session_${testId}`, JSON.stringify(mergedLocal));
+            } catch (e) {}
+          }
+        }
+
+        const nowIso = new Date().toISOString();
+        const rawStatuses = stamped.statuses || {};
+        const markedOnlyList = Object.keys(rawStatuses).filter((k) => rawStatuses[k] === 'marked' || rawStatuses[k] === 'marked_answered');
+        const draftPayload = {
+          ...(draftId ? { id: draftId } : {}),
+          user_id: authUid,
+          test_id: canon.testId,
+          exam_type: canon.examType,
+          test_type: canon.testType,
+          status: 'in_progress',
+          code: canon.code,
+          student_name: stamped.candidateName || stamped.studentName || window.authService?.getCurrentUser()?.name || 'JEE Aspirant',
+          responses: stamped.responses || {},
+          time_taken_seconds: stamped.timeSpentSeconds ?? stamped.timeTakenSeconds ?? 0,
+          time_per_question: stamped.questionTimings || {},
+          question_timings: stamped.questionTimings || {},
+          obtained_marks: Number(stamped.provisionalMarks ?? 0),
+          total_marks: Number(stamped.totalMaxMarks ?? 300),
+          percentage: Number(stamped.provisionalPercentage ?? 0),
+          accuracy: Number(stamped.provisionalAccuracy ?? 0),
+          subject_breakdown: stamped.provisionalSubjectStats || {},
+          mistake_tags: {
+            ...(stamped.mistakeTags || {}),
+            question_statuses: rawStatuses,
+            marked_for_review: markedOnlyList,
+            time_remaining_seconds: stamped.timeLeft ?? stamped.timeLeftSeconds ?? stamped.timeRemainingSeconds ?? null,
+            draft_current_q_index: stamped.currentQIndex ?? 0,
+            draft_exam_end_time: stamped.examEndTime ?? null
+          },
+          started_at: stamped.startedAt || nowIso,
+          last_saved_at: nowIso,
+          expires_at: stamped.expiresAt || (stamped.examEndTime ? new Date(stamped.examEndTime).toISOString() : new Date(Date.now() + 180 * 60 * 1000).toISOString()),
+          updated_at: nowIso
+        };
+
+        let { error } = await supabaseClient
+          .from('test_attempts')
+          .upsert(draftPayload, { onConflict: 'id' });
+        for (let rTry = 0; rTry < 4 && error && (error.status === 400 || error.code === '42703' || error.code === 'PGRST204' || /column|schema cache/i.test(error.message || '')); rTry++) {
+          ['student_name', 'started_at', 'last_saved_at', 'expires_at', 'submission_reason'].forEach((col) => {
+            if (col in draftPayload) delete draftPayload[col];
+          });
+          ['question_timings', 'test_type', 'updated_at', 'time_taken_seconds'].forEach((col) => {
+            if (col in draftPayload && String(error.message || '').includes(col)) delete draftPayload[col];
+          });
+          const resRetry = await supabaseClient.from('test_attempts').upsert(draftPayload, { onConflict: 'id' });
+          error = resRetry.error;
+        }
+        if (!error) emitSyncStatus('saved', 'Session synced');
+      } catch (e) {}
+    },
+
+    queuePendingAutoSubmit(payload) {
+      if (!payload || !payload.testId) return;
+      try {
+        const key = 'nelov_pending_auto_submit_v1';
+        const raw = localStorage.getItem(key);
+        const list = raw ? JSON.parse(raw) : [];
+        const arr = Array.isArray(list) ? list : [];
+        const filtered = arr.filter((item) => !(item.testId === payload.testId && item.userId === payload.userId));
+        filtered.push({ ...payload, queuedAt: new Date().toISOString() });
+        localStorage.setItem(key, JSON.stringify(filtered));
+      } catch (e) {}
+    },
+
+    clearPendingAutoSubmit(testId, userId) {
+      try {
+        const key = 'nelov_pending_auto_submit_v1';
+        const raw = localStorage.getItem(key);
+        if (!raw) return;
+        const list = JSON.parse(raw);
+        if (!Array.isArray(list)) return;
+        const next = list.filter((item) => {
+          if (testId && item.testId !== testId) return true;
+          if (userId && item.userId && item.userId !== userId) return true;
+          return false;
+        });
+        if (next.length > 0) localStorage.setItem(key, JSON.stringify(next));
+        else localStorage.removeItem(key);
+      } catch (e) {}
+    },
+
+    async flushPendingAutoSubmits(userObj) {
+      if (typeof window === 'undefined' || !window.authService?.isCloudConnected() || !supabaseClient) {
+        return { submitted: 0, results: [] };
+      }
+      const key = 'nelov_pending_auto_submit_v1';
+      let items = [];
+      try {
+        const raw = localStorage.getItem(key);
+        items = raw ? JSON.parse(raw) : [];
+      } catch (e) {}
+      if (!Array.isArray(items) || items.length === 0) return { submitted: 0, results: [] };
+
+      let token = '';
+      let uid = userObj?.id || '';
+      try {
+        const { data: sessData } = await supabaseClient.auth.getSession();
+        token = sessData?.session?.access_token || '';
+        uid = uid || sessData?.session?.user?.id || '';
+      } catch (e) {}
+      if (!token) return { submitted: 0, results: [] };
+
+      const remaining = [];
+      const results = [];
+      for (const item of items) {
+        if (!item || !item.testId) continue;
+        if (item.userId && uid && item.userId !== uid) {
+          remaining.push(item);
+          continue;
+        }
+        try {
+          const resp = await fetch('/api/tests/auto-submit', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              ...item,
+              reason: item.reason || 'abandoned_sync'
+            })
+          });
+          if (resp.ok) {
+            const json = await resp.json().catch(() => ({}));
+            results.push(json);
+            if (uid) {
+              try { localStorage.removeItem(`nelov_${uid}_session_${item.testId}`); } catch (e) {}
+              this.fetchAttemptsFromCloud(uid).catch(() => {});
+            }
+          } else if (resp.status >= 400 && resp.status < 500 && resp.status !== 401 && resp.status !== 429) {
+            // Drop malformed client item permanently
+          } else {
+            remaining.push(item);
+          }
+        } catch (e) {
+          remaining.push(item);
+        }
+      }
+
+      try {
+        if (remaining.length > 0) localStorage.setItem(key, JSON.stringify(remaining));
+        else localStorage.removeItem(key);
+      } catch (e) {}
+
+      if (results.length > 0 && typeof window !== 'undefined') {
+        try {
+          window.dispatchEvent(new CustomEvent('nelov_auto_submit_recovered', { detail: { results } }));
         } catch (e) {}
-      }, 1400);
+      }
+      return { submitted: results.length, results };
+    },
+
+    async getCompletedAttemptForTest(userId, testId) {
+      if (!userId || !testId) return null;
+      const canon = this._canonicalizeTestKey(testId);
+      const localList = this.getAttempts(userId) || [];
+      const localFound = localList.find((a) => {
+        if (!a || a.status === 'in_progress') return false;
+        const aCanon = this._canonicalizeTestKey(a.testId, a.testCode);
+        return aCanon.testId === canon.testId;
+      });
+      if (localFound) return localFound;
+
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (window.authService?.isCloudConnected() && supabaseClient && uuidRegex.test(String(userId))) {
+        try {
+          const { data } = await supabaseClient
+            .from('test_attempts')
+            .select('*')
+            .eq('user_id', userId)
+            .in('test_id', [canon.testId, `ptm-${canon.testId.slice(-2)}`, `pta-${canon.testId.slice(-2)}`])
+            .in('status', ['completed', 'submitted'])
+            .order('submitted_at', { ascending: false })
+            .limit(1);
+          if (Array.isArray(data) && data.length > 0) {
+            const d = data[0];
+            const mTags = d.mistake_tags || {};
+            return {
+              id: d.id,
+              testId: d.test_id,
+              testCode: d.code,
+              testTitle: `${d.exam_type} – ${d.code} Mock Test`,
+              examType: d.exam_type,
+              status: d.status || 'submitted',
+              submissionReason: d.submission_reason || mTags.submission_reason || 'manual',
+              submissionTrigger: mTags.submission_trigger || d.submission_reason || 'manual',
+              totalMarksScored: Number(d.obtained_marks || 0),
+              totalMaxMarks: Number(d.total_marks || 300),
+              percentage: Number(d.percentage || 0),
+              accuracy: Number(d.accuracy || 0),
+              timeTakenSeconds: Number(d.time_taken_seconds || 0),
+              completedAt: d.submitted_at,
+              responses: d.responses || {},
+              questionTimings: d.question_timings || d.time_per_question || {},
+              questionStatuses: mTags.question_statuses || {},
+              regradedAt: d.regraded_at || mTags.regraded_at || null
+            };
+          }
+        } catch (e) {}
+      }
+      return null;
     },
 
     getSession(userId, testId) {
@@ -975,6 +1345,27 @@
             .catch(() => {});
         }
       } catch (e) {}
+    },
+
+    /** Build genuine-schema `mistake_tags` metadata preserving review/status & evaluation counts. */
+    _buildAttemptMistakeTags(attemptRecord, extraFields = {}) {
+      const attemptStatuses = attemptRecord?.questionStatuses || attemptRecord?.statuses || {};
+      const markedAnsweredIds = Object.keys(attemptStatuses).filter((k) => attemptStatuses[k] === 'marked_answered');
+      const markedOnlyIds = Object.keys(attemptStatuses).filter((k) => attemptStatuses[k] === 'marked');
+      return {
+        ...(attemptRecord?.mistakeTags || {}),
+        submission_trigger: attemptRecord?.submissionTrigger || 'manual',
+        question_statuses: attemptStatuses,
+        marked_for_review: attemptRecord?.markedForReview || [...markedAnsweredIds, ...markedOnlyIds],
+        marked_answered_ids: markedAnsweredIds,
+        marked_only_ids: markedOnlyIds,
+        attempted_count: attemptRecord?.attemptedCount ?? null,
+        correct_count: attemptRecord?.correctCount ?? null,
+        partial_count: attemptRecord?.partialCount ?? null,
+        incorrect_count: attemptRecord?.incorrectCount ?? null,
+        unattempted_count: attemptRecord?.unattemptedCount ?? null,
+        ...extraFields
+      };
     },
 
     async saveAttempt(userId, attemptRecord) {
@@ -1050,16 +1441,21 @@
 
       // 2. Cloud sync to Supabase public.test_attempts with profile pre-check and retry
       if (window.authService?.isCloudConnected() && supabaseClient && uuidRegex.test(effectiveUserId)) {
-        // Pre-check / upsert student profile so foreign key constraint test_attempts_user_id_fkey is satisfied
+        // Pre-check / upsert student profile only when email or contact is available (satisfies check_email_or_contact)
         try {
-          const profileName = attemptRecord.candidateName || attemptRecord.studentName || 'JEE Aspirant';
-          const profileEmail = attemptRecord.email || attemptRecord.studentEmail || null;
-          await supabaseClient.from('profiles').upsert({
-            id: effectiveUserId,
-            full_name: profileName,
-            email: profileEmail,
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'id', ignoreDuplicates: true });
+          const activeUsr = window.authService?.getCurrentUser?.();
+          const profileName = attemptRecord.candidateName || attemptRecord.studentName || activeUsr?.name || 'JEE Aspirant';
+          const profileEmail = attemptRecord.email || attemptRecord.studentEmail || activeUsr?.email || null;
+          const profilePhone = attemptRecord.contactNumber || activeUsr?.contactNumber || null;
+          if (profileEmail || profilePhone) {
+            await supabaseClient.from('profiles').upsert({
+              id: effectiveUserId,
+              full_name: profileName,
+              ...(profileEmail ? { email: profileEmail } : {}),
+              ...(profilePhone ? { contact_number: profilePhone } : {}),
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'id', ignoreDuplicates: true });
+          }
         } catch (pe) {
           console.warn('[Supabase] profile pre-check notice:', pe);
         }
@@ -1068,47 +1464,52 @@
         const obtainedMarksNum = Number(attemptRecord.totalMarksScored ?? attemptRecord.obtainedMarks ?? 0);
         const totalMarksNum = Number(attemptRecord.totalMaxMarks ?? attemptRecord.totalMarks ?? 300);
         const testTypeVal = canonicalTestId.includes('chapter') ? 'chapter_exercise' : 'mock';
+        const submissionReasonVal = attemptRecord.submissionReason || (attemptRecord.submissionTrigger === 'timeout' ? 'timer_expired' : attemptRecord.submissionTrigger) || 'manual';
+        const nowIso = new Date().toISOString();
+        const resolvedStudentName = attemptRecord.candidateName || attemptRecord.studentName || window.authService?.getCurrentUser()?.name || 'JEE Aspirant';
         const payload = {
           id: attemptUuid,
           user_id: effectiveUserId,
           test_id: canonicalTestId,
           exam_type: attemptRecord.examType || (canonicalTestId.includes('mains') ? 'JEE Mains' : 'JEE Advanced'),
           test_type: testTypeVal,
-          status: 'completed',
+          status: 'submitted',
+          submission_reason: submissionReasonVal,
+          student_name: resolvedStudentName,
           code: canonicalCode,
           obtained_marks: obtainedMarksNum,
           total_marks: totalMarksNum,
-          score: obtainedMarksNum,
-          max_score: totalMarksNum,
           percentage: Number(attemptRecord.percentage ?? 0),
           accuracy: Number(attemptRecord.accuracy ?? 0),
           time_taken_seconds: timeSec,
-          time_spent_seconds: timeSec,
           estimated_rank_label: attemptRecord.predictedAirDisplay || 'AIR Qualified',
           subject_breakdown: attemptRecord.subjectStats || attemptRecord.subjectBreakdown || {},
           responses: attemptRecord.responses || {},
-          marked_for_review: attemptRecord.markedForReview || [],
           time_per_question: attemptRecord.questionTimings || attemptRecord.question_timings || attemptRecord.timePerQuestion || {},
           question_timings: attemptRecord.questionTimings || attemptRecord.question_timings || attemptRecord.timePerQuestion || {},
-          mistake_tags: {
-            ...(attemptRecord.mistakeTags || {}),
-            submission_trigger: attemptRecord.submissionTrigger || 'manual'
-          },
-          submitted_at: attemptRecord.completedAt || attemptRecord.submittedAt || new Date().toISOString(),
-          updated_at: new Date().toISOString()
+          mistake_tags: this._buildAttemptMistakeTags(attemptRecord, { submission_reason: submissionReasonVal }),
+          submitted_at: attemptRecord.completedAt || attemptRecord.submittedAt || nowIso,
+          last_saved_at: nowIso,
+          updated_at: nowIso
         };
 
         emitSyncStatus('saving', 'Saving test attempt');
         let savedCloud = false;
-        for (let tryIdx = 0; tryIdx < 3; tryIdx++) {
+        for (let tryIdx = 0; tryIdx < 5; tryIdx++) {
           try {
             const { data, error } = await supabaseClient.from('test_attempts').upsert(payload, { onConflict: 'id' });
             if (error) {
               console.warn(`[Supabase] saveAttempt try ${tryIdx + 1} warning:`, error.message);
-              // Fallback: If DB schema is missing additive columns yet, strip them and retry insert
-              if (error.status === 400 || error.code === '42703' || /column|schema cache/i.test(error.message || '')) {
-                ['question_timings', 'test_type', 'status', 'score', 'max_score', 'time_spent_seconds', 'marked_for_review', 'updated_at'].forEach((col) => {
-                  if (col in payload && (error.message?.includes(col) || col !== 'status')) {
+              if (/chk_test_attempts_status/i.test(error.message || '') || /check constraint/i.test(error.message || '')) {
+                payload.status = 'completed';
+              }
+              // Fallback: If DB schema is missing additive columns yet, strip all additive lifecycle columns + named columns
+              if (error.status === 400 || error.code === '42703' || error.code === 'PGRST204' || /column|schema cache/i.test(error.message || '')) {
+                ['submission_reason', 'student_name', 'last_saved_at', 'started_at', 'expires_at'].forEach((col) => {
+                  if (col in payload) delete payload[col];
+                });
+                ['question_timings', 'test_type', 'updated_at', 'time_taken_seconds'].forEach((col) => {
+                  if (col in payload && String(error.message || '').includes(col)) {
                     delete payload[col];
                   }
                 });
@@ -1181,7 +1582,11 @@
         this._inFlightSubmissions.delete(flightKey);
       }
     },
+    _isSyncingAttempts: false,
     async syncLocalAttemptsToSupabase() {
+      if (this._isSyncingAttempts) {
+        return { synced: 0, pending: 0 };
+      }
       if (!window.authService?.isCloudConnected() || !supabaseClient) {
         return { synced: 0, pending: 0 };
       }
@@ -1197,16 +1602,21 @@
         return { synced: 0, pending: 0 };
       }
 
-      // Collect local attempt candidates from pending sync and all student storage keys
+      this._isSyncingAttempts = true;
+      try {
+      // Collect local attempt candidates scoped strictly to current authenticated user
       const candidates = [];
       const seenCandIds = new Set();
+      const userAttemptKey = `nelov_${authUser.id}_attempts`;
+      let userAttemptsList = null;
+      let localMutated = false;
       try {
         const qRaw = localStorage.getItem('nelov_pending_sync_attempts');
         if (qRaw) {
           const list = JSON.parse(qRaw);
           if (Array.isArray(list)) {
             list.forEach(item => {
-              if (item && !seenCandIds.has(item.id)) {
+              if (item && item.userId === authUser.id && !item._cloudSyncBlocked && !seenCandIds.has(item.id)) {
                 if (item.id) seenCandIds.add(item.id);
                 candidates.push(item);
               }
@@ -1214,26 +1624,43 @@
           }
         }
 
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && key.startsWith('nelov_') && key.endsWith('_attempts')) {
-            const raw = localStorage.getItem(key);
-            if (raw) {
-              const list = JSON.parse(raw);
-              if (Array.isArray(list)) {
-                list.forEach(item => {
-                  if (item && item.id && !seenCandIds.has(item.id)) {
-                    seenCandIds.add(item.id);
-                    candidates.push(item);
-                  }
-                });
+        const rawUserAttempts = localStorage.getItem(userAttemptKey);
+        if (rawUserAttempts) {
+          const list = JSON.parse(rawUserAttempts);
+          if (Array.isArray(list)) {
+            userAttemptsList = list;
+            list.forEach(item => {
+              if (item && item.id && (!item.userId || item.userId === authUser.id) && !item._cloudSyncBlocked && !seenCandIds.has(item.id)) {
+                seenCandIds.add(item.id);
+                candidates.push(item);
               }
-            }
+            });
           }
         }
       } catch (e) {}
 
-      if (candidates.length === 0) return { synced: 0, pending: 0 };
+      // Even if candidates is empty, scrub any legacy unowned poison items from pending queue
+      const scrubPendingQueue = (dropIds = new Set()) => {
+        try {
+          const qRaw = localStorage.getItem('nelov_pending_sync_attempts');
+          if (!qRaw) return;
+          const list = JSON.parse(qRaw);
+          if (!Array.isArray(list)) return;
+          const remaining = list.filter(item => item && item.userId && !dropIds.has(item.id));
+          if (remaining.length !== list.length) {
+            if (remaining.length > 0) {
+              localStorage.setItem('nelov_pending_sync_attempts', JSON.stringify(remaining));
+            } else {
+              localStorage.removeItem('nelov_pending_sync_attempts');
+            }
+          }
+        } catch (e) {}
+      };
+
+      if (candidates.length === 0) {
+        scrubPendingQueue();
+        return { synced: 0, pending: 0 };
+      }
 
       // Ensure profile row exists
       try {
@@ -1245,20 +1672,48 @@
         }, { onConflict: 'id', ignoreDuplicates: true });
       } catch (pe) {}
 
-      // Check existing attempts in Supabase for this user
+      // Check existing attempts in Supabase for this user by both UUID & (test_id, submitted_at) fingerprint
       const existingIds = new Set();
+      const existingByFingerprint = new Map();
+      const toFp = (tid, ts) => {
+        if (!tid || !ts) return '';
+        const ms = Date.parse(ts);
+        return Number.isFinite(ms) ? `${tid}::${new Date(ms).toISOString()}` : '';
+      };
       try {
         const { data: userAttempts } = await supabaseClient
           .from('test_attempts')
-          .select('id')
+          .select('id, test_id, submitted_at')
           .eq('user_id', authUser.id);
         if (Array.isArray(userAttempts)) {
-          userAttempts.forEach(a => existingIds.add(a.id));
+          userAttempts.forEach(a => {
+            if (a?.id) existingIds.add(a.id);
+            const fp = toFp(a?.test_id, a?.submitted_at);
+            if (fp && a?.id) existingByFingerprint.set(fp, a.id);
+          });
         }
       } catch (e) {}
 
+      const dropIds = new Set();
       let syncedCount = 0;
       for (const attempt of candidates) {
+        const origId = attempt.id;
+        const canonRecovery = this._canonicalizeTestKey(attempt.testId || attempt.testCode, attempt.testCode || attempt.code);
+        const rawTs = attempt.completedAt || attempt.submittedAt;
+        const submittedIso = rawTs && Number.isFinite(Date.parse(rawTs)) ? new Date(Date.parse(rawTs)).toISOString() : new Date().toISOString();
+        const fp = rawTs ? toFp(canonRecovery.testId, submittedIso) : '';
+
+        if (fp && existingByFingerprint.has(fp)) {
+          const cloudUuid = existingByFingerprint.get(fp);
+          if (attempt.id !== cloudUuid) {
+            attempt.id = cloudUuid;
+            localMutated = true;
+          }
+          if (origId) dropIds.add(origId);
+          dropIds.add(cloudUuid);
+          continue;
+        }
+
         let attId = attempt.id;
         if (!attId || !uuidRegex.test(attId)) {
           attId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
@@ -1266,11 +1721,15 @@
             return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
           });
           attempt.id = attId;
+          localMutated = true;
         }
 
-        if (existingIds.has(attId)) continue;
+        if (existingIds.has(attId)) {
+          if (origId) dropIds.add(origId);
+          dropIds.add(attId);
+          continue;
+        }
 
-        const canonRecovery = this._canonicalizeTestKey(attempt.testId || attempt.testCode, attempt.testCode || attempt.code);
         const timeSec = attempt.timeTakenSeconds || (attempt.timeSpentTotal ? Math.round(attempt.timeSpentTotal) : 0);
         const payload = {
           id: attId,
@@ -1290,12 +1749,8 @@
           responses: attempt.responses || {},
           time_per_question: attempt.questionTimings || attempt.question_timings || attempt.timePerQuestion || {},
           question_timings: attempt.questionTimings || attempt.question_timings || attempt.timePerQuestion || {},
-          mistake_tags: {
-            ...(attempt.mistakeTags || {}),
-            submission_trigger: attempt.submissionTrigger || 'manual',
-            sync_recovery: true
-          },
-          submitted_at: attempt.completedAt || attempt.submittedAt || new Date().toISOString()
+          mistake_tags: this._buildAttemptMistakeTags(attempt, { sync_recovery: true }),
+          submitted_at: submittedIso
         };
 
         try {
@@ -1309,28 +1764,33 @@
           }
           if (!error) {
             existingIds.add(attId);
+            if (fp) existingByFingerprint.set(fp, attId);
+            if (origId) dropIds.add(origId);
+            dropIds.add(attId);
             syncedCount++;
+          } else if (error.status === 403 || error.code === '42501' || /row-level security/i.test(error.message || '')) {
+            // Foreign-owned UUID conflict: block future retries & drop from pending queue permanently
+            attempt._cloudSyncBlocked = true;
+            localMutated = true;
+            if (origId) dropIds.add(origId);
+            dropIds.add(attId);
           }
         } catch (err) {}
       }
 
-      // Clean up synced items from pending sync queue
-      try {
-        const qRaw = localStorage.getItem('nelov_pending_sync_attempts');
-        if (qRaw) {
-          const list = JSON.parse(qRaw);
-          if (Array.isArray(list)) {
-            const remaining = list.filter(item => !existingIds.has(item.id));
-            if (remaining.length > 0) {
-              localStorage.setItem('nelov_pending_sync_attempts', JSON.stringify(remaining));
-            } else {
-              localStorage.removeItem('nelov_pending_sync_attempts');
-            }
-          }
-        }
-      } catch (e) {}
+      if (localMutated && Array.isArray(userAttemptsList)) {
+        try {
+          localStorage.setItem(userAttemptKey, JSON.stringify(userAttemptsList));
+        } catch (e) {}
+      }
+
+      // Clean up synced, rejected & unowned items from pending sync queue
+      scrubPendingQueue(dropIds);
 
       return { synced: syncedCount, existing: existingIds.size };
+      } finally {
+        this._isSyncingAttempts = false;
+      }
     },
 
     getAttempts(userId) {
@@ -1360,7 +1820,7 @@
             const { data: pageRows, error: pageErr } = await supabaseClient
               .from('test_attempts')
               .select('*')
-              .eq('status', 'completed')
+              .in('status', ['completed', 'submitted'])
               .not('submitted_at', 'is', null)
               .order('submitted_at', { ascending: false })
               .range(offset, offset + PAGE_SIZE - 1);
@@ -1475,7 +1935,12 @@
               subjectStats: d.subject_breakdown || {},
               subjectBreakdown: d.subject_breakdown || {},
               responses: d.responses || {},
+              timePerQuestion: d.question_timings || d.time_per_question || {},
+              questionTimings: d.question_timings || d.time_per_question || {},
+              questionStatuses: (d.mistake_tags && d.mistake_tags.question_statuses) || {},
+              statuses: (d.mistake_tags && d.mistake_tags.question_statuses) || {},
               mistakeTags: d.mistake_tags || {},
+              regradedAt: d.regraded_at || (d.mistake_tags && d.mistake_tags.regraded_at) || null,
               submittedAt: d.submitted_at,
               completedAt: d.submitted_at
             });
@@ -1578,7 +2043,7 @@
           const res = await supabaseClient
             .from('test_attempts')
             .select('id', { count: 'exact', head: true })
-            .eq('status', 'completed')
+            .in('status', ['completed', 'submitted'])
             .not('submitted_at', 'is', null);
           if (!res.error && typeof res.count === 'number') exactCompletedCount = res.count;
           const ipRes = await supabaseClient
@@ -1678,23 +2143,42 @@
 
         if (!error && data) {
           const completedRows = data.filter(d => d.status !== 'in_progress');
-          const records = completedRows.map(d => ({
-            id: d.id,
-            testId: d.test_id,
-            testCode: d.code,
-            testTitle: `${d.exam_type} – ${d.code} Mock Test`,
-            examType: d.exam_type,
-            totalMarksScored: Number(d.obtained_marks),
-            totalMaxMarks: Number(d.total_marks),
-            percentage: Number(d.percentage),
-            accuracy: Number(d.accuracy),
-            predictedAirDisplay: d.estimated_rank_label,
-            completedAt: d.submitted_at,
-            subjectStats: d.subject_breakdown,
-            responses: d.responses,
-            timePerQuestion: d.time_per_question,
-            mistakeTags: d.mistake_tags
-          }));
+          const records = completedRows.map(d => {
+            const mTags = d.mistake_tags || {};
+            const qStatuses = mTags.question_statuses || {};
+            return {
+              id: d.id,
+              testId: d.test_id,
+              testCode: d.code,
+              testTitle: `${d.exam_type} – ${d.code} Mock Test`,
+              examType: d.exam_type,
+              testType: d.test_type || (String(d.test_id || '').includes('chapter') ? 'chapter_exercise' : 'mock'),
+              status: d.status || 'completed',
+              submissionReason: d.submission_reason || mTags.submission_reason || mTags.submission_trigger || 'manual',
+              totalMarksScored: Number(d.obtained_marks),
+              totalMaxMarks: Number(d.total_marks),
+              percentage: Number(d.percentage),
+              accuracy: Number(d.accuracy),
+              attemptedCount: mTags.attempted_count ?? (d.responses ? Object.keys(d.responses).length : undefined),
+              correctCount: mTags.correct_count,
+              partialCount: mTags.partial_count,
+              incorrectCount: mTags.incorrect_count,
+              unattemptedCount: mTags.unattempted_count,
+              timeTakenSeconds: Number(d.time_taken_seconds ?? 0),
+              predictedAirDisplay: d.estimated_rank_label,
+              completedAt: d.submitted_at,
+              subjectStats: d.subject_breakdown,
+              responses: d.responses || {},
+              timePerQuestion: d.question_timings || d.time_per_question || {},
+              questionTimings: d.question_timings || d.time_per_question || {},
+              questionStatuses: qStatuses,
+              statuses: qStatuses,
+              markedForReview: mTags.marked_for_review || [],
+              submissionTrigger: mTags.submission_trigger || 'manual',
+              regradedAt: d.regraded_at || mTags.regraded_at || null,
+              mistakeTags: mTags
+            };
+          });
           localStorage.setItem(`nelov_${userId}_attempts`, JSON.stringify(records));
           return records;
         }
@@ -1729,7 +2213,7 @@
 
     async toggleBookmark(userId, question) {
       if (!userId || !question) return false;
-      const testId = question.testId || 'jee-advanced-pta-04';
+      const testId = question.testId || 'jee-mains-ptm-01';
       const uniqueKey = question.uniqueKey || `${testId}_${question.id}`;
       const bookmarks = this.getBookmarks(userId);
       const idx = bookmarks.findIndex(b => b.uniqueKey === uniqueKey);
@@ -1763,7 +2247,7 @@
           id: question.id,
           uniqueKey,
           testId,
-          testCode: question.testCode || 'PTA 04',
+          testCode: question.testCode || 'PTM 01',
           subject: question.subject || 'General',
           section: question.section || '',
           type: question.type || 'Single Correct',
@@ -1806,7 +2290,7 @@
                 id: question.id,
                 uniqueKey,
                 testId,
-                testCode: question.testCode || 'PTA 04',
+                testCode: question.testCode || 'PTM 01',
                 subject: question.subject || 'General',
                 section: question.section || '',
                 type: question.type || 'Single Correct',
@@ -1898,11 +2382,22 @@
       }
       const allowedTypes = ['typo', 'broken_equation', 'wrong_answer_key', 'missing_diagram', 'other'];
       const cleanType = allowedTypes.includes(report.issueType) ? report.issueType : 'other';
+      const generateReportUuid = () => {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+          return crypto.randomUUID();
+        }
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+          const r = (Math.random() * 16) | 0;
+          const v = c === 'x' ? r : (r & 0x3) | 0x8;
+          return v.toString(16);
+        });
+      };
       const item = {
-        id: 'rep_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
+        id: generateReportUuid(),
         userId: report.userId || null,
         reporterName: String(report.reporterName || 'Anonymous Aspirant').trim().slice(0, 120),
         reporterEmail: String(report.reporterEmail || '').trim().slice(0, 160),
+        reporterContactNumber: report.reporterContactNumber ? String(report.reporterContactNumber).trim().slice(0, 30) : '',
         testId: String(report.testId || '').trim().slice(0, 80),
         examType: String(report.examType || '').trim().slice(0, 60),
         testCode: String(report.testCode || '').trim().slice(0, 40),
@@ -1916,9 +2411,27 @@
       };
 
       if (window.authService.isCloudConnected()) {
-        try {
-          await supabaseClient.from('error_reports').insert({
-            user_id: item.userId,
+        let resolvedUserId = item.userId && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(item.userId))
+          ? item.userId
+          : null;
+        if (!resolvedUserId && supabaseClient?.auth?.getUser) {
+          try {
+            const { data: authData } = await supabaseClient.auth.getUser();
+            if (authData?.user?.id) {
+              resolvedUserId = authData.user.id;
+              item.userId = resolvedUserId;
+              if (!item.reporterEmail && authData.user.email) {
+                item.reporterEmail = authData.user.email;
+              }
+            }
+          } catch (authErr) {}
+        }
+
+        const { data: insertedRows, error } = await supabaseClient
+          .from('error_reports')
+          .insert({
+            id: item.id,
+            user_id: resolvedUserId,
             reporter_name: item.reporterName,
             reporter_email: item.reporterEmail,
             test_id: item.testId,
@@ -1930,9 +2443,15 @@
             description: item.description,
             status: 'open',
             created_at: item.createdAt
-          });
-        } catch (e) {
-          console.warn('Failed to insert error report in cloud:', e);
+          })
+          .select('id, created_at');
+
+        if (error) {
+          console.warn('Failed to insert error report in cloud:', error);
+          throw new Error(error.message || 'Unable to submit error report. Please make sure you are signed in and try again.');
+        }
+        if (Array.isArray(insertedRows) && insertedRows[0]?.id) {
+          item.id = insertedRows[0].id;
         }
       }
 
@@ -1960,6 +2479,7 @@
               userId: d.user_id,
               reporterName: d.reporter_name,
               reporterEmail: d.reporter_email,
+              reporterContactNumber: d.reporter_contact_number || '',
               testId: d.test_id,
               examType: d.exam_type,
               testCode: d.test_code,
@@ -1985,15 +2505,16 @@
 
     async updateErrorReportStatus(reportId, status, adminNote) {
       if (window.authService.isCloudConnected()) {
-        try {
-          await supabaseClient
-            .from('error_reports')
-            .update({
-              status,
-              admin_note: adminNote
-            })
-            .eq('id', reportId);
-        } catch (e) {}
+        const { error } = await supabaseClient
+          .from('error_reports')
+          .update({
+            status,
+            admin_note: adminNote
+          })
+          .eq('id', reportId);
+        if (error) {
+          throw new Error(error.message || 'Failed to update error report status.');
+        }
       }
 
       try {
@@ -2009,12 +2530,318 @@
     },
 
     // --------------------------------------------------------------------------
+    // QUESTION OVERRIDES, IMAGE UPLOAD & ADMIN LIVE RE-GRADING ENGINE
+    // --------------------------------------------------------------------------
+    _questionOverridesCache: {},
+    _questionOverridesKey: 'nelov_question_overrides_cache_v1',
+
+    _getCanonicalOverrideTestId(testId) {
+      return this._canonicalizeTestKey(testId || '').testId;
+    },
+
+    _readLocalOverridesMap() {
+      try {
+        const raw = localStorage.getItem(this._questionOverridesKey);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    },
+
+    _writeLocalOverridesMap(map) {
+      try {
+        localStorage.setItem(this._questionOverridesKey, JSON.stringify(map || {}));
+      } catch (e) {}
+    },
+
+    async getQuestionOverrides(testId, forceRefresh = false) {
+      const canonTestId = this._getCanonicalOverrideTestId(testId);
+      if (!canonTestId) return [];
+
+      if (!forceRefresh && Array.isArray(this._questionOverridesCache[canonTestId])) {
+        return this._questionOverridesCache[canonTestId];
+      }
+
+      if (window.authService.isCloudConnected() && supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('question_overrides')
+            .select('*')
+            .eq('test_id', canonTestId)
+            .order('question_id', { ascending: true });
+
+          if (!error && Array.isArray(data)) {
+            this._questionOverridesCache[canonTestId] = data;
+            const localMap = this._readLocalOverridesMap();
+            localMap[canonTestId] = data;
+            this._writeLocalOverridesMap(localMap);
+            return data;
+          }
+          if (error) {
+            console.warn('[Supabase] getQuestionOverrides notice:', error.message);
+          }
+        } catch (e) {
+          console.warn('[Supabase] getQuestionOverrides exception:', e);
+        }
+      }
+
+      const localMap = this._readLocalOverridesMap();
+      const fallbackList = Array.isArray(localMap[canonTestId]) ? localMap[canonTestId] : [];
+      this._questionOverridesCache[canonTestId] = fallbackList;
+      return fallbackList;
+    },
+
+    async getAllQuestionOverrideCounts() {
+      const counts = {};
+      if (window.authService.isCloudConnected() && supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('question_overrides')
+            .select('test_id, question_id');
+          if (!error && Array.isArray(data)) {
+            data.forEach(row => {
+              const tid = this._getCanonicalOverrideTestId(row.test_id);
+              if (tid) counts[tid] = (counts[tid] || 0) + 1;
+            });
+            return counts;
+          }
+        } catch (e) {}
+      }
+      const localMap = this._readLocalOverridesMap();
+      Object.entries(localMap).forEach(([tid, list]) => {
+        if (Array.isArray(list) && list.length > 0) {
+          counts[tid] = list.length;
+        }
+      });
+      return counts;
+    },
+
+    async upsertQuestionOverride(overrideInput) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access (mallicknelov@gmail.com) is required to edit questions.');
+      }
+
+      const canonTestId = this._getCanonicalOverrideTestId(overrideInput.test_id || overrideInput.testId);
+      const qIdStr = String(overrideInput.question_id ?? overrideInput.questionId ?? '').trim();
+      if (!canonTestId || !qIdStr) {
+        throw new Error('Missing valid test_id or question_id for question override.');
+      }
+
+      const currentUser = window.authService.getCurrentUser();
+      const rowPayload = {
+        test_id: canonTestId,
+        question_id: qIdStr,
+        question_text: overrideInput.question_text !== undefined ? overrideInput.question_text : null,
+        options: Array.isArray(overrideInput.options) ? overrideInput.options : null,
+        correct_answer: overrideInput.correct_answer !== undefined && overrideInput.correct_answer !== ''
+          ? String(overrideInput.correct_answer).trim()
+          : null,
+        accepted_answers: Array.isArray(overrideInput.accepted_answers) && overrideInput.accepted_answers.length > 0
+          ? overrideInput.accepted_answers
+          : null,
+        is_bonus: Boolean(overrideInput.is_bonus),
+        bonus_mode: overrideInput.bonus_mode === 'all' ? 'all' : 'attempted',
+        explanation: overrideInput.explanation !== undefined ? overrideInput.explanation : null,
+        question_image_url: overrideInput.question_image_url !== undefined ? overrideInput.question_image_url : null,
+        option_image_urls: overrideInput.option_image_urls && typeof overrideInput.option_image_urls === 'object'
+          ? overrideInput.option_image_urls
+          : null,
+        solution_image_url: overrideInput.solution_image_url !== undefined ? overrideInput.solution_image_url : null,
+        change_note: overrideInput.change_note ? String(overrideInput.change_note).trim() : null,
+        updated_by: currentUser?.email || ADMIN_EMAIL,
+        updated_at: new Date().toISOString()
+      };
+
+      let savedRow = rowPayload;
+      if (window.authService.isCloudConnected() && supabaseClient) {
+        const { data, error } = await supabaseClient
+          .from('question_overrides')
+          .upsert(rowPayload, { onConflict: 'test_id,question_id' })
+          .select()
+          .single();
+
+        if (error) {
+          throw new Error(error.message || 'Failed to save question override to Supabase.');
+        }
+        if (data) savedRow = data;
+      }
+
+      // Refresh memory & localStorage cache immediately
+      delete this._questionOverridesCache[canonTestId];
+      const localMap = this._readLocalOverridesMap();
+      const list = Array.isArray(localMap[canonTestId]) ? localMap[canonTestId] : [];
+      const existingIdx = list.findIndex(r => String(r.question_id) === qIdStr);
+      if (existingIdx >= 0) list[existingIdx] = savedRow;
+      else list.push(savedRow);
+      localMap[canonTestId] = list;
+      this._writeLocalOverridesMap(localMap);
+      this._questionOverridesCache[canonTestId] = list;
+
+      try {
+        window.dispatchEvent(new CustomEvent('nelov_question_overrides_updated', {
+          detail: { testId: canonTestId, questionId: qIdStr, override: savedRow }
+        }));
+      } catch (e) {}
+
+      return savedRow;
+    },
+
+    async deleteQuestionOverride(testId, questionId) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access (mallicknelov@gmail.com) is required.');
+      }
+
+      const canonTestId = this._getCanonicalOverrideTestId(testId);
+      const qIdStr = String(questionId ?? '').trim();
+      if (!canonTestId || !qIdStr) return;
+
+      if (window.authService.isCloudConnected() && supabaseClient) {
+        const { error } = await supabaseClient
+          .from('question_overrides')
+          .delete()
+          .match({ test_id: canonTestId, question_id: qIdStr });
+
+        if (error) {
+          throw new Error(error.message || 'Failed to delete question override from Supabase.');
+        }
+      }
+
+      delete this._questionOverridesCache[canonTestId];
+      const localMap = this._readLocalOverridesMap();
+      if (Array.isArray(localMap[canonTestId])) {
+        localMap[canonTestId] = localMap[canonTestId].filter(r => String(r.question_id) !== qIdStr);
+        this._writeLocalOverridesMap(localMap);
+        this._questionOverridesCache[canonTestId] = localMap[canonTestId];
+      }
+
+      try {
+        window.dispatchEvent(new CustomEvent('nelov_question_overrides_updated', {
+          detail: { testId: canonTestId, questionId: qIdStr, deleted: true }
+        }));
+      } catch (e) {}
+    },
+
+    async uploadQuestionImage(file, testId, questionId, slotLabel = 'stem') {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Only Admin (mallicknelov@gmail.com) can upload question images.');
+      }
+      if (!file) throw new Error('No image file selected.');
+
+      const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        throw new Error('Unsupported image format. Please upload PNG, JPEG, or WebP.');
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error('Image exceeds the 5 MB size limit.');
+      }
+
+      const canonTestId = this._getCanonicalOverrideTestId(testId || 'general');
+      const safeQ = String(questionId || '0').replace(/[^a-zA-Z0-9_-]/g, '');
+      const safeSlot = String(slotLabel || 'stem').replace(/[^a-zA-Z0-9_-]/g, '');
+      const ext = file.type === 'image/jpeg' ? 'jpg' : (file.type === 'image/webp' ? 'webp' : 'png');
+      const objectPath = `${canonTestId}/q${safeQ}_${safeSlot}_${Date.now()}.${ext}`;
+
+      if (!window.authService.isCloudConnected() || !supabaseClient) {
+        throw new Error('Supabase Cloud is not connected. Cannot upload image to Storage.');
+      }
+
+      const { error: uploadError } = await supabaseClient.storage
+        .from('question-images')
+        .upload(objectPath, file, {
+          cacheControl: '3600',
+          contentType: file.type,
+          upsert: true
+        });
+
+      if (uploadError) {
+        throw new Error(uploadError.message || 'Image upload to Supabase Storage failed.');
+      }
+
+      const { data: pubData } = supabaseClient.storage
+        .from('question-images')
+        .getPublicUrl(objectPath);
+
+      const publicUrl = pubData?.publicUrl || '';
+      if (!publicUrl) {
+        throw new Error('Could not resolve public URL for uploaded image.');
+      }
+      return { publicUrl, path: objectPath };
+    },
+
+    async removeQuestionImage(publicUrlOrPath) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) return;
+      if (!window.authService.isCloudConnected() || !supabaseClient || !publicUrlOrPath) return;
+      try {
+        let storagePath = String(publicUrlOrPath);
+        const marker = '/object/public/question-images/';
+        const idx = storagePath.indexOf(marker);
+        if (idx >= 0) {
+          storagePath = decodeURIComponent(storagePath.slice(idx + marker.length).split('?')[0]);
+        }
+        if (storagePath && !storagePath.startsWith('http') && !storagePath.startsWith('/images/')) {
+          await supabaseClient.storage.from('question-images').remove([storagePath]);
+        }
+      } catch (e) {}
+    },
+
+    async getCompletedAttemptsByTestForAdmin(testId) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access required.');
+      }
+      const canon = this._canonicalizeTestKey(testId || '');
+      const all = await this.getAllAttempts();
+      return (all || []).filter(a => {
+        if (!a || a.status === 'in_progress' || !a.submittedAt) return false;
+        const aCanon = this._canonicalizeTestKey(a.testId || a.rawTestId, a.testCode || a.code);
+        return aCanon.testId === canon.testId;
+      });
+    },
+
+    async adminUpdateRegradedAttempts(updates) {
+      if (!window.authService?.isAdmin || !window.authService.isAdmin()) {
+        throw new Error('Unauthorized: Admin access required for live re-grading.');
+      }
+      if (!Array.isArray(updates) || updates.length === 0) {
+        return { updated_count: 0, total_requested: 0 };
+      }
+
+      if (window.authService.isCloudConnected() && supabaseClient) {
+        const CHUNK_SIZE = 100;
+        let totalUpdated = 0;
+        let lastRegradedAt = new Date().toISOString();
+        for (let i = 0; i < updates.length; i += CHUNK_SIZE) {
+          const chunk = updates.slice(i, i + CHUNK_SIZE);
+          const { data, error } = await supabaseClient.rpc('admin_update_regraded_attempts', {
+            p_updates: chunk
+          });
+          if (error) {
+            throw new Error(error.message || 'Retroactive re-grading RPC failed.');
+          }
+          totalUpdated += Number(data?.updated_count ?? chunk.length);
+          if (data?.regraded_at) lastRegradedAt = data.regraded_at;
+        }
+        return {
+          updated_count: totalUpdated,
+          total_requested: updates.length,
+          regraded_at: lastRegradedAt
+        };
+      }
+
+      return { updated_count: 0, total_requested: updates.length };
+    },
+
+    // --------------------------------------------------------------------------
     // DYNAMIC TEST CONFIGS
     // --------------------------------------------------------------------------
     async getTestConfigs() {
       const defaults = {
-        'jee-advanced-pta-04': 'live',
-        'jee-advanced-pta-05': 'live'
+        'jee-mains-ptm-01': 'live',
+        'jee-mains-ptm-02': 'live',
+        'jee-mains-ptm-03': 'live',
+        'jee-mains-ptm-04': 'live',
+        'jee-mains-ptm-05': 'live',
+        'jee-mains-ptm-07': 'live',
+        'jee-mains-ptm-08': 'live'
       };
 
       if (window.authService.isCloudConnected()) {
@@ -2025,9 +2852,12 @@
             data.forEach(r => { map[r.test_id] = r.status; });
             // Ensure tests with verified digitized papers are always 'live'
             map['jee-mains-ptm-01'] = 'live';
-            map['jee-advanced-pta-04'] = 'live';
-            map['jee-advanced-pta-05'] = 'live';
-            map['jee-advanced-pta-06'] = 'live';
+            map['jee-mains-ptm-02'] = 'live';
+            map['jee-mains-ptm-03'] = 'live';
+            map['jee-mains-ptm-04'] = 'live';
+            map['jee-mains-ptm-05'] = 'live';
+            map['jee-mains-ptm-07'] = 'live';
+            map['jee-mains-ptm-08'] = 'live';
             return map;
           }
         } catch (e) {}
@@ -2120,13 +2950,28 @@
         const s = String(testId || '').trim().toLowerCase();
         const mPtm = s.match(/ptm[-_\s]?0*(\d+)/i);
         if (mPtm) return `jee-mains-ptm-${String(parseInt(mPtm[1], 10)).padStart(2, '0')}`;
-        const mPta = s.match(/pta[-_\s]?0*(\d+)/i);
-        if (mPta) return `jee-advanced-pta-${String(parseInt(mPta[1], 10)).padStart(2, '0')}`;
-        return s || 'jee-advanced-pta-04';
+        const mAstra = s.match(/(?:astra|ftm)[-_\s]?0*(\d+)/i);
+        if (mAstra) return `astra-${String(parseInt(mAstra[1], 10)).padStart(2, '0')}`;
+        const mKarna = s.match(/(?:karna|fta)[-_\s]?0*(\d+)/i);
+        if (mKarna) return `karna-${String(parseInt(mKarna[1], 10)).padStart(2, '0')}`;
+        return s || 'jee-mains-ptm-01';
       })();
 
       if (window.authService.isCloudConnected() && supabaseClient) {
         try {
+          // Finalize any stale/expired 'in_progress' rows before fetching rankings
+          if (!this._finalizeRpcMissing) {
+            try {
+              const finRes = await Promise.race([
+                supabaseClient.rpc('finalize_stale_attempts', { p_test_id: canonicalId }),
+                new Promise((r) => setTimeout(() => r({ timedOut: true }), 900))
+              ]);
+              if (finRes?.error && (finRes.error.status === 404 || finRes.error.code === 'PGRST202' || finRes.error.code === '42883' || /schema cache|does not exist/i.test(finRes.error.message || ''))) {
+                this._finalizeRpcMissing = true;
+              }
+            } catch (fe) {}
+          }
+
           const { data, error } = await supabaseClient.rpc('get_test_leaderboard', { p_test_id: canonicalId });
           if (!error && data) {
             const mapEntry = e => ({
@@ -2140,6 +2985,7 @@
               timeTakenSeconds: Number(e.time_taken_seconds ?? e.timeTakenSeconds ?? 0),
               submittedAt: e.submitted_at || e.submittedAt,
               attemptedInLiveWindow: Boolean(e.attempted_in_live_window),
+              submissionReason: e.submission_reason || e.submissionReason || 'manual',
               isCurrentUser: Boolean(e.is_current_user)
             });
 
@@ -2147,11 +2993,11 @@
             const rawAll = Array.isArray(data.all_entries) ? data.all_entries : [];
             const rawEntries = Array.isArray(data.entries) && data.entries.length > 0
               ? data.entries
-              : (rawTop5.length > 0 ? rawTop5 : rawAll);
+              : (rawAll.length > 0 ? rawAll : rawTop5);
 
             const top5 = (rawTop5.length > 0 ? rawTop5 : rawEntries.slice(0, 5)).map(mapEntry);
-            const allEntries = rawAll.map(mapEntry);
-            const entries = rawEntries.map(mapEntry);
+            const allEntries = (rawAll.length > 0 ? rawAll : rawEntries).map(mapEntry);
+            const entries = (rawAll.length > 0 ? rawAll : rawEntries).map(mapEntry);
 
             return {
               locked: false,
@@ -2689,15 +3535,19 @@
       let parentalConsentConfirmed = Boolean(session.user.user_metadata?.parental_consent_confirmed);
 
       try {
-        const { data: profile } = await supabaseClient
-          .from('profiles')
-          .select('*')
-          .eq('id', session.user.id)
-          .maybeSingle();
+        const res = await withTimeout(
+          supabaseClient
+            .from('profiles')
+            .select('*')
+            .eq('id', session.user.id)
+            .maybeSingle(),
+          3500
+        );
+        const profile = res?.data || null;
         if (profile) {
           role = profile.role === 'admin' ? 'admin' : 'student';
           if (profile.full_name) fullName = profile.full_name;
-          if (profile.contact_number) contactNumber = profile.contact_number;
+          if (profile.contact_number) userContact = profile.contact_number;
           if (profile.auth_method) authMethod = profile.auth_method;
           if (profile.target_exam) {
             targetExam = (profile.target_exam === 'Both' && session.user.user_metadata?.preferred_exam)
@@ -2721,14 +3571,14 @@
           } catch (e) {}
         }
 
-        if (!profile) {
+        if (!profile && !res?.timedOut) {
           const safeExam = targetExam === 'JEE 2027' ? 'Both' : targetExam;
           const safeMethod = (authMethod === 'email') ? 'gmail' : authMethod;
-          await supabaseClient.from('profiles').upsert({
+          Promise.resolve(supabaseClient.from('profiles').upsert({
             id: session.user.id,
             full_name: fullName,
             email: displayEmail,
-            contact_number: contactNumber,
+            contact_number: userContact,
             auth_method: safeMethod,
             target_exam: safeExam,
             role: 'student',
@@ -2736,13 +3586,13 @@
             accepted_terms_version: acceptedTermsVersion,
             parental_consent_confirmed: parentalConsentConfirmed,
             last_login_at: new Date().toISOString()
-          }, { onConflict: 'id', ignoreDuplicates: true });
-        } else if (!profile.accepted_terms_at) {
-          await supabaseClient.from('profiles').update({
+          }, { onConflict: 'id', ignoreDuplicates: true })).catch(() => {});
+        } else if (profile && !profile.accepted_terms_at) {
+          Promise.resolve(supabaseClient.from('profiles').update({
             accepted_terms_at: acceptedTermsAt,
             accepted_terms_version: acceptedTermsVersion,
             last_login_at: new Date().toISOString()
-          }).eq('id', session.user.id);
+          }).eq('id', session.user.id)).catch(() => {});
         }
       } catch (e) {
         console.warn('Profile sync notice on login:', e);
@@ -2775,34 +3625,79 @@
         });
       }
 
-      const saved = sessionStorage.getItem(REDIRECT_KEY);
-      if (saved) {
-        sessionStorage.removeItem(REDIRECT_KEY);
+      const saved = sessionStorage.getItem(REDIRECT_KEY) || localStorage.getItem(REDIRECT_KEY);
+      const isRecoveryUrl = typeof window !== 'undefined' && (
+        window.location.pathname.toLowerCase() === '/reset-password' ||
+        String(window.location.hash || '').toLowerCase().includes('reset-password') ||
+        String(window.location.hash || '').toLowerCase().includes('recovery=1') ||
+        String(window.location.hash || '').toLowerCase().includes('type=recovery') ||
+        String(window.location.search || '').toLowerCase().includes('type=recovery')
+      );
+      if (saved && !isRecoveryUrl) {
+        try {
+          sessionStorage.removeItem(REDIRECT_KEY);
+          localStorage.removeItem(REDIRECT_KEY);
+        } catch (e) {}
         window.location.hash = saved;
       }
     };
 
-    // Immediately check session on init
-    supabaseClient.auth.getSession().then(({ data: { session } }) => {
-      if (session) processSession(session);
-    }).catch(err => console.warn('getSession init error:', err));
+    // Immediately check session on init (wait cleanly, validate stale tokens without kicking offline users)
+    supabaseClient.auth.getSession().then(async ({ data: { session }, error }) => {
+      if (session) {
+        await processSession(session);
+      } else {
+        const hasSbToken = Boolean(typeof window !== 'undefined' && localStorage.getItem('nelov_supabase_auth_token'));
+        const isRevoked = Boolean(error && /invalid|expired|revoked|refresh_token_not_found/i.test(String(error.message || '')));
+        if (isRevoked || !hasSbToken) {
+          if (localStorage.getItem(SESSION_KEY)) {
+            window.authService.logOut({ skipSupabaseSignOut: true });
+          }
+        }
+      }
+    }).catch(err => console.warn('getSession init error:', err)).finally(() => {
+      markAuthReady();
+    });
 
-    // Handle all auth state events
+    // Multi-tab real-time session synchronization (sign in / sign out across open tabs)
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === SESSION_KEY) {
+          try {
+            const parsed = ev.newValue ? JSON.parse(ev.newValue) : null;
+            window.dispatchEvent(new CustomEvent('nelov_auth_changed', { detail: { user: parsed } }));
+          } catch (e) {}
+        } else if (ev.key === 'nelov_supabase_auth_token' && ev.newValue && supabaseClient?.auth?.getSession) {
+          supabaseClient.auth.getSession().then(({ data }) => {
+            if (data?.session) processSession(data.session);
+          }).catch(() => {});
+        }
+      });
+    }
+
+    // Handle all auth state events (never flip loading/unmount on token refresh)
     supabaseClient.auth.onAuthStateChange(async (event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
         if (session) await processSession(session);
+        markAuthReady();
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('nelov_password_recovery', { detail: { session } }));
-          if (!String(window.location.hash || '').includes('recovery=1')) {
-            window.location.hash = '#/login?recovery=1';
+          const curPath = window.location.pathname.toLowerCase();
+          const curHash = String(window.location.hash || '').toLowerCase();
+          if (curPath !== '/reset-password' && !curHash.includes('reset-password') && !curHash.includes('recovery=1')) {
+            window.location.hash = '#/reset-password';
           }
         }
         return;
       }
       if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session) {
         await processSession(session);
+        markAuthReady();
+      } else if (event === 'INITIAL_SESSION') {
+        markAuthReady();
       } else if (event === 'SIGNED_OUT') {
         window.authService.logOut({ skipSupabaseSignOut: true });
+        markAuthReady();
       }
     });
   }
@@ -3951,17 +4846,28 @@
             const localObj = localRaw ? JSON.parse(localRaw) : null;
             const cloudTs = draft.updated_at ? new Date(draft.updated_at).getTime() : 0;
             const localTs = localObj?.updatedAt ? new Date(localObj.updatedAt).getTime() : 0;
-            if (!localObj || cloudTs > localTs) {
+            const cloudTags = draft.mistake_tags || {};
+            const cloudStatuses = cloudTags.question_statuses || {};
+            if (!localObj || cloudTs > localTs + 2000) {
+              const localRespCount = localObj?.responses ? Object.keys(localObj.responses).length : 0;
+              const cloudRespCount = draft.responses ? Object.keys(draft.responses).length : 0;
+              // Never clobber an active fuller local session with an older/sparser cloud snapshot
+              if (localObj && localRespCount > cloudRespCount) return;
               localStorage.setItem(sessKey, JSON.stringify({
                 cloudDraftId: draft.id,
                 testId: draft.test_id,
                 testCode: draft.code,
                 responses: draft.responses || {},
-                markedForReview: draft.marked_for_review || [],
-                timeLeftSeconds: draft.time_remaining_seconds,
-                timeRemainingSeconds: draft.time_remaining_seconds,
-                timeSpentSeconds: draft.time_spent_seconds || 0,
-                questionTimings: draft.time_per_question || {},
+                statuses: cloudStatuses,
+                markedForReview: cloudTags.marked_for_review || draft.marked_for_review || [],
+                currentQIndex: cloudTags.draft_current_q_index ?? localObj?.currentQIndex ?? 0,
+                examEndTime: cloudTags.draft_exam_end_time ?? localObj?.examEndTime ?? null,
+                timeLeft: cloudTags.time_remaining_seconds ?? draft.time_remaining_seconds ?? localObj?.timeLeft,
+                timeLeftSeconds: cloudTags.time_remaining_seconds ?? draft.time_remaining_seconds ?? localObj?.timeLeftSeconds,
+                timeRemainingSeconds: cloudTags.time_remaining_seconds ?? draft.time_remaining_seconds ?? localObj?.timeRemainingSeconds,
+                timeSpentSeconds: draft.time_taken_seconds || draft.time_spent_seconds || 0,
+                questionTimes: draft.question_timings || draft.time_per_question || {},
+                questionTimings: draft.question_timings || draft.time_per_question || {},
                 updatedAt: draft.updated_at || new Date().toISOString()
               }));
             }

@@ -298,7 +298,7 @@ export const AccountPrivacy: React.FC<AccountPrivacyProps> = ({ onBackToHome }) 
                 Permanently Delete My Student Account
               </p>
               <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-                This action is irreversible. All your PTM/PTA attempts, accuracy scores, mistake bookmarks, and lecture progress will be purged.
+                This action is irreversible. All your PARTH, ASTRA, and KARNA attempts, accuracy scores, mistake bookmarks, and lecture progress will be purged.
               </p>
             </div>
 
@@ -341,7 +341,7 @@ export const AccountPrivacy: React.FC<AccountPrivacyProps> = ({ onBackToHome }) 
             </div>
 
             <ul className="list-disc pl-5 text-xs text-slate-700 dark:text-zinc-300 space-y-1">
-              <li>All PTM & PTA exam attempts, scores, and percentile histories</li>
+              <li>All PARTH, ASTRA &amp; KARNA exam attempts, scores, and percentile histories</li>
               <li>Your personal Revision Notebook and question bookmarks</li>
               <li>Your video lecture completion progress</li>
               <li>Your registered contact number and authentication credentials</li>

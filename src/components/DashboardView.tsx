@@ -45,8 +45,8 @@ import { chapterProgressService, PROGRESS_UPDATED_EVENT, ChapterChecklist } from
 import { physicsChaptersData } from '../data/physicsChapters';
 import { chemistryChaptersData } from '../data/chemistryChapters';
 import { mathsChaptersData } from '../data/mathsChapters';
-import { JEE_MAINS_2027_SCHEDULE, ScheduleTestItem } from '../data/scheduleData';
-import { jeeAdvancedTests, getLiveTestPaper } from '../data/testsIndex';
+import { JEE_MAINS_2027_SCHEDULE, ASTRA_2027_SLOTS, KARNA_2027_SLOTS, ScheduleTestItem } from '../data/scheduleData';
+import { getLiveTestPaper } from '../data/testsIndex';
 import { allStudyResources } from '../data/resourcesIndex';
 import { ScheduleView } from './ScheduleView';
 import { StudyResourcesVaultShowcase } from './vault/StudyResourcesVaultShowcase';
@@ -462,14 +462,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       hash: '#/dashboard/tests'
     }));
 
-    const pta: SearchEntry[] = jeeAdvancedTests.map((t) => ({
+    const fullSeries: SearchEntry[] = [...ASTRA_2027_SLOTS, ...KARNA_2027_SLOTS].map((t) => ({
       id: `p_${t.id}`,
-      kind: 'PTA',
+      kind: t.series === 'astra' ? 'ASTRA' : 'KARNA',
       title: `${t.code} · ${t.title}`,
-      subtitle: `JEE Advanced · ${t.totalQuestions} Questions`,
-      keywords: `${t.code} ${t.id} jee advanced`,
-      badgeClass: 'bg-violet-500/20 text-violet-400',
-      testId: t.id
+      subtitle: `${t.examType} · ${t.series === 'astra' ? '300 Marks · 75 Qs' : 'Paper 1 & 2 Mocks'}`,
+      keywords: `${t.code} ${t.id} ${t.series} ${t.examType.toLowerCase()}`,
+      badgeClass: t.series === 'astra' ? 'bg-blue-500/20 text-blue-400' : 'bg-red-500/20 text-red-400',
+      hash: `#/schedule?series=${t.series}`
     }));
 
     const getChapterAliases = (ch: any) => {
@@ -517,7 +517,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       isResource: true
     }));
 
-    return [...navs, ...pta, ...sched, ...chaps, ...formulas];
+    return [...navs, ...fullSeries, ...sched, ...chaps, ...formulas];
   }, [chaptersSnapshot]);
 
   const filteredSearch = useMemo(() => {
@@ -1470,7 +1470,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   if (e.key === 'ArrowUp') setSearchHighlightIdx((p) => (filteredSearch.length ? (p - 1 + filteredSearch.length) % filteredSearch.length : 0));
                   if (e.key === 'Enter' && filteredSearch[searchHighlightIdx]) handleSelectSearch(filteredSearch[searchHighlightIdx]);
                 }}
-                placeholder="Jump to any of 83 chapters, PTM 01–20, PTA 04–06, or tools..."
+                placeholder="Jump to any of 83 chapters, PTM 01–20, ASTRA/KARNA slots, or tools..."
                 className="w-full bg-transparent text-sm focus:outline-none"
               />
             </div>
@@ -1502,7 +1502,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div onClick={(e) => e.stopPropagation()} className={`w-full max-w-md rounded-3xl p-6 border space-y-4 ${cardCls}`}>
             <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[11px] font-black uppercase">FREE PASS · ₹0 FOREVER</span>
             <h3 className="text-xl font-black">100% Free Forever for Every Aspirant</h3>
-            <p className={`text-xs leading-relaxed ${mutedText}`}>Curated by Nelov Mallick (IIT Delhi) — all 83 chapters, PTM/PTA mocks, Time-Sink analytics, and mistake logs are permanently unlocked at ₹0.</p>
+            <p className={`text-xs leading-relaxed ${mutedText}`}>Curated by Nelov Mallick (IIT Delhi) — all 83 chapters, PARTH/ASTRA/KARNA mocks, Time-Sink analytics, and mistake logs are permanently unlocked at ₹0.</p>
             <button type="button" onClick={() => setFreePassOpen(false)} className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black">Continue Studying Free</button>
           </div>
         </div>

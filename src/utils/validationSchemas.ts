@@ -142,14 +142,18 @@ export function sanitizeHashRedirect(rawHash: string | undefined | null): string
 
 export function canonicalizeLeaderboardTestId(rawId: string | undefined | null): string {
   const s = String(rawId || '').trim().toLowerCase();
-  if (!s) return 'jee-advanced-pta-04';
+  if (!s) return 'jee-mains-ptm-01';
   const mPtm = s.match(/^(?:jee-mains-)?ptm[-_\s]?0*(\d+)$/i) || s.match(/ptm[-_\s]?0*(\d+)/i);
   if (mPtm) {
     return `jee-mains-ptm-${String(parseInt(mPtm[1], 10)).padStart(2, '0')}`;
   }
-  const mPta = s.match(/^(?:jee-advanced-)?pta[-_\s]?0*(\d+)$/i) || s.match(/pta[-_\s]?0*(\d+)/i);
-  if (mPta) {
-    return `jee-advanced-pta-${String(parseInt(mPta[1], 10)).padStart(2, '0')}`;
+  const mAstra = s.match(/^(?:jee-mains-)?(?:astra|ftm)[-_\s]?0*(\d+)$/i) || s.match(/(?:astra|ftm)[-_\s]?0*(\d+)/i);
+  if (mAstra) {
+    return `astra-${String(parseInt(mAstra[1], 10)).padStart(2, '0')}`;
+  }
+  const mKarna = s.match(/^(?:jee-advanced-)?(?:karna|fta)[-_\s]?0*(\d+)$/i) || s.match(/(?:karna|fta)[-_\s]?0*(\d+)/i);
+  if (mKarna) {
+    return `karna-${String(parseInt(mKarna[1], 10)).padStart(2, '0')}`;
   }
   return s;
 }

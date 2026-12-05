@@ -34,21 +34,35 @@
       };
     }
 
-    var mPta = !isChapter ? combined.match(/pta[-\s_]?0*([0-9]+)/i) : null;
-    if (mPta) {
-      var numA = String(parseInt(mPta[1], 10)).padStart(2, '0');
+    var mAstra = !isChapter ? combined.match(/(?:astra|ftm)[-\s_]?0*([0-9]+)/i) : null;
+    if (mAstra) {
+      var numAstra = String(parseInt(mAstra[1], 10)).padStart(2, '0');
       return {
-        testId: 'jee-advanced-pta-' + numA,
-        aliasId: 'pta-' + numA,
-        code: 'PTA ' + numA,
-        examType: 'JEE Advanced',
+        testId: 'astra-' + numAstra,
+        aliasId: 'jee-mains-astra-' + numAstra,
+        code: 'FTM ' + numAstra,
+        examType: 'JEE Mains',
         testType: 'mock',
-        num: numA,
-        kind: 'pta'
+        num: numAstra,
+        kind: 'astra'
       };
     }
 
-    var rawId = String(testId || 'jee-advanced-pta-04').trim().toLowerCase();
+    var mKarna = !isChapter ? combined.match(/(?:karna|fta)[-\s_]?0*([0-9]+)/i) : null;
+    if (mKarna) {
+      var numKarna = String(parseInt(mKarna[1], 10)).padStart(2, '0');
+      return {
+        testId: 'karna-' + numKarna,
+        aliasId: 'jee-advanced-karna-' + numKarna,
+        code: 'FTA ' + numKarna,
+        examType: 'JEE Advanced',
+        testType: 'mock',
+        num: numKarna,
+        kind: 'karna'
+      };
+    }
+
+    var rawId = String(testId || 'jee-mains-ptm-01').trim().toLowerCase();
     return {
       testId: rawId,
       aliasId: rawId,

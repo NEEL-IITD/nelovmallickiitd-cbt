@@ -264,7 +264,7 @@ export const AuthModal: React.FC = () => {
           </h3>
           <p className="text-xs text-slate-500 dark:text-zinc-400">
             {message || (mode === 'login'
-              ? 'Sign in to attempt PTA/PTM tests, track your rank, and access lecture notes.'
+              ? 'Sign in to attempt PARTH, ASTRA & KARNA tests, track your rank, and access lecture notes.'
               : '100% Free Access · Mentored by Nelov Mallick (IIT Delhi)')}
           </p>
           <div className="pt-0.5">

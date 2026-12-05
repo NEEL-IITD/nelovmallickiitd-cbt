@@ -59,18 +59,26 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAuth }) => {
             <ul className="space-y-2 text-xs">
               <li>
                 <a
-                  href="#/tests/jee-advanced"
-                  className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                  href="#/schedule?series=parth"
+                  className="hover:text-green-600 dark:hover:text-green-400 transition-colors"
                 >
-                  JEE Advanced (PTA 01–10)
+                  PARTH 2027 (PTM 01–20)
                 </a>
               </li>
               <li>
                 <a
-                  href="#/tests/jee-mains"
-                  className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                  href="#/schedule?series=astra"
+                  className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                 >
-                  JEE Mains (PTM 01–10)
+                  ASTRA 2027 (Full Main)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#/schedule?series=karna"
+                  className="hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                >
+                  KARNA 2027 (Full Adv)
                 </a>
               </li>
               <li>

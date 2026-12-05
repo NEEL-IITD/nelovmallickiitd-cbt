@@ -1,7 +1,4 @@
 import { TestMetadata, TestPaper } from './testTypes';
-import { pta04Data } from './jee-advanced/pta04';
-import { pta05Data } from './jee-advanced/pta05';
-import { pta06Data } from './jee-advanced/pta06';
 import { jeeMainsPtm01Data } from './jee-mains/ptm01';
 import { jeeMainsPtm02Data } from './jee-mains/ptm02';
 import { jeeMainsPtm03Data } from './jee-mains/ptm03';
@@ -413,175 +410,52 @@ export const jeeMainsTests: TestMetadata[] = [
   }
 ];
 
-export const jeeAdvancedTests: TestMetadata[] = [
-  {
-    id: "jee-advanced-pta-01",
-    examCategory: "jee-advanced",
-    examType: "JEE Advanced",
-    code: "PTA 01",
-    title: "JEE Advanced Test Series — PTA 01",
-    subtitle: "Full Syllabus Comprehensive Mock Examination",
-    status: "coming_soon",
+export const astraTests: TestMetadata[] = Array.from({ length: 20 }, (_, i) => {
+  const pad = String(i + 1).padStart(2, '0');
+  return {
+    id: `astra-${pad}`,
+    examCategory: 'jee-mains',
+    examType: 'JEE Mains',
+    code: `FTM ${pad}`,
+    title: `ASTRA 2027 — Full Test ${pad}`,
+    subtitle: 'Full Syllabus — Physics, Chemistry & Mathematics (JEE Main Pattern)',
+    status: 'coming_soon',
     durationMinutes: 180,
-    totalMarks: 180,
-    totalQuestions: 54,
-    subjects: ["Mathematics", "Physics", "Chemistry"],
-    description: "Rigorous multi-concept problem sets covering multi-correct MCQs, integers, and matching lists.",
+    totalMarks: 300,
+    totalQuestions: 75,
+    subjects: ['Physics (25 Qs)', 'Chemistry (25 Qs)', 'Mathematics (25 Qs)'],
+    description: 'Full-syllabus 300-mark NTA JEE Main CBT mock inside ASTRA 2027.',
     isLive: false,
     isFree: true
-  },
-  {
-    id: "jee-advanced-pta-02",
-    examCategory: "jee-advanced",
-    examType: "JEE Advanced",
-    code: "PTA 02",
-    title: "JEE Advanced Test Series — PTA 02",
-    subtitle: "Full Syllabus Comprehensive Mock Examination",
-    status: "coming_soon",
-    durationMinutes: 180,
-    totalMarks: 180,
-    totalQuestions: 54,
-    subjects: ["Mathematics", "Physics", "Chemistry"],
-    description: "High-level mock test emphasizing calculus, electromagnetism, and organic synthesis pathways.",
-    isLive: false,
-    isFree: true
-  },
-  {
-    id: "jee-advanced-pta-03",
-    examCategory: "jee-advanced",
-    examType: "JEE Advanced",
-    code: "PTA 03",
-    title: "JEE Advanced Test Series — PTA 03",
-    subtitle: "Full Syllabus Comprehensive Mock Examination",
-    status: "coming_soon",
-    durationMinutes: 180,
-    totalMarks: 180,
-    totalQuestions: 54,
-    subjects: ["Mathematics", "Physics", "Chemistry"],
-    description: "Intense multi-section examination focusing on error diagnostics and partial marking tactics.",
-    isLive: false,
-    isFree: true
-  },
-  {
-    id: "jee-advanced-pta-04",
-    examCategory: "jee-advanced",
-    examType: "JEE Advanced",
-    code: "PTA 04",
-    title: "JEE Advanced Test Series — PTA 04",
-    subtitle: "Full Syllabus Comprehensive Mock Examination",
-    status: "live",
-    durationMinutes: 180,
-    totalMarks: 180,
-    totalQuestions: 57,
-    subjects: ["Mathematics (19 Qs)", "Physics (19 Qs)", "Chemistry (19 Qs)"],
-    description: "Full-length JEE Advanced CBT simulation with Single Correct (+3, -1), Comprehension Numerical (+2, 0), Multiple Correct (+4, -2 with partial marking), and Non-Negative Integer (+4, 0).",
-    isLive: true,
-    isFree: true
-  },
-  {
-    id: "jee-advanced-pta-05",
-    examCategory: "jee-advanced",
-    examType: "JEE Advanced",
-    code: "PTA 05",
-    title: "JEE Advanced Test Series — PTA 05 (Model-A)",
-    subtitle: "Full Syllabus Comprehensive Mock Examination",
-    status: "live",
-    durationMinutes: 180,
-    totalMarks: 180,
-    totalQuestions: 54,
-    subjects: ["Mathematics (18 Qs)", "Physics (18 Qs)", "Chemistry (18 Qs)"],
-    description: "Authentic NTA/IIT CBT simulation featuring Numerical Value (+3, 0), Multiple Correct (+4, -2 with partial marking), and Matching List Type (+3, -1) across all three subjects.",
-    isLive: true,
-    isFree: true
-  },
-  {
-    id: "jee-advanced-pta-06",
-    examCategory: "jee-advanced",
-    examType: "JEE Advanced",
-    code: "PTA 06",
-    title: "JEE Advanced Test Series — PTA 06 (Model-A)",
-    subtitle: "Full Syllabus Comprehensive Mock Examination",
-    status: "live",
-    durationMinutes: 180,
-    totalMarks: 180,
-    totalQuestions: 51,
-    subjects: ["Mathematics (17 Qs)", "Physics (17 Qs)", "Chemistry (17 Qs)"],
-    description: "Authentic JEE Advanced CBT simulation featuring Multiple Correct Choice (+4, -2 with partial marking), Single Correct (+3, -1), Non-Negative Integer (+4, 0), and Matching List (+3, -1).",
-    isLive: true,
-    isFree: true
-  },
-  {
-    id: "jee-advanced-pta-07",
-    examCategory: "jee-advanced",
-    examType: "JEE Advanced",
-    code: "PTA 07",
-    title: "JEE Advanced Test Series — PTA 07",
-    subtitle: "Full Syllabus Comprehensive Mock Examination",
-    status: "coming_soon",
-    durationMinutes: 180,
-    totalMarks: 180,
-    totalQuestions: 54,
-    subjects: ["Mathematics", "Physics", "Chemistry"],
-    description: "Rigorous paper challenging spatial reasoning, coordinate geometry, and physical chemistry.",
-    isLive: false,
-    isFree: true
-  },
-  {
-    id: "jee-advanced-pta-08",
-    examCategory: "jee-advanced",
-    examType: "JEE Advanced",
-    code: "PTA 08",
-    title: "JEE Advanced Test Series — PTA 08",
-    subtitle: "Full Syllabus Comprehensive Mock Examination",
-    status: "coming_soon",
-    durationMinutes: 180,
-    totalMarks: 180,
-    totalQuestions: 54,
-    subjects: ["Mathematics", "Physics", "Chemistry"],
-    description: "High-yield full test designed to calibrate exam temperament under strict negative marking.",
-    isLive: false,
-    isFree: true
-  },
-  {
-    id: "jee-advanced-pta-09",
-    examCategory: "jee-advanced",
-    examType: "JEE Advanced",
-    code: "PTA 09",
-    title: "JEE Advanced Test Series — PTA 09",
-    subtitle: "Full Syllabus Comprehensive Mock Examination",
-    status: "coming_soon",
-    durationMinutes: 180,
-    totalMarks: 180,
-    totalQuestions: 54,
-    subjects: ["Mathematics", "Physics", "Chemistry"],
-    description: "Rank-booster test paper with intricate multi-concept questions and rigorous derivations.",
-    isLive: false,
-    isFree: true
-  },
-  {
-    id: "jee-advanced-pta-10",
-    examCategory: "jee-advanced",
-    examType: "JEE Advanced",
-    code: "PTA 10",
-    title: "JEE Advanced Test Series — PTA 10",
-    subtitle: "Final Full Syllabus Grand Mock",
-    status: "coming_soon",
-    durationMinutes: 180,
-    totalMarks: 180,
-    totalQuestions: 54,
-    subjects: ["Mathematics", "Physics", "Chemistry"],
-    description: "The ultimate JEE Advanced simulator paper matching the latest IIT question setting trends.",
-    isLive: false,
-    isFree: true
-  }
-];
+  };
+});
 
-export const allTests: TestMetadata[] = [...jeeMainsTests, ...jeeAdvancedTests];
+export const karnaTests: TestMetadata[] = Array.from({ length: 20 }, (_, i) => {
+  const pad = String(i + 1).padStart(2, '0');
+  return {
+    id: `karna-${pad}`,
+    examCategory: 'jee-advanced',
+    examType: 'JEE Advanced',
+    code: `FTA ${pad}`,
+    title: `KARNA 2027 — Full Test ${pad}`,
+    subtitle: 'Full Syllabus — Paper 1 & Paper 2 · 3 Hrs Each (JEE Advanced Pattern)',
+    status: 'coming_soon',
+    durationMinutes: 180,
+    totalMarks: 360,
+    totalQuestions: 54,
+    subjects: ['Physics', 'Chemistry', 'Mathematics'],
+    description: 'Full-syllabus Paper 1 & Paper 2 JEE Advanced simulator mock inside KARNA 2027.',
+    isLive: false,
+    isFree: true
+  };
+});
+
+export const allTests: TestMetadata[] = [...jeeMainsTests, ...astraTests, ...karnaTests];
 
 export const liveTests: TestMetadata[] = allTests.filter(t => t.status === 'live');
 
 export function getTestById(id: string): TestMetadata | undefined {
-  return allTests.find(t => t.id === id || t.code.toLowerCase().replace(' ', '') === id.toLowerCase().replace(' ', ''));
+  return allTests.find(t => t.id === id || t.code.toLowerCase().replace(/\s+/g, '') === id.toLowerCase().replace(/\s+/g, ''));
 }
 
 export function getLiveTestPaper(id: string): TestPaper | undefined {
@@ -605,15 +479,6 @@ export function getLiveTestPaper(id: string): TestPaper | undefined {
   }
   if (id === 'jee-mains-ptm-08' || id === 'ptm-08' || id === 'ptm08') {
     return jeeMainsPtm08Data;
-  }
-  if (id === 'jee-advanced-pta-04' || id === 'pta-04' || id === 'pta04') {
-    return pta04Data;
-  }
-  if (id === 'jee-advanced-pta-05' || id === 'pta-05' || id === 'pta05') {
-    return pta05Data;
-  }
-  if (id === 'jee-advanced-pta-06' || id === 'pta-06' || id === 'pta06') {
-    return pta06Data;
   }
   return undefined;
 }

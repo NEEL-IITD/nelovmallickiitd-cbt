@@ -170,7 +170,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           Part-Syllabus
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">17 Mains PTMs + 6 Adv PTAs</p>
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">20 Part Test Mains</p>
                     </div>
                     <span className="text-green-600 dark:text-green-400">→</span>
                   </button>
@@ -188,7 +188,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           Main Full
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">Full-Syllabus · 300 Marks · 3 Hrs</p>
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">20 Full Tests · 300 Marks · 3 Hrs</p>
                     </div>
                     <span className="text-blue-600 dark:text-blue-400">→</span>
                   </button>
@@ -206,20 +206,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                           Adv Full
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">Full-Syllabus Paper 1 &amp; 2 Mocks</p>
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">20 Full Tests · Paper 1 &amp; 2 Mocks</p>
                     </div>
                     <span className="text-red-600 dark:text-red-400">→</span>
                   </button>
 
                   <div className="my-1 border-t border-slate-100 dark:border-zinc-800/80" />
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('#tests')}
-                    className="w-full flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-zinc-800/70 text-left transition-colors"
-                  >
-                    <span className="font-semibold text-slate-700 dark:text-zinc-300">PARTH · Quick Launch (PTA &amp; PTM)</span>
-                    <span className="text-slate-400">→</span>
-                  </button>
 
                   <button
                     type="button"
@@ -254,39 +246,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <p className="text-[11px] text-slate-500 dark:text-zinc-400">Official ranks &amp; percentiles (Highest Marks)</p>
                     </div>
                     <span className="text-amber-500">→</span>
-                  </button>
-
-                  <div className="my-1 border-t border-slate-100 dark:border-zinc-800/80" />
-                  <div className="px-3 py-1.5 text-[10px] font-extrabold tracking-wider text-slate-400 uppercase">
-                    Quick Launch Live Tests
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('#/test/jee-advanced/pta-04')}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-left text-slate-700 dark:text-zinc-300 font-semibold"
-                  >
-                    <span>PTA 04 Full Mock (57 Qs)</span>
-                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">180 Mks</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('#/test/jee-advanced/pta-05')}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-left text-slate-700 dark:text-zinc-300 font-semibold"
-                  >
-                    <span>PTA 05 Full Mock (54 Qs)</span>
-                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">180 Mks</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('#/test/jee-advanced/pta-06')}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-left text-emerald-700 dark:text-emerald-300 font-bold"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <span>PTA 06 Full Mock</span>
-                      <span className="px-1.5 py-0.2 rounded text-[9px] bg-emerald-500 text-white font-extrabold">New</span>
-                    </span>
-                    <span className="text-[10px]">180 Mks →</span>
                   </button>
                 </div>
               )}
@@ -831,7 +790,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => navigateTo('#/schedule?series=parth')}
                     className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950/40 hover:bg-green-100 flex items-center justify-between"
                   >
-                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" /> PARTH 2027 Schedule</span>
+                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" /> PARTH 2027 · 20 Part Test Mains</span>
                     <span className="text-[10px] font-bold">Part-Syllabus →</span>
                   </button>
                   <button
@@ -839,7 +798,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => navigateTo('#/schedule?series=astra')}
                     className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/30 flex items-center justify-between"
                   >
-                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" /> ASTRA 2027</span>
+                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" /> ASTRA 2027 · 20 Full Tests (Main)</span>
                     <span className="text-[10px] font-bold">Main Full →</span>
                   </button>
                   <button
@@ -847,7 +806,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => navigateTo('#/schedule?series=karna')}
                     className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-between"
                   >
-                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" /> KARNA 2027</span>
+                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" /> KARNA 2027 · 20 Full Tests (Adv)</span>
                     <span className="text-[10px] font-bold">Adv Full →</span>
                   </button>
                   <button
@@ -861,29 +820,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </span>
                     <span className="text-[10px] bg-amber-500 text-white px-1.5 py-0.2 rounded font-extrabold">Toppers →</span>
                   </button>
-                  <div className="pt-1 border-t border-slate-100 dark:border-zinc-800">
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('#/test/jee-advanced/pta-04')}
-                      className="w-full text-left py-1.5 px-3 rounded-lg text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
-                    >
-                      ▶ Start PTA 04 Full Mock (180 Mks)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('#/test/jee-advanced/pta-05')}
-                      className="w-full text-left py-1.5 px-3 rounded-lg text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
-                    >
-                      ▶ Start PTA 05 Full Mock (180 Mks)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('#/test/jee-advanced/pta-06')}
-                      className="w-full text-left py-1.5 px-3 rounded-lg text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
-                    >
-                      ▶ Start PTA 06 Full Mock (New)
-                    </button>
-                  </div>
                 </div>
               )}
             </div>

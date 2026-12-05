@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { jeeMainsTests, jeeAdvancedTests } from '../data/testsIndex';
+import { jeeMainsTests, astraTests, karnaTests } from '../data/testsIndex';
 import { studentStorage } from '../utils/studentStorage';
 import { TopperSummaryItem } from '../types';
 import { MockWindowBadge } from './MockWindowBadge';
@@ -10,7 +10,7 @@ interface LiveTestsSectionProps {
 }
 
 export const LiveTestsSection: React.FC<LiveTestsSectionProps> = ({ onSelectTest, onOpenLeaderboard }) => {
-  const [activeCategory, setActiveCategory] = useState<'jee-advanced' | 'jee-mains'>('jee-advanced');
+  const [activeCategory, setActiveCategory] = useState<'parth' | 'astra' | 'karna'>('parth');
   const [toppersSummaries, setToppersSummaries] = useState<TopperSummaryItem[]>([]);
   const [testConfigs, setTestConfigs] = useState<Record<string, any>>({});
 
@@ -29,7 +29,7 @@ export const LiveTestsSection: React.FC<LiveTestsSectionProps> = ({ onSelectTest
     }
   };
 
-  const testsList = activeCategory === 'jee-advanced' ? jeeAdvancedTests : jeeMainsTests;
+  const testsList = activeCategory === 'astra' ? astraTests : activeCategory === 'karna' ? karnaTests : jeeMainsTests;
 
   return (
     <section id="tests" className="py-20 sm:py-28 bg-slate-50/70 dark:bg-zinc-900/40 border-y border-slate-200/80 dark:border-zinc-800/80 relative">
@@ -38,76 +38,83 @@ export const LiveTestsSection: React.FC<LiveTestsSectionProps> = ({ onSelectTest
         {/* Section Heading */}
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider">
-            ⚡ 100% Free · No Registration or Paywall
+            ⚡ 100% Free · PARTH · ASTRA · KARNA 2027
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-zinc-50 tracking-tight">
-            Complete Test Library (PTA 01 – PTA 10)
+            Complete JEE 2027 Test Library
           </h2>
           <p className="text-base sm:text-lg text-slate-600 dark:text-zinc-400">
-            Structured into dedicated categories for <strong>JEE Mains</strong> and <strong>JEE Advanced</strong>. All papers are 100% free with official CBT interface.
+            Organized into <strong>PARTH 2027</strong> (20 Part Test Mains), <strong>ASTRA 2027</strong> (20 Full Main Tests), and <strong>KARNA 2027</strong> (20 Full Adv Tests). All 100% free.
           </p>
         </div>
 
-        {/* 2 Category Folder Cards / Tabs */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-xl mx-auto">
+        {/* 3 Track Folder Tabs */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto">
           <button
             type="button"
-            onClick={() => setActiveCategory('jee-advanced')}
-            className={`w-full sm:w-1/2 p-4 rounded-2xl border-2 transition-all flex items-center justify-between text-left ${
-              activeCategory === 'jee-advanced'
-                ? 'border-indigo-600 bg-white dark:bg-zinc-900 shadow-lg ring-2 ring-indigo-500/20'
-                : 'border-slate-200 dark:border-zinc-800 bg-slate-100/60 dark:bg-zinc-800/60 hover:border-slate-300'
+            onClick={() => setActiveCategory('parth')}
+            className={`p-4 rounded-2xl border-2 transition-all flex items-center justify-between text-left ${
+              activeCategory === 'parth'
+                ? 'border-green-600 bg-white dark:bg-zinc-900 shadow-lg ring-2 ring-green-500/20'
+                : 'border-slate-200 dark:border-zinc-800 bg-slate-100/60 dark:bg-zinc-800/60 hover:border-green-300'
             }`}
           >
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-lg">📁</span>
-                <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-zinc-100">
-                  JEE Advanced
-                </h3>
+                <span className="w-2.5 h-2.5 rounded-full bg-green-500" />
+                <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-zinc-100">PARTH 2027</h3>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-zinc-400 pt-0.5">
-                PTA 01 to PTA 10 (180 Mks)
-              </p>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400 pt-0.5">20 Part Test Mains</p>
             </div>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400">
-              2 Live
-            </span>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-green-100 dark:bg-green-950/80 text-green-700 dark:text-green-400">20 Tests</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveCategory('jee-mains')}
-            className={`w-full sm:w-1/2 p-4 rounded-2xl border-2 transition-all flex items-center justify-between text-left ${
-              activeCategory === 'jee-mains'
-                ? 'border-indigo-600 bg-white dark:bg-zinc-900 shadow-lg ring-2 ring-indigo-500/20'
-                : 'border-slate-200 dark:border-zinc-800 bg-slate-100/60 dark:bg-zinc-800/60 hover:border-slate-300'
+            onClick={() => setActiveCategory('astra')}
+            className={`p-4 rounded-2xl border-2 transition-all flex items-center justify-between text-left ${
+              activeCategory === 'astra'
+                ? 'border-blue-600 bg-white dark:bg-zinc-900 shadow-lg ring-2 ring-blue-500/20'
+                : 'border-slate-200 dark:border-zinc-800 bg-slate-100/60 dark:bg-zinc-800/60 hover:border-blue-300'
             }`}
           >
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-lg">📁</span>
-                <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-zinc-100">
-                  JEE Mains
-                </h3>
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+                <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-zinc-100">ASTRA 2027</h3>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-zinc-400 pt-0.5">
-                PTM 01 to PTM 20 (300 Mks)
-              </p>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400 pt-0.5">20 Full Main Slots (300 Mks)</p>
             </div>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-400">
-              20 Tests
-            </span>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-400">20 Slots</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveCategory('karna')}
+            className={`p-4 rounded-2xl border-2 transition-all flex items-center justify-between text-left ${
+              activeCategory === 'karna'
+                ? 'border-red-600 bg-white dark:bg-zinc-900 shadow-lg ring-2 ring-red-500/20'
+                : 'border-slate-200 dark:border-zinc-800 bg-slate-100/60 dark:bg-zinc-800/60 hover:border-red-300'
+            }`}
+          >
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
+                <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-zinc-100">KARNA 2027</h3>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400 pt-0.5">20 Full Adv Slots (P1 &amp; P2)</p>
+            </div>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-100 dark:bg-red-950/80 text-red-700 dark:text-red-400">20 Slots</span>
           </button>
         </div>
 
-        {/* JEE Mains 2027 Schedule Banner */}
-        {activeCategory === 'jee-mains' && (
-          <div className="max-w-4xl mx-auto rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-indigo-900/80 via-slate-900/90 to-purple-900/80 text-white border border-indigo-500/30 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+        {/* PARTH 2027 Schedule Banner */}
+        {activeCategory === 'parth' && (
+          <div className="max-w-4xl mx-auto rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-green-900/90 via-slate-900/90 to-emerald-900/80 text-white border border-green-500/30 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="space-y-1 text-center sm:text-left">
               <div className="flex items-center justify-center sm:justify-start gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-400/20 text-indigo-300 border border-indigo-400/30">
-                  Jan 2027 Calendar Released
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-green-400/20 text-green-300 border border-green-400/30">
+                  PARTH 2027 · 20 Part Test Mains
                 </span>
                 <span className="text-xs text-slate-300 font-medium">Curated by Nelov Mallick (IIT Delhi)</span>
               </div>
@@ -115,19 +122,19 @@ export const LiveTestsSection: React.FC<LiveTestsSectionProps> = ({ onSelectTest
                 Complete 20-Test Practice Test Mains (PTM 01–20) Schedule
               </h4>
               <p className="text-xs text-slate-300">
-                Phase 1 (Nov 22) to Phase 3 (Jan 17). Missed a slot? Every test remains 100% open anytime afterward!
+                Phase 1 (Nov 22) to Phase 3 (Jan 17). View detailed 3-subject syllabi or launch any live PTM paper anytime!
               </p>
             </div>
             <a
-              href="#/schedule"
-              className="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 whitespace-nowrap"
+              href="#/schedule?series=parth"
+              className="shrink-0 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 whitespace-nowrap"
             >
-              View 20-Test Schedule →
+              Open PARTH Schedule →
             </a>
           </div>
         )}
 
-        {/* 10 Test Cards Grid (PTA 01 to PTA 10) */}
+        {/* Test Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
           {testsList.map((test) => {
             const isLive = test.status === 'live' || testConfigs[test.id] === 'live';

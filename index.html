@@ -10,7 +10,7 @@
   <meta property="og:site_name" content="Nelov Mallick JEE Portal" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Nelov Mallick · Free JEE Mains & Advanced Test Portal" />
-  <meta property="og:description" content="Authentic Computer-Based Tests (PTA 01-10), chapter-wise video lectures, formula books, and performance analytics mentored by Nelov Mallick (IIT Delhi). 100% Free Open Educational Resource." />
+  <meta property="og:description" content="Authentic Computer-Based Tests (PARTH 2027, ASTRA 2027 & KARNA 2027), chapter-wise video lectures, formula books, and performance analytics mentored by Nelov Mallick (IIT Delhi). 100% Free Open Educational Resource." />
   <meta property="og:image" content="/images/nelov-mallick.png" />
   <meta property="og:image:alt" content="Nelov Mallick (IIT Delhi)" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -82,11 +82,6 @@
   <script src="/data/counsellingCalendarData.js?v=20261129"></script>
   <script src="/data/cutoffsAnalyticsData.js?v=20261129"></script>
   <script src="/data/resultsIntelligence.js?v=20261204"></script>
-  <script src="/data/pta04.js"></script>
-  <script src="/data/pta05.js"></script>
-  <script src="/data/jee-advanced/pta04.js"></script>
-  <script src="/data/jee-advanced/pta05.js"></script>
-  <script src="/data/jee-advanced/pta06.js"></script>
   <script src="/data/jee-mains/ptm01.js"></script>
   <script src="/data/jee-mains/ptm02.js"></script>
   <!-- Note: Future scheduled test scripts (e.g. ptm03.js, ptm04.js, ptm05.js) are lazy-loaded only after scheduled go-live or verified Admin preview -->
@@ -311,14 +306,16 @@
       return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     }
 
-    // Helper: Canonicalize testId slugs (e.g., ptm-01 -> jee-mains-ptm-01, pta-04 -> jee-advanced-pta-04)
+    // Helper: Canonicalize testId slugs (e.g., ptm-01 -> jee-mains-ptm-01, astra-01 -> astra-01, karna-01 -> karna-01)
     function canonicalizeLeaderboardTestId(rawId) {
       const clean = String(rawId || '').trim().toLowerCase();
-      if (!clean) return 'jee-advanced-pta-04';
+      if (!clean) return 'jee-mains-ptm-01';
       const ptmMatch = clean.match(/ptm[-_ ]?(\d{1,2})/);
       if (ptmMatch) return `jee-mains-ptm-${ptmMatch[1].padStart(2, '0')}`;
-      const ptaMatch = clean.match(/pta[-_ ]?(\d{1,2})/);
-      if (ptaMatch) return `jee-advanced-pta-${ptaMatch[1].padStart(2, '0')}`;
+      const astraMatch = clean.match(/(?:astra|ftm)[-_ ]?(\d{1,2})/);
+      if (astraMatch) return `astra-${astraMatch[1].padStart(2, '0')}`;
+      const karnaMatch = clean.match(/(?:karna|fta)[-_ ]?(\d{1,2})/);
+      if (karnaMatch) return `karna-${karnaMatch[1].padStart(2, '0')}`;
       return clean;
     }
 
@@ -8441,10 +8438,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
     // Async paper loader for Admin Editor, Results Re-Evaluation, and dynamic papers
     async function ensureTestPaperLoadedAsync(testId, isStrictAdminPreview = false) {
-      if (!testId) return window.pta04Data || null;
+      if (!testId) return window.ptm01Data || null;
       const existing = getFullTestPaperById(testId);
       const clean = String(testId).toLowerCase().replace(/[^a-z0-9]/g, '');
-      const isPlaceholderFallback = existing === window.pta04Data && !clean.includes('pta04') && !clean.includes('pta4');
+      const isPlaceholderFallback = existing === window.ptm01Data && !clean.includes('ptm01') && !clean.includes('ptm1');
       if (existing && !isPlaceholderFallback && Array.isArray(existing.questions) && existing.questions.length > 0) {
         return existing;
       }
@@ -8483,15 +8480,32 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         } catch (e) {}
       }
 
-      const mPta = clean.match(/pta0*([0-9]+)/);
-      if (mPta) {
-        const num = String(parseInt(mPta[1], 10)).padStart(2, '0');
-        const dataKey = `pta${num}Data`;
+      const mAstra = clean.match(/(?:astra|ftm)0*([0-9]+)/);
+      if (mAstra) {
+        const num = String(parseInt(mAstra[1], 10)).padStart(2, '0');
+        const dataKey = `astra${num}Data`;
         if (window[dataKey] && Array.isArray(window[dataKey].questions)) return window[dataKey];
         try {
           await new Promise((resolve, reject) => {
             const sc = document.createElement('script');
-            sc.src = `/data/jee-advanced/pta${num}.js`;
+            sc.src = `/data/jee-mains/astra${num}.js`;
+            sc.onload = resolve;
+            sc.onerror = reject;
+            document.head.appendChild(sc);
+          });
+          if (window[dataKey]) return window[dataKey];
+        } catch (e) {}
+      }
+
+      const mKarna = clean.match(/(?:karna|fta)0*([0-9]+)/);
+      if (mKarna) {
+        const num = String(parseInt(mKarna[1], 10)).padStart(2, '0');
+        const dataKey = `karna${num}Data`;
+        if (window[dataKey] && Array.isArray(window[dataKey].questions)) return window[dataKey];
+        try {
+          await new Promise((resolve, reject) => {
+            const sc = document.createElement('script');
+            sc.src = `/data/jee-advanced/karna${num}.js`;
             sc.onload = resolve;
             sc.onerror = reject;
             document.head.appendChild(sc);
@@ -8505,20 +8519,25 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
     // Helper to resolve full test paper with questions by any testId/code/alias
     function getFullTestPaperById(testId) {
-      if (!testId) return window.pta04Data || null;
+      if (!testId) return window.ptm01Data || null;
       const clean = String(testId).toLowerCase().replace(/[^a-z0-9]/g, '');
       const mPtm = clean.match(/ptm0*([0-9]+)/);
       if (mPtm) {
         const num = String(parseInt(mPtm[1], 10)).padStart(2, '0');
         if (window[`ptm${num}Data`]) return window[`ptm${num}Data`];
       }
-      const mPta = clean.match(/pta0*([0-9]+)/);
-      if (mPta) {
-        const num = String(parseInt(mPta[1], 10)).padStart(2, '0');
-        if (window[`pta${num}Data`]) return window[`pta${num}Data`];
+      const mAstra = clean.match(/(?:astra|ftm)0*([0-9]+)/);
+      if (mAstra) {
+        const num = String(parseInt(mAstra[1], 10)).padStart(2, '0');
+        if (window[`astra${num}Data`]) return window[`astra${num}Data`];
+      }
+      const mKarna = clean.match(/(?:karna|fta)0*([0-9]+)/);
+      if (mKarna) {
+        const num = String(parseInt(mKarna[1], 10)).padStart(2, '0');
+        if (window[`karna${num}Data`]) return window[`karna${num}Data`];
       }
       const meta = window.getTestById ? window.getTestById(testId) : null;
-      return (meta && meta.questions && meta.questions.length > 0) ? meta : (window.pta04Data || null);
+      return (meta && meta.questions && meta.questions.length > 0) ? meta : (window.ptm01Data || null);
     }
     window.getFullTestPaperById = getFullTestPaperById;
 
@@ -10590,7 +10609,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                               Part-Syllabus
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">17 Mains PTMs + 6 Adv PTAs</p>
+                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">20 Part Test Mains</p>
                         </div>
                         <span className="text-green-600 dark:text-green-400">→</span>
                       </button>
@@ -10608,7 +10627,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                               Main Full
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">Full-Syllabus · 300 Marks · 3 Hrs</p>
+                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">20 Full Tests · 300 Marks · 3 Hrs</p>
                         </div>
                         <span className="text-blue-600 dark:text-blue-400">→</span>
                       </button>
@@ -10626,29 +10645,12 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                               Adv Full
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">Full-Syllabus Paper 1 &amp; 2 Mocks</p>
+                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">20 Full Tests · Paper 1 &amp; 2 Mocks</p>
                         </div>
                         <span className="text-red-600 dark:text-red-400">→</span>
                       </button>
 
                       <div className="my-1 border-t border-slate-100 dark:border-zinc-800/80" />
-                      <button
-                        type="button"
-                        onClick={() => { setActiveCategory('jee-advanced'); navigateTo('home', '#/tests/jee-advanced'); }}
-                        className="w-full flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-zinc-800/70 text-left transition-colors"
-                      >
-                        <span className="font-semibold text-slate-700 dark:text-zinc-300">PARTH · JEE Advanced (PTA 01–10)</span>
-                        <span className="text-[10px] font-extrabold text-green-600 dark:text-green-400">3 Live</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => { setActiveCategory('jee-mains'); navigateTo('home', '#/tests/jee-mains'); }}
-                        className="w-full flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-zinc-800/70 text-left transition-colors"
-                      >
-                        <span className="font-semibold text-slate-700 dark:text-zinc-300">PARTH · JEE Mains (PTM 01–20)</span>
-                        <span className="text-[10px] font-extrabold text-green-600 dark:text-green-400">20 Tests</span>
-                      </button>
 
                       <button
                         type="button"
@@ -10684,39 +10686,6 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                           </div>
                         </div>
                         <span className="text-amber-600 dark:text-amber-400">→</span>
-                      </button>
-
-                      <div className="my-1 border-t border-slate-100 dark:border-zinc-800/80" />
-                      <div className="px-3 py-1.5 text-[10px] font-extrabold tracking-wider text-slate-400 uppercase">
-                        Quick Launch Live Tests
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => navigateTo('home', '#/test/jee-advanced/pta-04')}
-                        className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-left text-slate-700 dark:text-zinc-300 font-semibold"
-                      >
-                        <span>PTA 04 Full Mock (57 Qs)</span>
-                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">180 Mks</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigateTo('home', '#/test/jee-advanced/pta-05')}
-                        className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-left text-slate-700 dark:text-zinc-300 font-semibold"
-                      >
-                        <span>PTA 05 Full Mock (54 Qs)</span>
-                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">180 Mks</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigateTo('home', '#/test/jee-advanced/pta-06')}
-                        className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-left text-emerald-700 dark:text-emerald-300 font-bold"
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <span>PTA 06 Full Mock</span>
-                          <span className="px-1.5 py-0.2 rounded text-[9px] bg-emerald-500 text-white font-extrabold">New</span>
-                        </span>
-                        <span className="text-[10px]">180 Mks →</span>
                       </button>
                     </div>
                   )}
@@ -11265,7 +11234,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                         onClick={() => { setMobileMenuOpen(false); navigateTo('schedule', '#/schedule?series=parth'); }}
                         className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950/40 hover:bg-green-100 flex items-center justify-between"
                       >
-                        <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" /> PARTH 2027 (Part-Syllabus)</span>
+                        <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" /> PARTH 2027 (20 Part Test Mains)</span>
                         <span className="text-[10px] font-bold">Active →</span>
                       </button>
                       <button
@@ -11273,32 +11242,24 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                         onClick={() => { setMobileMenuOpen(false); navigateTo('schedule', '#/schedule?series=astra'); }}
                         className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/30 flex items-center justify-between"
                       >
-                        <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" /> ASTRA 2027 (Main Full)</span>
-                        <span className="text-[10px] font-bold">Full Series →</span>
+                        <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" /> ASTRA 2027 (20 Full · 300 Mks)</span>
+                        <span className="text-[10px] font-bold">Main Full →</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setMobileMenuOpen(false); navigateTo('schedule', '#/schedule?series=karna'); }}
                         className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-between"
                       >
-                        <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" /> KARNA 2027 (Adv Full)</span>
-                        <span className="text-[10px] font-bold">Adv Series →</span>
+                        <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" /> KARNA 2027 (20 Full · P1 &amp; P2)</span>
+                        <span className="text-[10px] font-bold">Adv Full →</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => { setActiveCategory('jee-advanced'); navigateTo('home', '#/tests/jee-advanced'); }}
-                        className="w-full text-left py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-between"
+                        onClick={() => { setMobileMenuOpen(false); navigateTo('exam-calendar', '#/exam-calendar'); }}
+                        className="w-full text-left py-2 px-3 rounded-lg text-xs font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 flex items-center justify-between"
                       >
-                        <span>PARTH · JEE Advanced (PTA 01–10)</span>
-                        <span className="text-[10px] text-green-600 dark:text-green-400 font-bold">3 Live</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => { setActiveCategory('jee-mains'); navigateTo('home', '#/tests/jee-mains'); }}
-                        className="w-full text-left py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-between"
-                      >
-                        <span>PARTH · JEE Mains (PTM 01–20)</span>
-                        <span className="text-[10px] text-green-600 dark:text-green-400 font-bold">20 Tests</span>
+                        <span>📅 Exam Calendar 2026–27</span>
+                        <span className="text-[10px] font-bold">25 Exams →</span>
                       </button>
                       <button
                         type="button"
@@ -11311,29 +11272,6 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                         </span>
                         <span className="text-[10px] bg-amber-500 text-white px-1.5 py-0.2 rounded font-extrabold">Live</span>
                       </button>
-                      <div className="pt-1 border-t border-slate-100 dark:border-zinc-800">
-                        <button
-                          type="button"
-                          onClick={() => navigateTo('home', '#/test/jee-advanced/pta-04')}
-                          className="w-full text-left py-1.5 px-3 rounded-lg text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
-                        >
-                          ▶ Start PTA 04 Full Mock (180 Mks)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => navigateTo('home', '#/test/jee-advanced/pta-05')}
-                          className="w-full text-left py-1.5 px-3 rounded-lg text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
-                        >
-                          ▶ Start PTA 05 Full Mock (180 Mks)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => navigateTo('home', '#/test/jee-advanced/pta-06')}
-                          className="w-full text-left py-1.5 px-3 rounded-lg text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
-                        >
-                          ▶ Start PTA 06 Full Mock (New)
-                        </button>
-                      </div>
                     </div>
                   )}
                 </div>
@@ -11617,11 +11555,17 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const lecturesCompleted = window.studentStorage?.getTotalLecturesCompleted?.(currentUser.id) || 0;
 
       const handleReviewAttempt = async (attempt) => {
-        const rawKey = String(attempt.testId || attempt.testCode || 'jee-advanced-pta-04').trim().toLowerCase();
+        const rawKey = String(attempt.testId || attempt.testCode || 'jee-mains-ptm-01').trim().toLowerCase();
         const ptmM = rawKey.match(/ptm-?(\d+)/);
+        const astraM = rawKey.match(/(?:astra|ftm)-?(\d+)/);
+        const karnaM = rawKey.match(/(?:karna|fta)-?(\d+)/);
         const canonId = ptmM
           ? `jee-mains-ptm-${String(parseInt(ptmM[1], 10)).padStart(2, '0')}`
-          : (rawKey.includes('pta-05') || rawKey.includes('pta05') ? 'jee-advanced-pta-05' : rawKey.includes('pta-06') || rawKey.includes('pta06') ? 'jee-advanced-pta-06' : 'jee-advanced-pta-04');
+          : astraM
+          ? `astra-${String(parseInt(astraM[1], 10)).padStart(2, '0')}`
+          : karnaM
+          ? `karna-${String(parseInt(karnaM[1], 10)).padStart(2, '0')}`
+          : rawKey;
 
         if (canonId === 'jee-mains-ptm-03' || canonId === 'jee-mains-ptm-04' || canonId === 'jee-mains-ptm-05' || canonId === 'jee-mains-ptm-07' || canonId === 'jee-mains-ptm-08') {
           const num = canonId.slice(-2);
@@ -11650,7 +11594,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           try {
             const basePaper = await ensureTestPaperLoadedAsync(canonId, false) || (typeof getFullTestPaperById === 'function'
               ? getFullTestPaperById(canonId)
-              : (window.getFullTestPaperById ? window.getFullTestPaperById(canonId) : window.pta04Data));
+              : (window.getFullTestPaperById ? window.getFullTestPaperById(canonId) : window.ptm01Data));
             const mergedPaper = basePaper ? mergePaperWithOverrides(basePaper, liveOverrides) : null;
             if (mergedPaper && typeof evaluatePaper === 'function' && attempt.responses) {
               reEval = evaluatePaper(mergedPaper, attempt.responses || {}, attempt.questionTimings || attempt.timePerQuestion || {}, attemptStatuses);
@@ -11807,23 +11751,23 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     No Mock Tests Attempted Yet
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-zinc-400">
-                    Attempt live test PTA 04 or PTA 05 to view your diagnostic scorecard, rank projection, and personalized mistake analytics!
+                    Attempt live PARTH 2027 test PTM 01 or PTM 08 to view your diagnostic scorecard, rank projection, and personalized mistake analytics!
                   </p>
                 </div>
                 <div className="flex justify-center gap-3 pt-2">
                   <button
                     type="button"
-                    onClick={() => handleSelectTest('jee-advanced-pta-04')}
-                    className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition-all"
+                    onClick={() => handleSelectTest('jee-mains-ptm-01')}
+                    className="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow-md shadow-green-600/30 transition-all"
                   >
-                    Attempt PTA 04 Free →
+                    Attempt PTM 01 Free →
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleSelectTest('jee-advanced-pta-05')}
+                    onClick={() => handleSelectTest('jee-mains-ptm-08')}
                     className="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-bold text-xs transition-colors"
                   >
-                    Attempt PTA 05 Free →
+                    Attempt PTM 08 Free →
                   </button>
                 </div>
               </div>
@@ -12022,8 +11966,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 <div className="pt-2">
                   <button
                     type="button"
-                    onClick={() => handleSelectTest('jee-advanced-pta-04')}
-                    className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs shadow-md"
+                    onClick={() => handleSelectTest('jee-mains-ptm-01')}
+                    className="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow-md"
                   >
                     Attempt Live Tests & Star Questions →
                   </button>
@@ -12886,7 +12830,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               <div className="text-3xl">📄</div>
               <h4 className="text-sm font-black text-slate-900 dark:text-zinc-100">Base Paper Not Uploaded Yet for {selectedTestId}</h4>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Select any live/digitized paper (e.g. PTM 01–05, PTM 07, PTA 04–06) from the selector above to inspect and edit its questions.
+                Select any live/digitized paper (e.g. PTM 01–05, PTM 07, PTM 08) from the selector above to inspect and edit its questions.
               </p>
             </div>
           ) : (
@@ -13565,32 +13509,41 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         document.body.removeChild(link);
       };
 
-      // Catalog definitions
-      const jeeAdvancedTestsList = Array.from({ length: 10 }, (_, i) => {
+      // Catalog definitions: ASTRA 2027 (FTM 01-20), KARNA 2027 (FTA 01-20), PARTH 2027 (PTM 01-20)
+      const astraTestsList = Array.from({ length: 20 }, (_, i) => {
         const num = String(i + 1).padStart(2, '0');
-        const testId = `jee-advanced-pta-${num}`;
-        let count = 0;
-        if (num === '04') count = 57;
-        else if (num === '05') count = 54;
-        else if (num === '06') count = 51;
         return {
-          testId,
-          code: `PTA ${num}`,
-          examType: 'JEE Advanced',
-          title: `JEE Advanced – PTA ${num} Full Syllabus Mock Test`,
-          questionCount: count
+          testId: `astra-${num}`,
+          code: `FTM ${num}`,
+          examType: 'JEE Mains',
+          title: `ASTRA 2027 – Full Test ${num} (300 Mks)`,
+          questionCount: 0
         };
       });
+
+      const karnaTestsList = Array.from({ length: 20 }, (_, i) => {
+        const num = String(i + 1).padStart(2, '0');
+        return {
+          testId: `karna-${num}`,
+          code: `FTA ${num}`,
+          examType: 'JEE Advanced',
+          title: `KARNA 2027 – Full Test ${num} (Paper 1 & 2)`,
+          questionCount: 0
+        };
+      });
+
+      const jeeAdvancedTestsList = [...astraTestsList, ...karnaTestsList];
 
       const jeeMainsTestsList = Array.from({ length: 20 }, (_, i) => {
         const num = String(i + 1).padStart(2, '0');
         const testId = `jee-mains-ptm-${num}`;
+        const readyCount = ['01', '02', '03', '04', '05', '07', '08'].includes(num) ? 75 : 0;
         return {
           testId,
           code: `PTM ${num}`,
           examType: 'JEE Mains',
-          title: `JEE Mains – PTM ${num} Full Syllabus Mock Test`,
-          questionCount: 0
+          title: `PARTH 2027 – PTM ${num} Part Test Mains`,
+          questionCount: readyCount
         };
       });
 
@@ -13809,7 +13762,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const adminPreviewAttemptsCount = submissionStats ? submissionStats.adminPreviewCount : allAttempts.filter(a => a.isAdminAttempt).length;
 
       const ptmAttemptsCount = studentCompletedAttempts.filter(a => (a.testCode && a.testCode.startsWith('PTM')) || (a.testId && a.testId.includes('ptm'))).length;
-      const ptaAttemptsCount = studentCompletedAttempts.filter(a => (a.testCode && a.testCode.startsWith('PTA')) || (a.testId && a.testId.includes('pta'))).length;
+      const astraKarnaAttemptsCount = studentCompletedAttempts.filter(a => (a.testCode && (a.testCode.startsWith('FTM') || a.testCode.startsWith('FTA'))) || (a.testId && (a.testId.includes('astra') || a.testId.includes('karna')))).length;
 
       const perTestBreakdownMap = useMemo(() => {
         const map = {};
@@ -13850,13 +13803,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           { testId: 'jee-mains-ptm-04', code: 'PTM 04', testType: 'mock' },
           { testId: 'jee-mains-ptm-05', code: 'PTM 05', testType: 'mock' },
           { testId: 'jee-mains-ptm-07', code: 'PTM 07', testType: 'mock' },
-          { testId: 'jee-mains-ptm-08', code: 'PTM 08', testType: 'mock' },
-          { testId: 'jee-advanced-pta-04', code: 'PTA 04', testType: 'mock' },
-          { testId: 'jee-advanced-pta-05', code: 'PTA 05', testType: 'mock' },
-          { testId: 'jee-advanced-pta-06', code: 'PTA 06', testType: 'mock' },
-          { testId: 'jee-advanced-pta-01', code: 'PTA 01', testType: 'mock' },
-          { testId: 'jee-advanced-pta-02', code: 'PTA 02', testType: 'mock' },
-          { testId: 'jee-advanced-pta-03', code: 'PTA 03', testType: 'mock' }
+          { testId: 'jee-mains-ptm-08', code: 'PTM 08', testType: 'mock' }
         ];
         const seen = new Set(baseTests.map(b => b.testId));
         const extras = Object.entries(perTestBreakdownMap)
@@ -14025,7 +13972,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 { id: 'vault', label: 'Vault Exercises & Theory', icon: '⚡' },
                 { id: 'students', label: `All Students (${totalStudentsCount})`, icon: '👥', badge: totalStudentsCount },
                 { id: 'attempts', label: `All Attempts (${totalAttemptsCount})`, icon: '📝' },
-                { id: 'tests', label: 'Manage Tests (PTM & PTA)', icon: '⚙️' },
+                { id: 'tests', label: 'Manage Tests (PARTH · ASTRA · KARNA)', icon: '⚙️' },
                 { id: 'leaderboards', label: 'Live Leaderboards', icon: '🏆' },
                 { id: 'reports', label: `Error Reports (${openReportsCount})`, icon: '🚩', badge: openReportsCount },
               ].map((tab) => (
@@ -14179,8 +14126,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   <div className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121318] p-5 shadow-sm space-y-2">
                     <span className="text-2xl">🟢</span>
                     <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Live Active Tests</p>
-                    <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-zinc-50">{liveTestsCount} <span className="text-xs font-normal text-slate-400">/ 30</span></h3>
-                    <p className="text-[10px] text-emerald-600 font-semibold">PTM 01–05 &amp; PTA 04–06 Ready</p>
+                    <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-zinc-50">{liveTestsCount} <span className="text-xs font-normal text-slate-400">/ 60</span></h3>
+                    <p className="text-[10px] text-emerald-600 font-semibold">PTM 01–05, 07–08 Ready</p>
                   </div>
                   <div className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121318] p-5 shadow-sm space-y-2">
                     <span className="text-2xl">🚩</span>
@@ -14195,7 +14142,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   <div className="lg:col-span-2 rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121318] p-6 shadow-sm space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-zinc-800 pb-3">
                       <h3 className="text-base font-extrabold text-slate-900 dark:text-zinc-50 flex items-center gap-2">
-                        <span>📈</span> Unique Submissions Breakdown (PTM 01–05, PTA &amp; Chapter Exercises)
+                        <span>📈</span> Unique Submissions Breakdown (PARTH PTMs, ASTRA/KARNA &amp; Chapter Exercises)
                       </h3>
                       <span className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-indigo-950 px-2.5 py-1 rounded-full">
                         {uniqueSubmissionsCount} Unique ({uniqueStudentsSubmitting} Students)
@@ -14209,7 +14156,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                           const count = row.uniqueStudents;
                           const heightPct = Math.max(count > 0 ? 14 : 6, (count / maxRowCount) * 100);
                           const isChapter = row.testType === 'chapter_exercise';
-                          const isReady = isChapter || ['PTM 01', 'PTM 02', 'PTM 03', 'PTM 04', 'PTM 05', 'PTA 04', 'PTA 05', 'PTA 06'].includes(row.code);
+                          const isReady = isChapter || ['PTM 01', 'PTM 02', 'PTM 03', 'PTM 04', 'PTM 05', 'PTM 07', 'PTM 08'].includes(row.code);
                           return (
                             <div key={row.testId} className="flex-1 min-w-[54px] flex flex-col items-center gap-1.5" title={`${row.code}: ${count} unique students completed (${row.completedCount} total attempts)`}>
                               <span className="text-[11px] font-mono font-bold text-indigo-600 dark:text-indigo-400">{count}</span>
@@ -14926,11 +14873,11 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 <div className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121318] p-6 shadow-sm space-y-4">
                   <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-3">
                     <div>
-                      <h3 className="text-lg font-black text-slate-900 dark:text-zinc-50">JEE Advanced Series (PTA 01 – PTA 10)</h3>
-                      <p className="text-xs text-slate-500">Multi-Section · Partial & Negative Marking (PTA 04, 05, 06 Ready)</p>
+                      <h3 className="text-lg font-black text-slate-900 dark:text-zinc-50">ASTRA 2027 (FTM 01–20) &amp; KARNA 2027 (FTA 01–20)</h3>
+                      <p className="text-xs text-slate-500">Full-Syllabus Main &amp; Advanced Slots · Flip to Live automatically once digitized</p>
                     </div>
                     <span className="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-                      JEE Advanced
+                      ASTRA &amp; KARNA
                     </span>
                   </div>
                   <div className="divide-y divide-slate-100 dark:divide-zinc-800/80">
@@ -15508,18 +15455,26 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 <ul className="space-y-2 text-xs">
                   <li>
                     <a
-                      href="#/tests/jee-advanced"
-                      className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                      href="#/schedule?series=parth"
+                      className="hover:text-green-600 dark:hover:text-green-400 transition-colors"
                     >
-                      JEE Advanced (PTA 01–10)
+                      PARTH 2027 (PTM 01–20)
                     </a>
                   </li>
                   <li>
                     <a
-                      href="#/tests/jee-mains"
-                      className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                      href="#/schedule?series=astra"
+                      className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                     >
-                      JEE Mains (PTM 01–10)
+                      ASTRA 2027 (Full Main)
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="#/schedule?series=karna"
+                      className="hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                    >
+                      KARNA 2027 (Full Adv)
                     </a>
                   </li>
                   <li>
@@ -15921,7 +15876,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 <strong>Identity & Credentials:</strong> Student Full Name, Gmail / Email Address, 10-Digit Mobile Number (when provided or required for non-Gmail registrations), Encrypted Password Hash, and Target Exam (JEE Mains, JEE Advanced, or Both).
               </li>
               <li>
-                <strong>Test & CBT Performance Data:</strong> PTM and PTA test responses, option selections, numerical entries, question timestamps, question review flags, test scores, subject-wise percentiles, and mistake diagnosis tags.
+                <strong>Test &amp; CBT Performance Data:</strong> PARTH, ASTRA, and KARNA test responses, option selections, numerical entries, question timestamps, question review flags, test scores, subject-wise percentiles, and mistake diagnosis tags.
               </li>
               <li>
                 <strong>Study & Vault Progress:</strong> Revision Notebook bookmarks, personalized study notes, video lecture completion progress, and chapter exercise submissions.
@@ -15939,7 +15894,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             <p>We process personal data solely for specified, lawful educational purposes:</p>
             <ul className="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-zinc-300">
               <li>Authenticating student identity and preventing duplicate test submissions.</li>
-              <li>Enforcing our <strong>3-Attempt Fair-Use Cap</strong> per mock test paper (PTA 01–10 and PTM 01–10) so every student practices with real exam discipline.</li>
+              <li>Enforcing our <strong>3-Attempt Fair-Use Cap</strong> per mock test paper (PARTH PTM 01–20, ASTRA 01–20, and KARNA 01–20) so every student practices with real exam discipline.</li>
               <li>Calculating individual performance diagnostics, speed-versus-accuracy metrics, and historical JEE rank predictions.</li>
               <li>Sending important platform announcements or password recovery links.</li>
             </ul>
@@ -16093,7 +16048,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 <strong>100% Free Forever:</strong> This portal is an independent philanthropic open educational initiative founded and mentored by <strong>{config.OWNER_NAME}</strong> (IIT Delhi alumnus).
               </p>
               <p>
-                There are <strong>no registration fees, no monthly subscriptions, no paywalls, and no paid premium tiers</strong>. All JEE Advanced mock papers (PTA 01–10), JEE Mains mock papers (PTM 01–10), chapter-wise vault notes, KaTeX step-by-step solutions, and video lectures are provided free of cost.
+                There are <strong>no registration fees, no monthly subscriptions, no paywalls, and no paid premium tiers</strong>. All PARTH 2027 (PTM 01–20), ASTRA 2027, and KARNA 2027 mock papers, chapter-wise vault notes, KaTeX step-by-step solutions, and video lectures are provided free of cost.
               </p>
               <p className="text-[11px] text-slate-500 dark:text-zinc-400">
                 Because this platform is 100% free with zero financial transactions, no pricing schedules, payment processors, or refund policies exist or apply.
@@ -16124,7 +16079,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               5. Strict 3-Attempt Mock Test Cap (Fair-Use Policy)
             </h2>
             <p>
-              To maintain the academic rigor of full-syllabus JEE simulation, each student account is allocated a maximum of <strong>{config.TEST_ATTEMPT_LIMIT} attempts per paper</strong> (PTA 01–10 and PTM 01–10):
+              To maintain the academic rigor of full-syllabus JEE simulation, each student account is allocated a maximum of <strong>{config.TEST_ATTEMPT_LIMIT} attempts per paper</strong> (PARTH PTM 01–20, ASTRA 01–20, and KARNA 01–20):
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-zinc-300">
               <li><strong>Attempt 1 (Diagnostic):</strong> Simulates actual exam pressure with strict countdown timers and full marking schemes (+4 / -1 / partial).</li>
@@ -16357,7 +16312,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               <p><strong>Required Information in Infringement Notice:</strong></p>
               <ol className="list-decimal pl-5 space-y-1 text-slate-600 dark:text-zinc-400">
                 <li>Identification of the copyrighted work claimed to have been infringed.</li>
-                <li>The exact URL, test paper code (e.g. PTA 04), question ID, or lecture title on our portal.</li>
+                <li>The exact URL, test paper code (e.g. PTM 01), question ID, or lecture title on our portal.</li>
                 <li>Your name, address, telephone number, and email address.</li>
                 <li>A statement that you have a good-faith belief that the disputed use is not authorized by the copyright owner, its agent, or the law.</li>
                 <li>A statement made under penalty of perjury that the information in your notice is accurate and that you are authorized to act on behalf of the copyright owner.</li>
@@ -16664,7 +16619,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     Full Student Data Package (.json)
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-                    Includes test attempts (PTA/PTM), KaTeX response comparisons, Revision Notebook items, and video watch status.
+                    Includes test attempts (PARTH · ASTRA · KARNA), KaTeX response comparisons, Revision Notebook items, and video watch status.
                   </p>
                 </div>
 
@@ -16834,11 +16789,16 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
     // ==============================================================================
     // COMPONENT: LeaderboardView (Supabase Live All-India Leaderboard - Ranked by Highest Marks)
     // ==============================================================================
-    function LeaderboardView({ currentUser, setView, openAuth, initialTestId = 'jee-advanced-pta-04', handleSelectTest, testConfigs = {}, detailedConfigs = {} }) {
+    function LeaderboardView({ currentUser, setView, openAuth, initialTestId = 'jee-mains-ptm-01', handleSelectTest, testConfigs = {}, detailedConfigs = {} }) {
       const normalizedInitial = canonicalizeLeaderboardTestId(initialTestId);
-      const isJeeMainsId = (id) => canonicalizeLeaderboardTestId(id).startsWith('jee-mains-');
+      const detectTab = (id) => {
+        const low = String(id || '').toLowerCase();
+        if (low.includes('astra') || low.includes('ftm')) return 'astra';
+        if (low.includes('karna') || low.includes('fta')) return 'karna';
+        return 'parth';
+      };
       const isAdmin = Boolean(window.authService?.isAdmin ? window.authService.isAdmin() : ((currentUser?.email || '').toLowerCase() === 'mallicknelov@gmail.com'));
-      const [activeTab, setActiveTab] = useState(() => isJeeMainsId(normalizedInitial) ? 'jee-mains' : 'jee-advanced');
+      const [activeTab, setActiveTab] = useState(() => detectTab(normalizedInitial));
       const [selectedTestId, setSelectedTestId] = useState(normalizedInitial);
       const [searchQuery, setSearchQuery] = useState('');
       const [loading, setLoading] = useState(true);
@@ -16853,11 +16813,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         if (initialTestId) {
           const norm = canonicalizeLeaderboardTestId(initialTestId);
           setSelectedTestId(norm);
-          if (isJeeMainsId(norm)) {
-            setActiveTab('jee-mains');
-          } else if (norm.startsWith('jee-advanced-')) {
-            setActiveTab('jee-advanced');
-          }
+          setActiveTab(detectTab(norm));
         }
       }, [initialTestId]);
 
@@ -16910,14 +16866,25 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         }
       };
 
-      const ptaTests = Array.from({ length: 10 }, (_, i) => {
+      const astraTests = Array.from({ length: 20 }, (_, i) => {
         const num = String(i + 1).padStart(2, '0');
-        const tid = 'jee-advanced-pta-' + num;
+        const tid = 'astra-' + num;
         return {
           testId: tid,
-          code: 'PTA ' + num,
-          title: 'JEE Advanced – PTA ' + num,
-          isLive: ['04', '05', '06'].includes(num) || testConfigs[tid] === 'live'
+          code: 'FTM ' + num,
+          title: 'ASTRA 2027 – Full Test ' + num,
+          isLive: testConfigs[tid] === 'live'
+        };
+      });
+
+      const karnaTests = Array.from({ length: 20 }, (_, i) => {
+        const num = String(i + 1).padStart(2, '0');
+        const tid = 'karna-' + num;
+        return {
+          testId: tid,
+          code: 'FTA ' + num,
+          title: 'KARNA 2027 – Full Test ' + num,
+          isLive: testConfigs[tid] === 'live'
         };
       });
 
@@ -16927,12 +16894,12 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         return {
           testId: tid,
           code: 'PTM ' + num,
-          title: 'JEE Mains – PTM ' + num,
-          isLive: ['01', '02', '03', '04', '05'].includes(num) || testConfigs[tid] === 'live'
+          title: 'PARTH 2027 – PTM ' + num,
+          isLive: ['01', '02', '03', '04', '05', '07', '08'].includes(num) || testConfigs[tid] === 'live'
         };
       });
 
-      const currentTestList = activeTab === 'jee-advanced' ? ptaTests : ptmTests;
+      const currentTestList = activeTab === 'astra' ? astraTests : activeTab === 'karna' ? karnaTests : ptmTests;
       const currentTestObj = currentTestList.find((t) => t.testId === selectedTestId);
       const selectedTestCode = currentTestObj?.code || selectedTestId.split('-').pop()?.toUpperCase() || 'this paper';
 
@@ -17015,32 +16982,45 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               </span>
             </div>
 
-            {/* 3 Main View Tabs */}
+            {/* 4 Main View Tabs */}
             <div className="flex items-center border-b border-slate-200 dark:border-zinc-800 gap-2 sm:gap-4 overflow-x-auto">
               <button
                 type="button"
-                onClick={() => { setActiveTab('jee-advanced'); setSelectedTestId('jee-advanced-pta-04'); }}
+                onClick={() => { setActiveTab('parth'); setSelectedTestId('jee-mains-ptm-01'); }}
                 className={`flex items-center gap-2 py-3 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
-                  activeTab === 'jee-advanced'
-                    ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/20 rounded-t-xl'
+                  activeTab === 'parth'
+                    ? 'border-green-600 text-green-600 dark:text-green-400 bg-green-50/50 dark:bg-green-950/20 rounded-t-xl'
                     : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-200'
                 }`}
               >
-                <span>🎯</span>
-                <span>JEE Advanced (PTA 01–10)</span>
+                <span className="w-2 h-2 rounded-full bg-green-500" />
+                <span>PARTH 2027 (PTM 01–20)</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => { setActiveTab('jee-mains'); setSelectedTestId('jee-mains-ptm-01'); }}
+                onClick={() => { setActiveTab('astra'); setSelectedTestId('astra-01'); }}
                 className={`flex items-center gap-2 py-3 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
-                  activeTab === 'jee-mains'
-                    ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/20 rounded-t-xl'
+                  activeTab === 'astra'
+                    ? 'border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20 rounded-t-xl'
                     : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-200'
                 }`}
               >
-                <span>⚡</span>
-                <span>JEE Mains (PTM 01–20)</span>
+                <span className="w-2 h-2 rounded-full bg-blue-500" />
+                <span>ASTRA 2027 (FTM 01–20)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => { setActiveTab('karna'); setSelectedTestId('karna-01'); }}
+                className={`flex items-center gap-2 py-3 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
+                  activeTab === 'karna'
+                    ? 'border-red-600 text-red-600 dark:text-red-400 bg-red-50/50 dark:bg-red-950/20 rounded-t-xl'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-200'
+                }`}
+              >
+                <span className="w-2 h-2 rounded-full bg-red-500" />
+                <span>KARNA 2027 (FTA 01–20)</span>
               </button>
 
               <button
@@ -18179,7 +18159,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       };
 
       const seriesList = window.TEST_SERIES_CONFIG || [];
-      const activeSeriesObj = window.getSeriesBySlug ? window.getSeriesBySlug(activeSeries) : { name: 'PARTH 2027', slug: 'parth', tagline: 'Part-Syllabus Mastery Series', subtitle: '17 Mains PTMs + 6 Adv PTAs', description: '', tokens: {} };
+      const activeSeriesObj = window.getSeriesBySlug ? window.getSeriesBySlug(activeSeries) : { name: 'PARTH 2027', slug: 'parth', tagline: 'Part-Syllabus Mastery Series', subtitle: '20 Part Test Mains', description: '', tokens: {} };
 
       // Live ticking clock for real-time countdown & auto-unlock
       const [now, setNow] = useState(Date.now());
@@ -18263,8 +18243,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         const s = String(id).toLowerCase().trim();
         const mPtm = s.match(/ptm[-\s_]?0?(\d+)/);
         if (mPtm) return `jee-mains-ptm-${String(parseInt(mPtm[1], 10)).padStart(2, '0')}`;
-        const mPta = s.match(/pta[-\s_]?0?(\d+)/);
-        if (mPta) return `jee-advanced-pta-${String(parseInt(mPta[1], 10)).padStart(2, '0')}`;
+        const mAstra = s.match(/(?:astra|ftm)[-\s_]?0?(\d+)/);
+        if (mAstra) return `astra-${String(parseInt(mAstra[1], 10)).padStart(2, '0')}`;
+        const mKarna = s.match(/(?:karna|fta)[-\s_]?0?(\d+)/);
+        if (mKarna) return `karna-${String(parseInt(mKarna[1], 10)).padStart(2, '0')}`;
         return s;
       };
 
@@ -18299,7 +18281,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       };
 
       const isTestReady = (id) => {
-        return id === 'jee-mains-ptm-01' || id === 'jee-mains-ptm-02' || id === 'jee-mains-ptm-03' || id === 'jee-mains-ptm-04' || id === 'jee-mains-ptm-05' || id === 'jee-mains-ptm-07' || id === 'jee-mains-ptm-08' || id.includes('pta-04') || id.includes('pta-05') || id.includes('pta-06') || testConfigs[id] === 'live';
+        return id === 'jee-mains-ptm-01' || id === 'jee-mains-ptm-02' || id === 'jee-mains-ptm-03' || id === 'jee-mains-ptm-04' || id === 'jee-mains-ptm-05' || id === 'jee-mains-ptm-07' || id === 'jee-mains-ptm-08' || testConfigs[id] === 'live';
       };
 
       const handleAction = (item) => {
@@ -18453,7 +18435,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 {activeSeriesObj.name} · Test Series Hub<br className="hidden sm:inline" />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-green-300 via-sky-300 to-rose-300">
                   {activeSeries === 'parth'
-                    ? 'PARTH 2027 — Part-Syllabus Schedule (PTM & PTA)'
+                    ? 'PARTH 2027 — 20 Part Test Mains Schedule'
                     : activeSeries === 'astra'
                     ? 'ASTRA 2027 — JEE Main Full Test Series'
                     : 'KARNA 2027 — JEE Advanced Full Test Series'}
@@ -18554,44 +18536,146 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               })}
             </div>
 
-            {activeSeries !== 'parth' ? (
-              <div className={`rounded-3xl p-8 sm:p-10 bg-white dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 ${activeSeriesObj.tokens?.topBorderClass || ''} shadow-lg space-y-5 mb-12`} data-testid={`series-panel-${activeSeries}`}>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border ${activeSeriesObj.tokens?.badgeCombinedClass || ''}`}>
-                    <SeriesTrackIcon iconName={activeSeriesObj.iconName} className="w-3.5 h-3.5" />
-                    <span>{activeSeriesObj.name} · {activeSeriesObj.tagline}</span>
-                  </span>
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
-                    100% Free · Curated by Nelov Mallick (IIT Delhi)
-                  </span>
+            {activeSeries !== 'parth' ? (() => {
+              const rawSlots = activeSeries === 'astra' ? (window.ASTRA_2027_SLOTS || []) : (window.KARNA_2027_SLOTS || []);
+              const slots = rawSlots.length > 0 ? rawSlots : Array.from({ length: 20 }, (_, i) => {
+                const pad = String(i + 1).padStart(2, '0');
+                return activeSeries === 'astra' ? {
+                  id: `astra-${pad}`,
+                  code: `FTM ${pad}`,
+                  series: 'astra',
+                  title: `ASTRA 2027 — Full Test ${pad}`,
+                  syllabusTag: 'Full Syllabus — Physics, Chemistry & Mathematics (JEE Main Pattern)',
+                  status: 'coming_soon',
+                  hashRoute: `#/test/jee-mains/astra-${pad}`
+                } : {
+                  id: `karna-${pad}`,
+                  code: `FTA ${pad}`,
+                  series: 'karna',
+                  title: `KARNA 2027 — Full Test ${pad}`,
+                  syllabusTag: 'Full Syllabus — Physics, Chemistry & Mathematics (JEE Advanced Pattern)',
+                  status: 'coming_soon',
+                  hashRoute: `#/test/jee-advanced/karna-${pad}`
+                };
+              });
+              const isBlue = activeSeries === 'astra';
+              const liveCount = slots.filter((s) => {
+                const p = window.getTestPaper ? window.getTestPaper(s.id) : null;
+                return testConfigs[s.id] === 'live' || s.status === 'live' || Boolean(p && Array.isArray(p.questions) && p.questions.length > 0);
+              }).length;
+
+              return (
+                <div className="space-y-8 mb-12" data-testid={`series-panel-${activeSeries}`}>
+                  <div className={`rounded-3xl p-6 sm:p-8 bg-white dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 ${activeSeriesObj.tokens?.topBorderClass || ''} shadow-lg space-y-4`}>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border ${activeSeriesObj.tokens?.badgeCombinedClass || ''}`}>
+                          <SeriesTrackIcon iconName={activeSeriesObj.iconName} className="w-3.5 h-3.5" />
+                          <span>{activeSeriesObj.name} · {activeSeriesObj.tagline}</span>
+                        </span>
+                        <span className={`px-3 py-1 rounded-full text-xs font-extrabold border ${activeSeriesObj.tokens?.badgeCombinedClass || ''}`}>
+                          {slots.length} Slots ({liveCount} Live)
+                        </span>
+                      </div>
+                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
+                        100% Free · Drop-In Ready Architecture
+                      </span>
+                    </div>
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                      <div className="space-y-1.5">
+                        <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                          {activeSeriesObj.name}: {activeSeriesObj.subtitle}
+                        </h2>
+                        <p className="text-sm text-slate-600 dark:text-zinc-300 max-w-3xl leading-relaxed">
+                          {activeSeriesObj.description} Each slot below automatically unlocks to <strong>Start Test</strong> the moment its paper data goes live.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleSwitchSeries('parth')}
+                          className="px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow-sm transition-all whitespace-nowrap"
+                        >
+                          Explore Live PARTH PTMs →
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {slots.map((slot) => {
+                      const paper = window.getTestPaper ? window.getTestPaper(slot.id) : null;
+                      const isSlotLive = testConfigs[slot.id] === 'live' || slot.status === 'live' || Boolean(paper && Array.isArray(paper.questions) && paper.questions.length > 0);
+                      return (
+                        <div
+                          key={slot.id}
+                          data-testid={`series-slot-card-${slot.id}`}
+                          className={`rounded-3xl p-6 bg-white dark:bg-[#12172A] border ${isBlue ? 'border-blue-200/80 dark:border-blue-900/60 hover:border-blue-400' : 'border-red-200/80 dark:border-red-900/60 hover:border-red-400'} ${activeSeriesObj.tokens?.topBorderClass || ''} shadow-sm flex flex-col justify-between gap-5 transition-all`}
+                        >
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`font-mono text-xs font-extrabold px-3 py-1 rounded-xl border ${activeSeriesObj.tokens?.badgeCombinedClass || ''}`}>
+                                {slot.code}
+                              </span>
+                              <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${
+                                isSlotLive
+                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                                  : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-zinc-800/80 dark:text-zinc-400 dark:border-zinc-700'
+                              }`}>
+                                {isSlotLive ? 'Live Now' : 'Coming Soon'}
+                              </span>
+                            </div>
+                            <div>
+                              <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
+                                {slot.title}
+                              </h3>
+                              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 leading-relaxed">
+                                {slot.syllabusTag}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap gap-2 text-[11px] font-bold text-slate-600 dark:text-zinc-300 pt-1">
+                              {isBlue ? (
+                                <>
+                                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">300 Marks</span>
+                                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">75 Qs</span>
+                                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">180 Mins</span>
+                                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">+4 / -1</span>
+                                </>
+                              ) : (
+                                <>
+                                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">Paper 1 &amp; Paper 2</span>
+                                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">3 Hrs Each</span>
+                                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">Multi-Format Adv</span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <div className="pt-2 border-t border-slate-100 dark:border-zinc-800/80">
+                            {isSlotLive ? (
+                              <button
+                                type="button"
+                                onClick={() => (handleSelectTest ? handleSelectTest(slot.id) : (window.location.hash = slot.hashRoute))}
+                                className={`w-full py-2.5 px-4 rounded-xl text-xs font-extrabold transition-all ${activeSeriesObj.tokens?.buttonClass || 'bg-indigo-600 text-white'}`}
+                              >
+                                Start Test Now →
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled
+                                className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-100 dark:bg-zinc-800/90 text-slate-500 dark:text-zinc-400 border border-slate-200 dark:border-zinc-700 cursor-not-allowed"
+                              >
+                                Coming Soon · Slot Ready
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                  {activeSeriesObj.name}: {activeSeriesObj.subtitle}
-                </h2>
-                <p className="text-sm text-slate-600 dark:text-zinc-300 max-w-3xl leading-relaxed">
-                  {activeSeriesObj.description} Full-syllabus tests in this track unlock after the core part-syllabus cycle. Start practicing live tests in <strong>PARTH 2027</strong> now.
-                </p>
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchSeries('parth')}
-                    className="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow-sm transition-all"
-                  >
-                    Explore Active PARTH 2027 Mocks →
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const targetTid = activeSeries === 'karna' ? 'jee-advanced-pta-04' : 'jee-mains-ptm-01';
-                      handleSelectTest ? handleSelectTest(targetTid) : (window.location.hash = '#/schedule?series=parth');
-                    }}
-                    className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all ${activeSeriesObj.tokens?.buttonClass || 'bg-indigo-600 text-white'}`}
-                  >
-                    {activeSeries === 'karna' ? 'Attempt Live Adv PTA 04 →' : 'Attempt Live Main PTM 01 →'}
-                  </button>
-                </div>
-              </div>
-            ) : (
+              );
+            })() : (
             <>
             {/* Phase Filter Tabs & View Mode Switcher */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-8 no-print">
@@ -19180,7 +19264,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         try {
           const basePaper = (typeof getFullTestPaperById === 'function')
             ? getFullTestPaperById(canonId)
-            : (window.getFullTestPaperById ? window.getFullTestPaperById(canonId) : window.pta04Data);
+            : (window.getFullTestPaperById ? window.getFullTestPaperById(canonId) : window.ptm01Data);
           mergedPaper = basePaper && typeof mergePaperWithOverrides === 'function'
             ? mergePaperWithOverrides(basePaper, cachedOverrides)
             : basePaper;
@@ -19376,7 +19460,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Jump to any of 83 chapters, PTM 01–20, PTA 04–06, Formula sheets, or tools..."
+                placeholder="Jump to any of 83 chapters, PTM 01–20, ASTRA/KARNA slots, Formula sheets, or tools..."
                 className={`w-full bg-transparent text-sm focus:outline-none ${
                   isDark ? 'text-white placeholder-slate-400' : 'text-slate-900 placeholder-slate-400'
                 }`}
@@ -19428,7 +19512,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 );
               }) : (
                 <div className={`py-10 text-center text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  No matching chapter, PTM/PTA paper, or dashboard tool found for "{query}".
+                  No matching chapter, test series paper, or dashboard tool found for "{query}".
                 </div>
               )}
             </div>
@@ -19436,7 +19520,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             <div className={`px-4 py-2.5 text-[11px] flex items-center justify-between border-t ${
               isDark ? 'border-white/10 bg-[#080B14]/80 text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-500'
             }`}>
-              <span>Search across 83 Vault Chapters, 20 PTM Schedules &amp; Live PTA Papers</span>
+              <span>Search across 83 Vault Chapters, 20 PARTH PTMs, ASTRA &amp; KARNA Slots</span>
               <span className="hidden sm:inline font-mono">↑↓ Navigate · ↵ Open</span>
             </div>
           </div>
@@ -24560,7 +24644,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     <div>
                       <h3 className="text-lg font-extrabold">Measure Your Live Score Against 2026–27 Percentiles</h3>
                       <p className="text-xs text-slate-300 mt-1">
-                        Attempt our free NTA-replica full-length PTM &amp; PTA tests to see your real time-per-question analytics and predicted percentile.
+                        Attempt our free NTA-replica full-length PARTH, ASTRA &amp; KARNA tests to see your real time-per-question analytics and predicted percentile.
                       </p>
                     </div>
                     <button type="button" onClick={() => onNavigate('#/schedule')} className="shrink-0 px-5 py-3 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg">
@@ -24963,7 +25047,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       };
 
       const isTestReady = (id) => {
-        return id === 'jee-mains-ptm-01' || id === 'jee-mains-ptm-02' || id === 'jee-mains-ptm-03' || id === 'jee-mains-ptm-04' || id === 'jee-mains-ptm-05' || id === 'jee-mains-ptm-07' || id === 'jee-mains-ptm-08' || id.includes('pta-04') || id.includes('pta-05') || id.includes('pta-06') || testConfigs[id] === 'live';
+        return id === 'jee-mains-ptm-01' || id === 'jee-mains-ptm-02' || id === 'jee-mains-ptm-03' || id === 'jee-mains-ptm-04' || id === 'jee-mains-ptm-05' || id === 'jee-mains-ptm-07' || id === 'jee-mains-ptm-08' || testConfigs[id] === 'live';
       };
 
       const hasStarted = (startIso) => {
@@ -25083,14 +25167,14 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           badgeClass: 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
         }));
 
-        const ptaTests = (window.jeeAdvancedTests || []).map((t) => ({
-          id: 'pta_' + t.id,
-          kind: 'PTA',
+        const astraKarnaTests = [...(window.astraTests || []), ...(window.karnaTests || [])].map((t) => ({
+          id: 'series_' + t.id,
+          kind: t.series === 'astra' ? 'ASTRA' : 'KARNA',
           title: `${t.code} · ${t.title}`,
-          subtitle: `Live JEE Advanced Paper · ${t.totalQuestions} Questions`,
-          keywords: `${t.code} ${t.id} jee advanced`,
-          testId: t.id,
-          badgeClass: 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
+          subtitle: `${t.examType} · ${t.series === 'astra' ? '300 Marks · 75 Qs' : 'Paper 1 & 2 Mocks'}`,
+          keywords: `${t.code} ${t.id} ${t.series || ''} ${t.examType || ''}`,
+          hash: `#/schedule?series=${t.series || 'astra'}`,
+          badgeClass: t.series === 'astra' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' : 'bg-red-500/20 text-red-300 border border-red-500/30'
         }));
 
         const getChapterAliases = (ch) => {
@@ -25135,12 +25219,15 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
         }));
 
-        return [...tabNavs, ...ptaTests, ...tests, ...chapterEntries, ...formulas];
+        return [...tabNavs, ...astraKarnaTests, ...tests, ...chapterEntries, ...formulas];
       }, [chaptersSnapshot, schedule]);
 
       const handleSearchSelect = (item) => {
         if (item.tabId) {
           switchTab(item.tabId, item.hash);
+        } else if (item.hash) {
+          setView('schedule');
+          window.location.hash = item.hash;
         } else if (item.scheduleItem) {
           setPreviewItem(item.scheduleItem);
           setPreviewTab('syllabus');
@@ -25836,7 +25923,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                           {greetingPrefix}, {currentUser ? currentUser.name : 'Future IITian'}!
                         </h2>
                         <p className="text-xs sm:text-sm text-indigo-100/85 leading-relaxed">
-                          Track all 83 syllabus chapters, launch scheduled PTM &amp; live PTA papers, diagnose Time-Sinks, and drill collected mistakes from one unified hub.
+                          Track all 83 syllabus chapters, launch PARTH, ASTRA &amp; KARNA papers, diagnose Time-Sinks, and drill collected mistakes from one unified hub.
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -26206,7 +26293,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                         <div className={`rounded-2xl p-6 text-center space-y-3 ${subCardCls}`}>
                           <p className={`text-xs ${mutedText}`}>
                             {currentUser
-                              ? 'Attempt any live PTM or PTA mock paper to unlock subject score splits, accuracy bars & Time-Sink detection.'
+                              ? 'Attempt any live PARTH PTM mock paper to unlock subject score splits, accuracy bars & Time-Sink detection.'
                               : 'Sign in for free to sync your test attempts and inspect subject-wise score analytics.'}
                           </p>
                           <button
@@ -26265,7 +26352,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                       ) : (
                         <div className={`rounded-2xl p-6 text-center space-y-3 ${subCardCls}`}>
                           <p className={`text-xs ${mutedText}`}>
-                            Every wrong or unattempted question from PTM 01–20 and PTA 04–06 is automatically collected here for rapid revision.
+                            Every wrong or unattempted question from PTM 01–20, ASTRA 2027, and KARNA 2027 is automatically collected here for rapid revision.
                           </p>
                           <div className="flex items-center justify-center gap-2">
                             <button
@@ -26290,36 +26377,52 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               {/* ========================================================= */}
               {activeTab === 'tests' && (
                 <div className="space-y-6 animate-in fade-in">
-                  {/* Live JEE Advanced PTA Quick Cards */}
+                  {/* Full Test Series Cards (ASTRA 2027 & KARNA 2027) */}
                   <div className={`rounded-3xl p-5 sm:p-6 space-y-4 ${cardCls}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h2 className="text-base sm:text-lg font-black">Live JEE Advanced PTA Series</h2>
-                        <p className={`text-xs ${mutedText}`}>Instant CBT launch with Time-Per-Question tracking &amp; Rank Predictor</p>
+                        <h2 className="text-base sm:text-lg font-black">ASTRA 2027 &amp; KARNA 2027 Full-Syllabus Tracks</h2>
+                        <p className={`text-xs ${mutedText}`}>20 Main Full slots (Blue) &amp; 20 Advanced Paper 1 &amp; 2 slots (Red)</p>
                       </div>
                       <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-black uppercase">
-                        Always Free
+                        40 Drop-In Slots
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {(window.jeeAdvancedTests || []).map((t) => (
-                        <div key={t.id} className={`rounded-2xl p-4 flex flex-col justify-between gap-3 ${subCardCls}`}>
-                          <div>
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="px-2 py-0.5 rounded bg-violet-500/20 text-violet-400 text-[10px] font-black">{t.code}</span>
-                              <span className="text-[10px] font-bold text-emerald-400">{t.totalQuestions} Qs · {t.totalMarks}M</span>
-                            </div>
-                            <div className="mt-2 text-sm font-black">{t.title}</div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className={`rounded-2xl p-4 flex flex-col justify-between gap-3 border-t-4 border-t-blue-500 ${subCardCls}`}>
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 text-[10px] font-black">ASTRA 2027</span>
+                            <span className="text-[10px] font-bold text-blue-400">20 Slots (0 Live)</span>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handleSelectTest(t.id)}
-                            className="w-full py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-black shadow-md transition-all"
-                          >
-                            Launch {t.code} →
-                          </button>
+                          <div className="mt-2 text-sm font-black">JEE Main Full Test Series (FTM 01–20)</div>
+                          <p className={`text-xs mt-1 ${mutedText}`}>20 Full Tests · 300 Marks · 3 Hrs · +4/-1 Pattern</p>
                         </div>
-                      ))}
+                        <button
+                          type="button"
+                          onClick={() => { window.location.hash = '#/schedule?series=astra'; }}
+                          className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-md transition-all"
+                        >
+                          Open ASTRA 2027 Slots →
+                        </button>
+                      </div>
+                      <div className={`rounded-2xl p-4 flex flex-col justify-between gap-3 border-t-4 border-t-red-500 ${subCardCls}`}>
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[10px] font-black">KARNA 2027</span>
+                            <span className="text-[10px] font-bold text-red-400">20 Slots (0 Live)</span>
+                          </div>
+                          <div className="mt-2 text-sm font-black">JEE Advanced Full Test Series (FTA 01–20)</div>
+                          <p className={`text-xs mt-1 ${mutedText}`}>20 Full Tests · Paper 1 &amp; 2 Mocks · 3 Hrs Each</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { window.location.hash = '#/schedule?series=karna'; }}
+                          className="w-full py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black shadow-md transition-all"
+                        >
+                          Open KARNA 2027 Slots →
+                        </button>
+                      </div>
                     </div>
                   </div>
 
@@ -26344,7 +26447,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     <div className={`rounded-3xl p-8 text-center space-y-4 ${cardCls}`}>
                       <h2 className="text-xl font-black">Sign in to View Your Test Scorecards</h2>
                       <p className={`text-xs sm:text-sm max-w-md mx-auto ${mutedText}`}>
-                        Your PTM and PTA marks, percentiles, Time-Per-Question breakdowns, and Predicted AIR are synced free forever to your account.
+                        Your PARTH, ASTRA, and KARNA marks, percentiles, Time-Per-Question breakdowns, and Predicted AIR are synced free forever to your account.
                       </p>
                       <button
                         type="button"
@@ -26358,7 +26461,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     <div className={`rounded-3xl p-8 text-center space-y-4 ${cardCls}`}>
                       <h2 className="text-xl font-black">No Completed Mock Attempts Yet</h2>
                       <p className={`text-xs sm:text-sm max-w-md mx-auto ${mutedText}`}>
-                        Take your first PTM or PTA mock test to generate your scorecard, percentile estimate, and full paper review.
+                        Take your first PARTH mock test to generate your scorecard, percentile estimate, and full paper review.
                       </p>
                       <button
                         type="button"
@@ -27391,7 +27494,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   </p>
                 </div>
                 <ul className="space-y-2 text-xs font-semibold">
-                  <li className="flex items-center gap-2 text-emerald-400">✓ All 20 JEE Mains PTMs &amp; Live PTA Advanced Papers</li>
+                  <li className="flex items-center gap-2 text-emerald-400">✓ All 20 PARTH Part Test Mains + ASTRA &amp; KARNA Full Tracks</li>
                   <li className="flex items-center gap-2 text-emerald-400">✓ Complete 83-Chapter Physics, Chemistry &amp; Maths Vaults</li>
                   <li className="flex items-center gap-2 text-emerald-400">✓ Time-Per-Question &amp; Time-Sink Trap Analytics</li>
                   <li className="flex items-center gap-2 text-emerald-400">✓ Highest-Marks Leaderboards &amp; Auto Mistakes Revision</li>
@@ -27413,10 +27516,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
     // MAIN APP COMPONENT
     function NelovMallickApp() {
       const [view, setView] = useState('home'); // 'home' | 'instructions' | 'exam' | 'result' | 'progress' | 'notebook'
-      const [activeCategory, setActiveCategory] = useState('jee-advanced'); // 'jee-advanced' | 'jee-mains'
-      const [activeTestId, setActiveTestId] = useState('jee-advanced-pta-04');
+      const [activeCategory, setActiveCategory] = useState('jee-mains'); // 'jee-mains' (PARTH PTMs)
+      const [activeTestId, setActiveTestId] = useState('jee-mains-ptm-01');
       const viewRef = useRef('home');
-      const activeTestIdRef = useRef('jee-advanced-pta-04');
+      const activeTestIdRef = useRef('jee-mains-ptm-01');
       useEffect(() => { viewRef.current = view; }, [view]);
       useEffect(() => { activeTestIdRef.current = activeTestId; }, [activeTestId]);
       const [authReady, setAuthReady] = useState(() => {
@@ -27439,7 +27542,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const [dismissDevBanner, setDismissDevBanner] = useState(false);
       const [dismissLiveBanner, setDismissLiveBanner] = useState(() => {
         try {
-          return sessionStorage.getItem('dismiss_pta_live_banner_2026_11') === 'true';
+          return sessionStorage.getItem('dismiss_parth_live_banner_2026_12') === 'true';
         } catch (e) {
           return false;
         }
@@ -27457,12 +27560,9 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         'jee-mains-ptm-04': 'live',
         'jee-mains-ptm-05': 'live',
         'jee-mains-ptm-07': 'live',
-        'jee-mains-ptm-08': 'live',
-        'jee-advanced-pta-04': 'live',
-        'jee-advanced-pta-05': 'live',
-        'jee-advanced-pta-06': 'live'
+        'jee-mains-ptm-08': 'live'
       });
-      const [activeLeaderboardTestId, setActiveLeaderboardTestId] = useState('jee-advanced-pta-04');
+      const [activeLeaderboardTestId, setActiveLeaderboardTestId] = useState('jee-mains-ptm-01');
       const [detailedConfigs, setDetailedConfigs] = useState({});
       const [toppersSummaries, setToppersSummaries] = useState([]);
       const [homePreviewItem, setHomePreviewItem] = useState(null);
@@ -27517,7 +27617,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       useEffect(() => {
         if (window.studentStorage?.getTestConfigs) {
           window.studentStorage.getTestConfigs().then(cfg => {
-            if (cfg) setTestConfigs({ ...cfg, 'jee-mains-ptm-01': 'live', 'jee-mains-ptm-02': 'live', 'jee-mains-ptm-03': 'live', 'jee-mains-ptm-04': 'live', 'jee-mains-ptm-05': 'live', 'jee-mains-ptm-07': 'live', 'jee-mains-ptm-08': 'live', 'jee-advanced-pta-04': 'live', 'jee-advanced-pta-05': 'live', 'jee-advanced-pta-06': 'live' });
+            if (cfg) setTestConfigs({ ...cfg, 'jee-mains-ptm-01': 'live', 'jee-mains-ptm-02': 'live', 'jee-mains-ptm-03': 'live', 'jee-mains-ptm-04': 'live', 'jee-mains-ptm-05': 'live', 'jee-mains-ptm-07': 'live', 'jee-mains-ptm-08': 'live' });
           });
         }
         if (window.studentStorage?.getTestConfigsDetails) {
@@ -27533,7 +27633,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
         const handleConfigChange = () => {
           if (window.studentStorage?.getTestConfigs) {
             window.studentStorage.getTestConfigs().then(cfg => {
-              if (cfg) setTestConfigs({ ...cfg, 'jee-mains-ptm-01': 'live', 'jee-mains-ptm-02': 'live', 'jee-mains-ptm-03': 'live', 'jee-mains-ptm-04': 'live', 'jee-mains-ptm-05': 'live', 'jee-mains-ptm-07': 'live', 'jee-mains-ptm-08': 'live', 'jee-advanced-pta-04': 'live', 'jee-advanced-pta-05': 'live', 'jee-advanced-pta-06': 'live' });
+              if (cfg) setTestConfigs({ ...cfg, 'jee-mains-ptm-01': 'live', 'jee-mains-ptm-02': 'live', 'jee-mains-ptm-03': 'live', 'jee-mains-ptm-04': 'live', 'jee-mains-ptm-05': 'live', 'jee-mains-ptm-07': 'live', 'jee-mains-ptm-08': 'live' });
             });
           }
         };
@@ -27547,7 +27647,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           questionInfo: {
             testId: testObj?.id || activeTestId,
             examType: testObj?.examType || (activeCategory === 'jee-mains' ? 'JEE Mains' : 'JEE Advanced'),
-            testCode: testObj?.code || currentPaper?.code || 'PTA 04',
+            testCode: testObj?.code || currentPaper?.code || 'PTM 01',
             questionId: q.id,
             questionNumber: q.id,
             subject: q?.subject || ''
@@ -27563,7 +27663,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           mode,
           redirectUrl,
           message: message || (mode === 'login'
-            ? 'Sign in or create a free account to attempt live PTA tests, view detailed solutions, and track your JEE rank.'
+            ? 'Sign in or create a free account to attempt live PARTH, ASTRA & KARNA tests, view detailed solutions, and track your JEE rank.'
             : 'Create your 100% free account to attempt live tests and track your JEE rank.')
         });
       };
@@ -27604,15 +27704,14 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
         const lowDest = normalizedHash.toLowerCase();
         const ptmMatch = !lowDest.includes('leaderboard') ? lowDest.match(/ptm-?0*(\d+)/) : null;
-        const ptaMatch = !lowDest.includes('leaderboard') ? lowDest.match(/pta-?0*(\d+)/) : null;
         if (ptmMatch) {
           const ptmId = `jee-mains-ptm-${String(parseInt(ptmMatch[1], 10)).padStart(2, '0')}`;
           handleSelectTest(ptmId, user);
           return;
         }
-        if (ptaMatch) {
-          const ptaId = `jee-advanced-pta-${String(parseInt(ptaMatch[1], 10)).padStart(2, '0')}`;
-          handleSelectTest(ptaId, user);
+        if (!lowDest.includes('leaderboard') && /pta-?\d+/.test(lowDest)) {
+          setView('schedule');
+          window.location.hash = '#/schedule?series=parth';
           return;
         }
 
@@ -27663,7 +27762,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           id: q.id,
           uniqueKey: `${activeTestId}_${q.id}`,
           testId: activeTestId,
-          testCode: currentPaper?.code || 'PTA',
+          testCode: currentPaper?.code || 'PTM',
           subject: q.subject,
           section: q.section,
           type: q.type,
@@ -27803,7 +27902,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
       // Registries
       const mainsList = window.jeeMainsTests || [];
-      const advancedList = window.jeeAdvancedTests || [];
+      const astraList = window.astraTests || [];
+      const karnaList = window.karnaTests || [];
       const liveList = (window.allTests || []).filter(t => (testConfigs[t.id] || t.status) === 'live');
 
       // Resolve Active Paper + Merge Live Supabase Question Overrides + Strip Answer Keys while Exam is Live
@@ -27845,8 +27945,8 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       }, [activeTestId]);
 
       const currentPaper = useMemo(() => {
-        const resolvedId = activeTestId || 'jee-advanced-pta-04';
-        const basePaper = getFullTestPaperById(resolvedId) || window.pta04Data || null;
+        const resolvedId = activeTestId || 'jee-mains-ptm-01';
+        const basePaper = getFullTestPaperById(resolvedId) || window.ptm01Data || null;
         if (!basePaper) return null;
         const canonId = window.studentStorage?._getCanonicalOverrideTestId
           ? window.studentStorage._getCanonicalOverrideTestId(basePaper.id || resolvedId)
@@ -27994,46 +28094,14 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           window.location.hash = `#/login?redirect=${encodeURIComponent(returnHash)}`;
         };
 
-        // Priority 1: CBT Test Routes (PTA 04-06, PTM 01-20)
-        if (!routeSrc.includes('leaderboard') && (routeSrc.includes('pta-04') || routeSrc.includes('pta04'))) {
-          if (!activeUser) {
-            if (!isAuthHydrated) { setView('auth-checking'); return; }
-            redirectToLoginWithReturn('#/test/jee-advanced/pta-04');
-            return;
-          }
-          if (activeTestIdRef.current === 'jee-advanced-pta-04' && (viewRef.current === 'instructions' || viewRef.current === 'exam' || viewRef.current === 'result')) {
-            return;
-          }
-          handleSelectTest('jee-advanced-pta-04', activeUser);
+        // Legacy PTA route redirect: redirect cleanly to PARTH 2027 schedule
+        if (!routeSrc.includes('leaderboard') && /pta-?\d+/.test(routeSrc)) {
+          setView('schedule');
+          window.location.hash = '#/schedule?series=parth';
           return;
         }
 
-        if (!routeSrc.includes('leaderboard') && (routeSrc.includes('pta-05') || routeSrc.includes('pta05'))) {
-          if (!activeUser) {
-            if (!isAuthHydrated) { setView('auth-checking'); return; }
-            redirectToLoginWithReturn('#/test/jee-advanced/pta-05');
-            return;
-          }
-          if (activeTestIdRef.current === 'jee-advanced-pta-05' && (viewRef.current === 'instructions' || viewRef.current === 'exam' || viewRef.current === 'result')) {
-            return;
-          }
-          handleSelectTest('jee-advanced-pta-05', activeUser);
-          return;
-        }
-
-        if (!routeSrc.includes('leaderboard') && (routeSrc.includes('pta-06') || routeSrc.includes('pta06'))) {
-          if (!activeUser) {
-            if (!isAuthHydrated) { setView('auth-checking'); return; }
-            redirectToLoginWithReturn('#/test/jee-advanced/pta-06');
-            return;
-          }
-          if (activeTestIdRef.current === 'jee-advanced-pta-06' && (viewRef.current === 'instructions' || viewRef.current === 'exam' || viewRef.current === 'result')) {
-            return;
-          }
-          handleSelectTest('jee-advanced-pta-06', activeUser);
-          return;
-        }
-
+        // Priority 1: CBT Test Routes (PTM 01-20, ASTRA 01-20, KARNA 01-20)
         const ptmMatch = !routeSrc.includes('leaderboard') ? routeSrc.match(/ptm-?(\d+)/) : null;
         if (ptmMatch) {
           const ptmNum = String(parseInt(ptmMatch[1], 10)).padStart(2, '0');
@@ -28047,6 +28115,32 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
             return;
           }
           handleSelectTest(ptmId, activeUser);
+          return;
+        }
+
+        const astraMatch = !routeSrc.includes('leaderboard') ? routeSrc.match(/(?:astra|ftm)-?(\d+)/) : null;
+        if (astraMatch) {
+          const aNum = String(parseInt(astraMatch[1], 10)).padStart(2, '0');
+          const aId = `astra-${aNum}`;
+          if (!activeUser) {
+            if (!isAuthHydrated) { setView('auth-checking'); return; }
+            redirectToLoginWithReturn(`#/test/jee-mains/astra-${aNum}`);
+            return;
+          }
+          handleSelectTest(aId, activeUser);
+          return;
+        }
+
+        const karnaMatch = !routeSrc.includes('leaderboard') ? routeSrc.match(/(?:karna|fta)-?(\d+)/) : null;
+        if (karnaMatch) {
+          const kNum = String(parseInt(karnaMatch[1], 10)).padStart(2, '0');
+          const kId = `karna-${kNum}`;
+          if (!activeUser) {
+            if (!isAuthHydrated) { setView('auth-checking'); return; }
+            redirectToLoginWithReturn(`#/test/jee-advanced/karna-${kNum}`);
+            return;
+          }
+          handleSelectTest(kId, activeUser);
           return;
         }
 
@@ -28619,12 +28713,14 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       const handleSelectTest = async (testId, explicitUser = null) => {
         const user = explicitUser || currentUser || window.authService?.getCurrentUser();
         if (!user) {
-          let authReturnHash = `#/test/jee-advanced/pta-05`;
+          let authReturnHash = `#/test/jee-mains/ptm-01`;
           const lowT = String(testId || '').toLowerCase();
           const mPtm = lowT.match(/ptm-?0*(\d+)/);
-          const mPta = lowT.match(/pta-?0*(\d+)/);
+          const mAstra = lowT.match(/(?:astra|ftm)-?0*(\d+)/);
+          const mKarna = lowT.match(/(?:karna|fta)-?0*(\d+)/);
           if (mPtm) authReturnHash = `#/test/jee-mains/ptm-${String(parseInt(mPtm[1], 10)).padStart(2, '0')}`;
-          else if (mPta) authReturnHash = `#/test/jee-advanced/pta-${String(parseInt(mPta[1], 10)).padStart(2, '0')}`;
+          else if (mAstra) authReturnHash = `#/test/jee-mains/astra-${String(parseInt(mAstra[1], 10)).padStart(2, '0')}`;
+          else if (mKarna) authReturnHash = `#/test/jee-advanced/karna-${String(parseInt(mKarna[1], 10)).padStart(2, '0')}`;
           try {
             sessionStorage.setItem('nelov_auth_redirect', authReturnHash);
             localStorage.setItem('nelov_auth_redirect', authReturnHash);
@@ -28635,16 +28731,12 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
         // Standardize canonical ID
         let canonicalId = testId;
-        if (testId.includes('ptm-08') || testId.includes('ptm08')) canonicalId = 'jee-mains-ptm-08';
-        else if (testId.includes('ptm-07') || testId.includes('ptm07')) canonicalId = 'jee-mains-ptm-07';
-        else if (testId.includes('ptm-05') || testId.includes('ptm05')) canonicalId = 'jee-mains-ptm-05';
-        else if (testId.includes('ptm-04') || testId.includes('ptm04')) canonicalId = 'jee-mains-ptm-04';
-        else if (testId.includes('ptm-03') || testId.includes('ptm03')) canonicalId = 'jee-mains-ptm-03';
-        else if (testId.includes('ptm-02') || testId.includes('ptm02')) canonicalId = 'jee-mains-ptm-02';
-        else if (testId.includes('ptm-01') || testId.includes('ptm01')) canonicalId = 'jee-mains-ptm-01';
-        else if (testId.includes('pta-04') || testId.includes('pta04')) canonicalId = 'jee-advanced-pta-04';
-        else if (testId.includes('pta-05') || testId.includes('pta05')) canonicalId = 'jee-advanced-pta-05';
-        else if (testId.includes('pta-06') || testId.includes('pta06')) canonicalId = 'jee-advanced-pta-06';
+        const mPtmSlug = String(testId || '').toLowerCase().match(/ptm-?0*(\d+)/);
+        const mAstraSlug = String(testId || '').toLowerCase().match(/(?:astra|ftm)-?0*(\d+)/);
+        const mKarnaSlug = String(testId || '').toLowerCase().match(/(?:karna|fta)-?0*(\d+)/);
+        if (mPtmSlug) canonicalId = `jee-mains-ptm-${String(parseInt(mPtmSlug[1], 10)).padStart(2, '0')}`;
+        else if (mAstraSlug) canonicalId = `astra-${String(parseInt(mAstraSlug[1], 10)).padStart(2, '0')}`;
+        else if (mKarnaSlug) canonicalId = `karna-${String(parseInt(mKarnaSlug[1], 10)).padStart(2, '0')}`;
 
         // Check if test is ready / live & enforce Scheduled Go-Live Start Window (blocks direct URL bypass)
         const all = window.allTests || [];
@@ -28664,13 +28756,13 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           }
         }
 
-        const isVerifiedLive = canonicalId === 'jee-mains-ptm-08' || canonicalId === 'jee-mains-ptm-07' || canonicalId === 'jee-mains-ptm-05' || canonicalId === 'jee-mains-ptm-04' || canonicalId === 'jee-mains-ptm-03' || canonicalId === 'jee-mains-ptm-02' || canonicalId === 'jee-mains-ptm-01' || canonicalId.includes('pta-04') || canonicalId.includes('pta-05') || canonicalId.includes('pta-06');
+        const isVerifiedLive = canonicalId === 'jee-mains-ptm-08' || canonicalId === 'jee-mains-ptm-07' || canonicalId === 'jee-mains-ptm-05' || canonicalId === 'jee-mains-ptm-04' || canonicalId === 'jee-mains-ptm-03' || canonicalId === 'jee-mains-ptm-02' || canonicalId === 'jee-mains-ptm-01';
         const configuredStatus = isVerifiedLive ? 'live' : (testConfigs[canonicalId] || (meta ? meta.status : 'coming_soon'));
 
         if (!isVerifiedLive && configuredStatus === 'coming_soon') {
           setNoticeModal({
             title: `${meta ? meta.title : 'Mock Paper'} — Paper Uploading Soon`,
-            message: `This paper is currently being digitized and verified with step-by-step KaTeX solutions. In the meantime, please attempt the live papers PTM 01, PTA 04, PTA 05, and PTA 06!`,
+            message: `This paper slot is ready and will unlock once digitized and verified with step-by-step KaTeX solutions. In the meantime, please attempt live PARTH 2027 papers (PTM 01–05, PTM 07, PTM 08)!`,
             activeCategory: meta ? meta.examCategory : 'jee-mains'
           });
           return;
@@ -29238,7 +29330,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
           document.activeElement.blur();
         }
 
-        const paperToEval = currentPaper || (typeof getFullTestPaperById === 'function' ? getFullTestPaperById(activeTestId) : (window.getFullTestPaperById ? window.getFullTestPaperById(activeTestId) : window.pta04Data));
+        const paperToEval = currentPaper || (typeof getFullTestPaperById === 'function' ? getFullTestPaperById(activeTestId) : (window.getFullTestPaperById ? window.getFullTestPaperById(activeTestId) : window.ptm01Data));
 
         // Normalize all attempted answers strictly (never drop 'answered' OR 'marked_answered' OR falsy '0'/0)
         const mergedRaw = { ...(responses || {}), ...(answersRef.current || {}) };
@@ -30185,7 +30277,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                       Official {isMains ? 'JEE Mains' : 'JEE Advanced'} CBT Guidelines
                     </span>
                     <span className="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 text-xs font-bold">
-                      {currentPaper ? currentPaper.code : 'PTA'}
+                      {currentPaper ? currentPaper.code : 'PTM'}
                     </span>
                   </div>
 
@@ -31180,10 +31272,10 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
 
                   <button
                     type="button"
-                    onClick={() => handleSelectTest(activeTestId.includes('pta-04') ? 'jee-advanced-pta-05' : 'jee-advanced-pta-04')}
-                    className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition-all"
+                    onClick={() => handleSelectTest(activeTestId.includes('ptm-01') ? 'jee-mains-ptm-08' : 'jee-mains-ptm-01')}
+                    className="px-6 py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow-md shadow-green-600/30 transition-all"
                   >
-                    Attempt {activeTestId.includes('pta-04') ? 'PTA 05' : 'PTA 04'} Free →
+                    Attempt {activeTestId.includes('ptm-01') ? 'PTM 08' : 'PTM 01'} Free →
                   </button>
                 </div>
 
@@ -31842,7 +31934,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
               currentUser={currentUser}
               setView={setView}
               openAuth={openAuth}
-              initialTestId={activeLeaderboardTestId || 'jee-advanced-pta-04'}
+              initialTestId={activeLeaderboardTestId || 'jee-mains-ptm-01'}
               handleSelectTest={handleSelectTest}
               testConfigs={testConfigs}
               detailedConfigs={detailedConfigs}
@@ -32072,7 +32164,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
       // -------------------------------------------------------------
       // RENDER: HOMEPAGE (Default View)
       // -------------------------------------------------------------
-      const activeCategoryList = activeCategory === 'jee-advanced' ? advancedList : mainsList;
+      const activeCategoryList = mainsList;
       const founder = window.founderData || {
         name: "Nelov Mallick",
         college: "IIT Delhi",
@@ -32114,27 +32206,27 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     Live Now
                   </span>
                   <span className="font-semibold text-indigo-100 text-center md:text-left">
-                    JEE Advanced Mock Papers <strong className="text-white font-extrabold">PTA 04</strong>, <strong className="text-white font-extrabold">PTA 05</strong> &amp; <strong className="text-white font-extrabold">PTA 06</strong> are live and 100% free!
+                    PARTH 2027 Live Mock Papers <strong className="text-white font-extrabold">PTM 01</strong>, <strong className="text-white font-extrabold">PTM 07</strong> &amp; <strong className="text-white font-extrabold">PTM 08</strong> are live and 100% free!
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
-                    onClick={() => handleSelectTest('jee-advanced-pta-04')}
-                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
+                    onClick={() => handleSelectTest('jee-mains-ptm-01')}
+                    className="px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold text-xs shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
                   >
-                    Start PTA 04 →
+                    Start PTM 01 →
                   </button>
                   <button
-                    onClick={() => handleSelectTest('jee-advanced-pta-05')}
+                    onClick={() => handleSelectTest('jee-mains-ptm-07')}
                     className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
                   >
-                    Start PTA 05 →
+                    Start PTM 07 →
                   </button>
                   <button
-                    onClick={() => handleSelectTest('jee-advanced-pta-06')}
+                    onClick={() => handleSelectTest('jee-mains-ptm-08')}
                     className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap flex items-center gap-1"
                   >
-                    <span>Start PTA 06</span>
+                    <span>Start PTM 08</span>
                     <span className="text-[10px] bg-emerald-700/80 px-1 rounded font-extrabold">New</span>
                     <span>→</span>
                   </button>
@@ -32143,7 +32235,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     onClick={() => {
                       setDismissLiveBanner(true);
                       try {
-                        sessionStorage.setItem('dismiss_pta_live_banner_2026_11', 'true');
+                        sessionStorage.setItem('dismiss_parth_live_banner_2026_12', 'true');
                       } catch (e) {}
                     }}
                     aria-label="Dismiss banner"
@@ -32181,7 +32273,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/80 dark:bg-indigo-950/50 shadow-sm">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span className="text-xs font-bold text-indigo-900 dark:text-indigo-300">
-                    Structured Test Series · JEE Mains (PTA 01–10) & JEE Advanced (PTA 01–10)
+                    3-Track JEE 2027 Portal · PARTH (Part Mains) · ASTRA (Full Main) · KARNA (Full Adv)
                   </span>
                 </div>
 
@@ -32193,30 +32285,30 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 </h1>
 
                 <p className="text-base sm:text-xl text-slate-600 dark:text-zinc-300 max-w-2xl mx-auto leading-relaxed">
-                  Practice with the exact computer-based testing environment. 10 Full-Length Mocks for <strong>JEE Mains</strong> and 10 Full-Length Mocks for <strong>JEE Advanced</strong>. Academic direction by <span className="font-bold text-indigo-600 dark:text-indigo-400">Nelov Mallick (IIT Delhi)</span>.
+                  Practice with the exact computer-based testing environment across <strong>PARTH 2027</strong> (20 Part Test Mains), <strong>ASTRA 2027</strong> (20 Full Main Mocks), and <strong>KARNA 2027</strong> (20 Full Adv Mocks). Academic direction by <span className="font-bold text-indigo-600 dark:text-indigo-400">Nelov Mallick (IIT Delhi)</span>.
                 </p>
 
-                <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4 max-w-md mx-auto">
+                <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4 max-w-2xl mx-auto">
                   <button
-                    onClick={() => handleSelectTest('jee-advanced-pta-04')}
-                    className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm sm:text-base shadow-xl shadow-indigo-600/30 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
+                    onClick={() => handleSelectTest('jee-mains-ptm-01')}
+                    className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-green-600 hover:bg-green-700 text-white font-extrabold text-sm sm:text-base shadow-xl shadow-green-600/30 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
                   >
-                    <span>Attempt PTA 04 (Advanced)</span>
+                    <span>Attempt PTM 01 (PARTH)</span>
                     <span>→</span>
                   </button>
 
                   <button
-                    onClick={() => handleSelectTest('jee-advanced-pta-05')}
-                    className="w-full sm:w-auto px-8 py-4 rounded-2xl border-2 border-indigo-600 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2"
+                    onClick={() => handleSelectTest('jee-mains-ptm-07')}
+                    className="w-full sm:w-auto px-8 py-4 rounded-2xl border-2 border-green-600 dark:border-green-500 text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-950/50 font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2"
                   >
-                    <span>Attempt PTA 05</span>
+                    <span>Attempt PTM 07</span>
                     <span>→</span>
                   </button>
                   <button
-                    onClick={() => handleSelectTest('jee-advanced-pta-06')}
+                    onClick={() => handleSelectTest('jee-mains-ptm-08')}
                     className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-sm sm:text-base shadow-xl shadow-emerald-600/30 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
                   >
-                    <span>Attempt PTA 06 (Live)</span>
+                    <span>Attempt PTM 08 (Live)</span>
                     <span>→</span>
                   </button>
                 </div>
@@ -32259,7 +32351,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                           </span>
                           <span className="text-slate-300 dark:text-zinc-700">·</span>
                           <span className="text-xs font-mono font-bold text-slate-500 dark:text-zinc-400">
-                            PTA 06 · Section 2
+                            PARTH 2027 · PTM 08 Live
                           </span>
                         </div>
                         <div className="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-mono font-bold">
@@ -32310,7 +32402,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                         </span>
                         <button
                           type="button"
-                          onClick={() => handleSelectTest('jee-advanced-pta-06')}
+                          onClick={() => handleSelectTest('jee-mains-ptm-08')}
                           className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5"
                         >
                           <span>Open Live Paper</span>
@@ -32324,14 +32416,14 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                 {/* 4 Pillars */}
                 <div className="pt-8 max-w-4xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-4 text-left">
                   <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-zinc-800">
-                    <p className="text-xs text-slate-400">Categories</p>
-                    <p className="text-sm font-extrabold text-slate-900 dark:text-zinc-100">Mains & Advanced</p>
-                    <p className="text-[11px] text-indigo-600 dark:text-indigo-400 pt-0.5">2 Dedicated Folders</p>
+                    <p className="text-xs text-slate-400">Test Tracks</p>
+                    <p className="text-sm font-extrabold text-slate-900 dark:text-zinc-100">PARTH · ASTRA · KARNA</p>
+                    <p className="text-[11px] text-green-600 dark:text-green-400 pt-0.5">3 Color-Coded Series</p>
                   </div>
                   <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-zinc-800">
                     <p className="text-xs text-slate-400">Test Capacity</p>
-                    <p className="text-sm font-extrabold text-slate-900 dark:text-zinc-100">PTA 01 to PTA 10</p>
-                    <p className="text-[11px] text-purple-600 dark:text-purple-400 pt-0.5">10 Slots Per Category</p>
+                    <p className="text-sm font-extrabold text-slate-900 dark:text-zinc-100">60 Total Mock Slots</p>
+                    <p className="text-[11px] text-blue-600 dark:text-blue-400 pt-0.5">20 Slots Per Track</p>
                   </div>
                   <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-zinc-800">
                     <p className="text-xs text-slate-400">Scoring Engine</p>
@@ -32483,95 +32575,40 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   ))}
                 </div>
 
-                {/* 2 Category Folder Tabs */}
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-xl mx-auto">
+                {/* PARTH 2027 Schedule Banner */}
+                <div className="max-w-4xl mx-auto rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-green-900/85 via-slate-900/90 to-emerald-900/80 text-white border border-green-500/30 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="space-y-1 text-center sm:text-left">
+                    <div className="flex items-center justify-center sm:justify-start gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-green-400/20 text-green-300 border border-green-400/30">
+                        PARTH 2027 · 20 Part Test Mains
+                      </span>
+                      <span className="text-xs text-slate-300 font-medium">Curated by Nelov Mallick (IIT Delhi)</span>
+                    </div>
+                    <h4 className="text-base sm:text-lg font-bold text-white">
+                      PARTH 2027 · Complete JEE Mains (PTM 01–20) Schedule
+                    </h4>
+                    <p className="text-xs text-slate-300">
+                      Part-Syllabus Mastery Track · Phase 1 to Phase 3. Missed a slot? Every live test remains 100% open anytime afterward!
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => { setActiveCategory('jee-advanced'); window.location.hash = '#/tests/jee-advanced'; }}
-                    className={`w-full sm:w-1/2 p-4 rounded-2xl border-2 transition-all flex items-center justify-between text-left ${
-                      activeCategory === 'jee-advanced'
-                        ? 'border-indigo-600 bg-white dark:bg-zinc-900 shadow-lg ring-2 ring-indigo-500/20'
-                        : 'border-slate-200 dark:border-zinc-800 bg-slate-100/60 dark:bg-zinc-800/60 hover:border-slate-300'
-                    }`}
+                    onClick={() => { setView('schedule'); window.location.hash = '#/schedule?series=parth'; }}
+                    className="shrink-0 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 whitespace-nowrap"
                   >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg">📁</span>
-                        <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-zinc-100">
-                          JEE Advanced
-                        </h3>
-                      </div>
-                      <p className="text-[11px] text-slate-500 dark:text-zinc-400 pt-0.5">
-                        PTA 01 to PTA 10 (180 Mks)
-                      </p>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400">
-                      {(window.jeeAdvancedTests || []).filter(t => (testConfigs[t.id] || t.status) === 'live').length || 3} Live
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => { setActiveCategory('jee-mains'); window.location.hash = '#/tests/jee-mains'; }}
-                    className={`w-full sm:w-1/2 p-4 rounded-2xl border-2 transition-all flex items-center justify-between text-left ${
-                      activeCategory === 'jee-mains'
-                        ? 'border-indigo-600 bg-white dark:bg-zinc-900 shadow-lg ring-2 ring-indigo-500/20'
-                        : 'border-slate-200 dark:border-zinc-800 bg-slate-100/60 dark:bg-zinc-800/60 hover:border-slate-300'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg">📁</span>
-                        <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-zinc-100">
-                          JEE Mains
-                        </h3>
-                      </div>
-                      <p className="text-[11px] text-slate-500 dark:text-zinc-400 pt-0.5">
-                        PTM 01 to PTM 20 (300 Mks)
-                      </p>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-400">
-                      20 Tests
-                    </span>
+                    Open PARTH 2027 Schedule →
                   </button>
                 </div>
 
-                {/* JEE Mains 2027 Schedule Banner */}
-                {activeCategory === 'jee-mains' && (
-                  <div className="max-w-4xl mx-auto rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-indigo-900/80 via-slate-900/90 to-purple-900/80 text-white border border-indigo-500/30 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="space-y-1 text-center sm:text-left">
-                      <div className="flex items-center justify-center sm:justify-start gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-400/20 text-indigo-300 border border-indigo-400/30">
-                          Jan 2027 Calendar Released
-                        </span>
-                        <span className="text-xs text-slate-300 font-medium">Curated by Nelov Mallick (IIT Delhi)</span>
-                      </div>
-                      <h4 className="text-base sm:text-lg font-bold text-white">
-                        PARTH 2027 · Complete JEE Mains (PTM 01–20) Schedule
-                      </h4>
-                      <p className="text-xs text-slate-300">
-                        Part-Syllabus Mastery Track · Phase 1 to Phase 3. Missed a slot? Every live test remains 100% open anytime afterward!
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => { setView('schedule'); window.location.hash = '#/schedule?series=parth'; }}
-                      className="shrink-0 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 whitespace-nowrap"
-                    >
-                      Open PARTH 2027 Schedule →
-                    </button>
-                  </div>
-                )}
-
-                {/* Subtitle / Active Category Info */}
+                {/* Subtitle / Active Series Info */}
                 <div className="flex items-center justify-between max-w-6xl mx-auto border-b border-slate-200 dark:border-zinc-800 pb-4">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                      Category: {activeCategory === 'jee-advanced' ? 'JEE Advanced Test Series' : 'JEE Mains Test Series'}
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-green-600 dark:text-green-400">
+                      PARTH 2027 · Part-Syllabus Library
                     </span>
                     <span className="text-slate-300 dark:text-zinc-700">·</span>
                     <span className="text-xs text-slate-500 dark:text-zinc-400">
-                      {activeCategory === 'jee-advanced' ? 'Showing PTA 01 to PTA 10 in numbered order' : 'Showing PTM 01 to PTM 20 in numbered order'}
+                      Showing PTM 01 to PTM 20 in numbered order (20 Part Test Mains)
                     </span>
                   </div>
 
@@ -32614,7 +32651,7 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                   </button>
                 </div>
 
-                {/* 10 Tests Grid (Numbered PTA 01 -> PTA 10) */}
+                {/* 20 Tests Grid (PARTH PTM 01 -> PTM 20) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
                   {activeCategoryList.map((t) => {
                     const isLive = (testConfigs[t.id] || t.status) === 'live';
@@ -32975,25 +33012,25 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                     100% Free · Mentorship by Nelov Mallick (IIT Delhi)
                   </div>
                   <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-                    Start Your Authentic JEE Advanced Attempt Now.
+                    Start Your Authentic JEE CBT Attempt Now.
                   </h2>
                   <p className="text-sm sm:text-base text-indigo-100 max-w-xl mx-auto leading-relaxed">
-                    Zero payment, zero registration lock. Attempt full syllabus mock tests PTA-04 and PTA-05 with real-time analytics.
+                    Zero payment, zero registration lock. Attempt PARTH 2027 mock tests with real-time percentile, college predictor, and crowd benchmarks.
                   </p>
                   <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
                     <button
                       type="button"
-                      onClick={() => handleSelectTest('jee-advanced-pta-04')}
+                      onClick={() => handleSelectTest('jee-mains-ptm-01')}
                       className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white hover:bg-slate-100 text-indigo-950 font-extrabold text-sm shadow-xl hover:scale-105 active:scale-95 transition-all"
                     >
-                      Attempt PTA 04 Free →
+                      Attempt PTM 01 Free →
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleSelectTest('jee-advanced-pta-05')}
+                      onClick={() => handleSelectTest('jee-mains-ptm-08')}
                       className="w-full sm:w-auto px-8 py-4 rounded-xl border border-white/30 hover:bg-white/10 text-white font-extrabold text-sm transition-all"
                     >
-                      Attempt PTA 05 Free →
+                      Attempt PTM 08 Free →
                     </button>
                   </div>
                 </div>
@@ -33071,11 +33108,11 @@ function VaultContentManagerView({ onLaunchTest, onClose }) {
                       type="button"
                       onClick={() => {
                         setNoticeModal(null);
-                        handleSelectTest('jee-advanced-pta-04');
+                        handleSelectTest('jee-mains-ptm-01');
                       }}
-                      className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition-all"
+                      className="w-full py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow-md transition-all"
                     >
-                      Start Live Test PTA 04 Now
+                      Start Live Test PTM 01 Now
                     </button>
                   )}
                   <button

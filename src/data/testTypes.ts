@@ -59,11 +59,11 @@ export interface SubjectSectionSummary {
 }
 
 export interface TestPaper {
-  id: string; // e.g. "jee-advanced-pta-04"
-  aliasId?: string; // e.g. "pta-04"
+  id: string; // e.g. "jee-mains-ptm-01"
+  aliasId?: string; // e.g. "ptm-01"
   examCategory: ExamCategory;
   examType: ExamType;
-  code: string; // "PTA 01" ... "PTA 10"
+  code: string; // "PTM 01" ... "PTM 20"
   title: string;
   subtitle: string;
   status: TestStatus;

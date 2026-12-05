@@ -56,7 +56,7 @@ export interface TestAttemptRecord {
 
 export interface BookmarkedQuestion {
   id: number | string;
-  uniqueKey: string; // e.g. "pta04_12"
+  uniqueKey: string; // e.g. "ptm01_12"
   testId: string;
   testCode: string;
   subject: string;
@@ -664,7 +664,7 @@ export const studentStorage = {
 
   async toggleBookmark(userId: string, question: any): Promise<boolean> {
     if (!userId || !question) return false;
-    const testId = question.testId || 'jee-advanced-pta-04';
+    const testId = question.testId || 'jee-mains-ptm-01';
     const uniqueKey = question.uniqueKey || `${testId}_${question.id}`;
     const bookmarks = this.getBookmarks(userId);
     const existingIndex = bookmarks.findIndex((b) => b.uniqueKey === uniqueKey);
@@ -690,7 +690,7 @@ export const studentStorage = {
         id: question.id,
         uniqueKey,
         testId,
-        testCode: question.testCode || 'PTA 04',
+        testCode: question.testCode || 'PTM 01',
         subject: question.subject || 'General',
         section: question.section || '',
         type: question.type || 'Single Correct',
@@ -934,8 +934,13 @@ export const studentStorage = {
   async getTestConfigs(): Promise<Record<string, 'live' | 'coming_soon'>> {
     // Default fallback
     const defaults: Record<string, 'live' | 'coming_soon'> = {
-      'jee-advanced-pta-04': 'live',
-      'jee-advanced-pta-05': 'live'
+      'jee-mains-ptm-01': 'live',
+      'jee-mains-ptm-02': 'live',
+      'jee-mains-ptm-03': 'live',
+      'jee-mains-ptm-04': 'live',
+      'jee-mains-ptm-05': 'live',
+      'jee-mains-ptm-07': 'live',
+      'jee-mains-ptm-08': 'live'
     };
 
     if (isSupabaseConfigured && supabase) {
@@ -954,9 +959,6 @@ export const studentStorage = {
           map['jee-mains-ptm-05'] = 'live';
           map['jee-mains-ptm-07'] = 'live';
           map['jee-mains-ptm-08'] = 'live';
-          map['jee-advanced-pta-04'] = 'live';
-          map['jee-advanced-pta-05'] = 'live';
-          map['jee-advanced-pta-06'] = 'live';
           return map;
         }
       } catch (e) {}

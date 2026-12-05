@@ -5,12 +5,12 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Layers, Target, Flame } from 'lucide-react';
-import { JEE_MAINS_2027_SCHEDULE, FINAL_REVISION_CARD, ScheduleTestItem } from '../data/scheduleData';
+import { JEE_MAINS_2027_SCHEDULE, ASTRA_2027_SLOTS, KARNA_2027_SLOTS, FINAL_REVISION_CARD, ScheduleTestItem } from '../data/scheduleData';
 import { TEST_SERIES_CONFIG, getSeriesBySlug, TestSeriesSlug } from '../data/testSeriesConfig';
 import { Tilt3DCard } from './ui/Tilt3DCard';
 import { useAuth } from '../context/AuthContext';
 import { studentStorage } from '../utils/studentStorage';
-import { jeeMainsTests } from '../data/testsIndex';
+import { jeeMainsTests, astraTests, karnaTests, getLiveTestPaper } from '../data/testsIndex';
 import { TestMetadata } from '../data/testTypes';
 import { sanitizeRichMathHtml } from '../utils/validationSchemas';
 
@@ -119,7 +119,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   // Map of test configs / live statuses from testsIndex
   const liveStatusMap = useMemo(() => {
     const map: Record<string, string> = {};
-    jeeMainsTests.forEach((t: TestMetadata) => {
+    [...jeeMainsTests, ...astraTests, ...karnaTests].forEach((t: TestMetadata) => {
       map[t.id] = t.status;
     });
     // PTM 01–05, PTM 07 & PTM 08 have 75 questions verified and are live
@@ -367,7 +367,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             {activeSeriesObj.name} · Test Series Hub<br className="hidden sm:inline" />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-green-300 via-sky-300 to-rose-300">
               {activeSeries === 'parth'
-                ? 'PARTH 2027 — Part-Syllabus Schedule (PTM & PTA)'
+                ? 'PARTH 2027 — 20 Part Test Mains Schedule'
                 : activeSeries === 'astra'
                 ? 'ASTRA 2027 — JEE Main Full Test Series'
                 : 'KARNA 2027 — JEE Advanced Full Test Series'}
@@ -468,40 +468,124 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           })}
         </div>
 
-        {activeSeries !== 'parth' ? (
-          <div className={`rounded-3xl p-8 sm:p-10 bg-white dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 ${activeSeriesObj.tokens.topBorderClass} shadow-lg space-y-5 mb-12`}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className={`px-3 py-1 rounded-full text-xs font-extrabold border ${activeSeriesObj.tokens.badgeCombinedClass}`}>
-                {activeSeriesObj.name} · {activeSeriesObj.tagline}
-              </span>
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
-                100% Free · Curated by Nelov Mallick (IIT Delhi)
-              </span>
+        {activeSeries !== 'parth' ? (() => {
+          const slots = activeSeries === 'astra' ? ASTRA_2027_SLOTS : KARNA_2027_SLOTS;
+          const liveCount = slots.filter((s) => {
+            const paper = getLiveTestPaper(s.id);
+            return liveStatusMap[s.id] === 'live' || s.status === 'live' || Boolean(paper && Array.isArray(paper.questions) && paper.questions.length > 0);
+          }).length;
+          const isBlue = activeSeries === 'astra';
+
+          return (
+            <div className="space-y-8 mb-12">
+              <div className={`rounded-3xl p-6 sm:p-8 bg-white dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 ${activeSeriesObj.tokens.topBorderClass} shadow-lg space-y-4`}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`px-3 py-1 rounded-full text-xs font-extrabold border ${activeSeriesObj.tokens.badgeCombinedClass}`}>
+                      {activeSeriesObj.name} · {activeSeriesObj.tagline}
+                    </span>
+                    <span className={`px-3 py-1 rounded-full text-xs font-extrabold border ${activeSeriesObj.tokens.badgeCombinedClass}`}>
+                      {slots.length} Slots ({liveCount} Live)
+                    </span>
+                  </div>
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
+                    100% Free · Drop-In Ready Architecture
+                  </span>
+                </div>
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                      {activeSeriesObj.name}: {activeSeriesObj.subtitle}
+                    </h2>
+                    <p className="text-sm text-slate-600 dark:text-zinc-300 max-w-3xl leading-relaxed">
+                      {activeSeriesObj.description} Each slot below flips automatically to <strong>Start Test</strong> the moment its paper data goes live.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchSeries('parth')}
+                      className="px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow-sm transition-all whitespace-nowrap"
+                    >
+                      Explore Live PARTH PTMs →
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {slots.map((slot) => {
+                  const paper = getLiveTestPaper(slot.id);
+                  const isSlotLive = liveStatusMap[slot.id] === 'live' || slot.status === 'live' || Boolean(paper && Array.isArray(paper.questions) && paper.questions.length > 0);
+                  return (
+                    <div
+                      key={slot.id}
+                      className={`rounded-3xl p-6 bg-white dark:bg-[#12172A] border ${isBlue ? 'border-blue-200/80 dark:border-blue-900/60 hover:border-blue-400' : 'border-red-200/80 dark:border-red-900/60 hover:border-red-400'} ${activeSeriesObj.tokens.topBorderClass} shadow-sm flex flex-col justify-between gap-5 transition-all`}
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`font-mono text-xs font-extrabold px-3 py-1 rounded-xl border ${activeSeriesObj.tokens.badgeCombinedClass}`}>
+                            {slot.code}
+                          </span>
+                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${
+                            isSlotLive
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                              : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-zinc-800/80 dark:text-zinc-400 dark:border-zinc-700'
+                          }`}>
+                            {isSlotLive ? 'Live Now' : 'Coming Soon'}
+                          </span>
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
+                            {slot.title}
+                          </h3>
+                          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 leading-relaxed">
+                            {slot.syllabusTag}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2 text-[11px] font-bold text-slate-600 dark:text-zinc-300 pt-1">
+                          {isBlue ? (
+                            <>
+                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">300 Marks</span>
+                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">75 Qs</span>
+                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">180 Mins</span>
+                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">+4 / -1</span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">Paper 1 &amp; Paper 2</span>
+                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">3 Hrs Each</span>
+                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/80">Multi-Format Adv</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <div className="pt-2 border-t border-slate-100 dark:border-zinc-800/80">
+                        {isSlotLive ? (
+                          <button
+                            type="button"
+                            onClick={() => (onSelectTest ? onSelectTest(slot.id) : onNavigate(slot.hashRoute))}
+                            className={`w-full py-2.5 px-4 rounded-xl text-xs font-extrabold transition-all ${activeSeriesObj.tokens.buttonClass}`}
+                          >
+                            Start Test Now →
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled
+                            className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-100 dark:bg-zinc-800/90 text-slate-500 dark:text-zinc-400 border border-slate-200 dark:border-zinc-700 cursor-not-allowed"
+                          >
+                            Coming Soon · Slot Ready
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-              {activeSeriesObj.name}: {activeSeriesObj.subtitle}
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-zinc-300 max-w-3xl leading-relaxed">
-              {activeSeriesObj.description} Papers for this full-syllabus track are scheduled for release once the core part-syllabus cycle completes. Meanwhile, attempt live tests in <strong>PARTH 2027</strong>.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => handleSwitchSeries('parth')}
-                className="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow-sm transition-all"
-              >
-                Explore Active PARTH 2027 Mocks →
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate(activeSeries === 'karna' ? '#/test/jee-advanced/pta-04' : '#/test/jee-mains/ptm-01')}
-                className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all ${activeSeriesObj.tokens.buttonClass}`}
-              >
-                {activeSeries === 'karna' ? 'Try Live Adv PTA 04 →' : 'Try Live Main PTM 01 →'}
-              </button>
-            </div>
-          </div>
-        ) : (
+          );
+        })() : (
         <>
         {/* Phase Filter Tabs & View Mode Switcher */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-8 no-print">
@@ -1296,7 +1380,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      alert(`${previewItem.code} question paper is currently being digitized and verified. Please attempt PTM 01, PTA 04, PTA 05, or PTA 06 in the meantime!`);
+                      alert(`${previewItem.code} question paper is currently being digitized and verified. Please attempt PTM 01–05, PTM 07, or PTM 08 in the meantime!`);
                     }}
                     className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 border border-slate-200 dark:border-zinc-700 hover:bg-slate-200 dark:hover:bg-zinc-700 transition-colors"
                   >

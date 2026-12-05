@@ -38,16 +38,16 @@ export const CTABanner: React.FC<CTABannerProps> = ({ onOpenAuth: _onOpenAuth })
             {/* Feature Highlights Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-3 text-left max-w-xl mx-auto text-xs font-medium text-indigo-100">
               <div className="flex items-center gap-1.5">
-                <span className="text-emerald-300 font-bold">✓</span> PTA 04 Full Mock
+                <span className="text-emerald-300 font-bold">✓</span> PARTH 2027 (20 PTMs)
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-emerald-300 font-bold">✓</span> PTA 05 Full Mock
+                <span className="text-emerald-300 font-bold">✓</span> ASTRA &amp; KARNA Slots
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="text-emerald-300 font-bold">✓</span> Instant AI Diagnostic
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-emerald-300 font-bold">✓</span> Real Partial Marking
+                <span className="text-emerald-300 font-bold">✓</span> Crowd Question Benchmarks
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="text-emerald-300 font-bold">✓</span> Step-by-Step KaTeX Solutions
@@ -60,10 +60,10 @@ export const CTABanner: React.FC<CTABannerProps> = ({ onOpenAuth: _onOpenAuth })
             {/* Action Buttons */}
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
               <a
-                href="#tests"
+                href="#/schedule?series=parth"
                 className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white hover:bg-slate-100 text-indigo-950 font-extrabold text-sm shadow-xl hover:scale-105 active:scale-95 transition-all"
               >
-                Attempt PTA 04 & PTA 05 Free →
+                Explore PARTH, ASTRA &amp; KARNA 2027 →
               </a>
             </div>
 

@@ -2213,7 +2213,7 @@
 
     async toggleBookmark(userId, question) {
       if (!userId || !question) return false;
-      const testId = question.testId || 'jee-advanced-pta-04';
+      const testId = question.testId || 'jee-mains-ptm-01';
       const uniqueKey = question.uniqueKey || `${testId}_${question.id}`;
       const bookmarks = this.getBookmarks(userId);
       const idx = bookmarks.findIndex(b => b.uniqueKey === uniqueKey);
@@ -2247,7 +2247,7 @@
           id: question.id,
           uniqueKey,
           testId,
-          testCode: question.testCode || 'PTA 04',
+          testCode: question.testCode || 'PTM 01',
           subject: question.subject || 'General',
           section: question.section || '',
           type: question.type || 'Single Correct',
@@ -2290,7 +2290,7 @@
                 id: question.id,
                 uniqueKey,
                 testId,
-                testCode: question.testCode || 'PTA 04',
+                testCode: question.testCode || 'PTM 01',
                 subject: question.subject || 'General',
                 section: question.section || '',
                 type: question.type || 'Single Correct',
@@ -2835,8 +2835,13 @@
     // --------------------------------------------------------------------------
     async getTestConfigs() {
       const defaults = {
-        'jee-advanced-pta-04': 'live',
-        'jee-advanced-pta-05': 'live'
+        'jee-mains-ptm-01': 'live',
+        'jee-mains-ptm-02': 'live',
+        'jee-mains-ptm-03': 'live',
+        'jee-mains-ptm-04': 'live',
+        'jee-mains-ptm-05': 'live',
+        'jee-mains-ptm-07': 'live',
+        'jee-mains-ptm-08': 'live'
       };
 
       if (window.authService.isCloudConnected()) {
@@ -2853,9 +2858,6 @@
             map['jee-mains-ptm-05'] = 'live';
             map['jee-mains-ptm-07'] = 'live';
             map['jee-mains-ptm-08'] = 'live';
-            map['jee-advanced-pta-04'] = 'live';
-            map['jee-advanced-pta-05'] = 'live';
-            map['jee-advanced-pta-06'] = 'live';
             return map;
           }
         } catch (e) {}
@@ -2948,9 +2950,11 @@
         const s = String(testId || '').trim().toLowerCase();
         const mPtm = s.match(/ptm[-_\s]?0*(\d+)/i);
         if (mPtm) return `jee-mains-ptm-${String(parseInt(mPtm[1], 10)).padStart(2, '0')}`;
-        const mPta = s.match(/pta[-_\s]?0*(\d+)/i);
-        if (mPta) return `jee-advanced-pta-${String(parseInt(mPta[1], 10)).padStart(2, '0')}`;
-        return s || 'jee-advanced-pta-04';
+        const mAstra = s.match(/(?:astra|ftm)[-_\s]?0*(\d+)/i);
+        if (mAstra) return `astra-${String(parseInt(mAstra[1], 10)).padStart(2, '0')}`;
+        const mKarna = s.match(/(?:karna|fta)[-_\s]?0*(\d+)/i);
+        if (mKarna) return `karna-${String(parseInt(mKarna[1], 10)).padStart(2, '0')}`;
+        return s || 'jee-mains-ptm-01';
       })();
 
       if (window.authService.isCloudConnected() && supabaseClient) {

@@ -56,7 +56,7 @@ export const TermsOfService: React.FC = () => {
           3. Educational "As-Is" Service & No Result Guarantee
         </h2>
         <p>
-          The Platform, including all CBT mock test papers (PTA 01–10, PTM 01–10), chapter vault exercises, formulas, and video lectures, is provided strictly on an <strong>"AS-IS" and "AS-AVAILABLE" basis</strong> for self-study and practice:
+          The Platform, including all CBT mock test papers (PARTH 2027 PTM 01–20, ASTRA 2027, KARNA 2027), chapter vault exercises, formulas, and video lectures, is provided strictly on an <strong>"AS-IS" and "AS-AVAILABLE" basis</strong> for self-study and practice:
         </p>
         <ul className="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-zinc-300">
           <li>We do not guarantee 100% uninterrupted platform uptime or zero latency during high-traffic mock testing windows.</li>
@@ -82,7 +82,7 @@ export const TermsOfService: React.FC = () => {
           5. Strict 3-Attempt Mock Test Cap & Fair Play
         </h2>
         <p>
-          To preserve authentic test psychology and prevent answer memorization, each full-syllabus examination paper (PTA and PTM) is limited to a strict cap of <strong>{LEGAL_CONFIG.TEST_ATTEMPT_LIMIT} attempts</strong> per student account:
+          To preserve authentic test psychology and prevent answer memorization, each mock examination paper (PARTH, ASTRA, and KARNA) is limited to a strict cap of <strong>{LEGAL_CONFIG.TEST_ATTEMPT_LIMIT} attempts</strong> per student account:
         </p>
         <ul className="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-zinc-300">
           <li>Attempt 1 reflects your diagnostic benchmark.</li>

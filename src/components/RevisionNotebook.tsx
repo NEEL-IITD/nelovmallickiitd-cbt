@@ -129,8 +129,8 @@ export const RevisionNotebook: React.FC = () => {
             {bookmarks.length === 0 && (
               <div className="pt-2">
                 <a
-                  href="#/test/jee-advanced/pta-04"
-                  className="inline-block px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs shadow-md"
+                  href="#/test/jee-mains/ptm-01"
+                  className="inline-block px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow-md"
                 >
                   Attempt Live Tests & Star Questions →
                 </a>

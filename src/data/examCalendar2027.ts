@@ -213,7 +213,7 @@ export const EXAM_CALENDAR_2027: ExamCalendarEntry[] = [
     ganttExamEndIdx: 7.78,
     primaryDateISO: '2027-05-23',
     primaryEventLabel: 'Paper 1 & Paper 2 Exam Day',
-    practiceRoute: { label: 'Practice Free PTA Mocks', hash: '#/tests/jee-advanced' },
+    practiceRoute: { label: 'Practice Free KARNA Mocks', hash: '#/schedule?series=karna' },
     tier: 'core-national',
   },
   {

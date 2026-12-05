@@ -30,7 +30,7 @@ export const AdminDashboard: React.FC = () => {
   const [detailedConfigs, setDetailedConfigs] = useState<Record<string, TestConfigItem>>({});
 
   // Leaderboard Inspection Tab
-  const [adminLeaderboardTestId, setAdminLeaderboardTestId] = useState('jee-advanced-pta-04');
+  const [adminLeaderboardTestId, setAdminLeaderboardTestId] = useState('jee-mains-ptm-01');
   const [adminLeaderboardData, setAdminLeaderboardData] = useState<LeaderboardResult | null>(null);
   const [adminLeaderboardLoading, setAdminLeaderboardLoading] = useState(false);
 
@@ -318,7 +318,7 @@ export const AdminDashboard: React.FC = () => {
     document.body.removeChild(link);
   };
 
-  // Catalog definitions: PTM 01-20 for JEE Mains, PTA 01-10 for JEE Advanced
+  // Catalog definitions: PTM 01-20 (PARTH 2027), FTM 01-20 (ASTRA 2027), FTA 01-20 (KARNA 2027)
   const jeeMainsList = Array.from({ length: 20 }, (_, i) => {
     const num = String(i + 1).padStart(2, '0');
     const testId = `jee-mains-ptm-${num}`;
@@ -326,23 +326,36 @@ export const AdminDashboard: React.FC = () => {
       testId,
       code: `PTM ${num}`,
       examType: 'JEE Mains',
-      title: `JEE Mains – PTM ${num} Full Syllabus Mock Test`,
+      title: `PARTH 2027 – PTM ${num} Part Test Mains`,
+      questionCount: ['01', '02', '03', '04', '05', '07', '08'].includes(num) ? 75 : 0
+    };
+  });
+
+  const astraTestsList = Array.from({ length: 20 }, (_, i) => {
+    const num = String(i + 1).padStart(2, '0');
+    const testId = `astra-${num}`;
+    return {
+      testId,
+      code: `FTM ${num}`,
+      examType: 'JEE Mains',
+      title: `ASTRA 2027 – Full Test ${num} (300 Mks)`,
       questionCount: 0
     };
   });
 
-  const jeeAdvancedList = Array.from({ length: 10 }, (_, i) => {
+  const karnaTestsList = Array.from({ length: 20 }, (_, i) => {
     const num = String(i + 1).padStart(2, '0');
-    const testId = `jee-advanced-pta-${num}`;
-    const readyCount = (num === '04' || num === '05' || num === '06') ? 54 : 0;
+    const testId = `karna-${num}`;
     return {
       testId,
-      code: `PTA ${num}`,
+      code: `FTA ${num}`,
       examType: 'JEE Advanced',
-      title: `JEE Advanced – PTA ${num} Full Syllabus Mock Test`,
-      questionCount: readyCount
+      title: `KARNA 2027 – Full Test ${num} (Paper 1 & 2)`,
+      questionCount: 0
     };
   });
+
+  const jeeAdvancedList = [...astraTestsList, ...karnaTestsList];
 
   // Handle test status toggle
   const handleToggleClick = (test: { testId: string; code: string; examType: string; questionCount: number }) => {
@@ -467,10 +480,7 @@ export const AdminDashboard: React.FC = () => {
       { testId: 'jee-mains-ptm-04', code: 'PTM 04', testType: 'mock' as const },
       { testId: 'jee-mains-ptm-05', code: 'PTM 05', testType: 'mock' as const },
       { testId: 'jee-mains-ptm-07', code: 'PTM 07', testType: 'mock' as const },
-      { testId: 'jee-mains-ptm-08', code: 'PTM 08', testType: 'mock' as const },
-      { testId: 'jee-advanced-pta-04', code: 'PTA 04', testType: 'mock' as const },
-      { testId: 'jee-advanced-pta-05', code: 'PTA 05', testType: 'mock' as const },
-      { testId: 'jee-advanced-pta-06', code: 'PTA 06', testType: 'mock' as const }
+      { testId: 'jee-mains-ptm-08', code: 'PTM 08', testType: 'mock' as const }
     ];
     const seen = new Set(baseCodes.map((b) => b.testId));
     const extras = Object.entries(perTestBreakdownMap)
@@ -708,8 +718,8 @@ export const AdminDashboard: React.FC = () => {
               <div className="p-4 rounded-2xl bg-white dark:bg-[#121318] border border-slate-200/80 dark:border-zinc-800/80 shadow-sm space-y-1">
                 <span className="text-xl">🚀</span>
                 <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">Live Mock Tests</p>
-                <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{liveTestsCount} / 30</p>
-                <p className="text-[10px] text-slate-400 pt-1">PTM 01–05 &amp; PTA 04–06</p>
+                <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{liveTestsCount} / 60</p>
+                <p className="text-[10px] text-slate-400 pt-1">PTM 01–05, 07–08 Ready</p>
               </div>
 
               {/* Open Reports */}
@@ -731,7 +741,7 @@ export const AdminDashboard: React.FC = () => {
                   <div>
                     <h3 className="font-extrabold text-sm text-slate-900 dark:text-zinc-100">Unique Submissions by Test</h3>
                     <p className="text-[11px] text-slate-400">
-                      Distinct students (PTM 01–05, PTA 04–06 &amp; Chapter Exercises){lastSyncedAt ? ` · Synced ${lastSyncedAt}` : ''}
+                      Distinct students (PARTH PTMs, ASTRA/KARNA &amp; Chapter Exercises){lastSyncedAt ? ` · Synced ${lastSyncedAt}` : ''}
                     </p>
                   </div>
                   <button
@@ -817,7 +827,7 @@ export const AdminDashboard: React.FC = () => {
                 </div>
 
                 <div className="p-3 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/60 text-xs text-indigo-900 dark:text-indigo-200">
-                  💡 <strong>Mentor Insight:</strong> All student accounts (whether Gmail or Contact Number) have full access to PTA mock tests, partial marking evaluations, and lecture notes with zero paywalls.
+                  💡 <strong>Mentor Insight:</strong> All student accounts (whether Gmail or Contact Number) have full access to PARTH, ASTRA, and KARNA mock tests, evaluations, and lecture notes with zero paywalls.
                 </div>
               </div>
             </div>
@@ -1161,9 +1171,8 @@ export const AdminDashboard: React.FC = () => {
                 <option value="PTM 03">PTM 03</option>
                 <option value="PTM 04">PTM 04</option>
                 <option value="PTM 05">PTM 05</option>
-                <option value="PTA 04">PTA 04</option>
-                <option value="PTA 05">PTA 05</option>
-                <option value="PTA 06">PTA 06</option>
+                <option value="PTM 07">PTM 07</option>
+                <option value="PTM 08">PTM 08</option>
               </select>
             </div>
 
@@ -1241,7 +1250,7 @@ export const AdminDashboard: React.FC = () => {
         )}
 
         {/* ==================================================================== */}
-        {/* TAB 4: MANAGE TESTS (PTM 01-10 & PTA 01-10) */}
+        {/* TAB 4: MANAGE TESTS (PARTH PTM 01-20, ASTRA FTM 01-20, KARNA FTA 01-20) */}
         {/* ==================================================================== */}
         {activeTab === 'tests' && (
           <div className="space-y-6 animate-in fade-in">
@@ -1249,10 +1258,10 @@ export const AdminDashboard: React.FC = () => {
               ⚡ <strong>Instant Test Status Control:</strong> Toggle any mock test between <code>Live</code> and <code>Coming Soon</code>. Status changes reflect immediately for all students across the country in real-time.
             </div>
 
-            {/* JEE Advanced Grid */}
+            {/* ASTRA & KARNA Full Test Series Grid */}
             <div className="space-y-3">
               <h3 className="text-sm font-black tracking-tight text-slate-900 dark:text-zinc-100 flex items-center gap-2">
-                <span>🎯</span> JEE Advanced Mock Tests (PTA 01 – PTA 10)
+                <span>🎯</span> ASTRA 2027 (FTM 01–20) &amp; KARNA 2027 (FTA 01–20) Full Series Slots
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
                 {jeeAdvancedList.map((test) => {

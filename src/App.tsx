@@ -190,13 +190,17 @@ export const AppContent: React.FC = () => {
         onNavigate={handleNavigate}
       />
 
-      {/* Live Now Announcement Strip (TestonGo Inspired) */}
+      {/* Live Now Announcement Strip */}
       <AnnouncementBanner
         onNavigate={handleNavigate}
         onSelectTest={(testId) => {
-          if (testId.includes('pta-04')) handleNavigate('#/test/jee-advanced/pta-04');
-          else if (testId.includes('pta-05')) handleNavigate('#/test/jee-advanced/pta-05');
-          else handleNavigate('#/test/jee-advanced/pta-06');
+          if (testId.startsWith('jee-mains-')) {
+            handleNavigate(`#/test/jee-mains/${testId.replace('jee-mains-', '')}`);
+          } else if (testId.includes('ptm')) {
+            handleNavigate(`#/test/jee-mains/${testId}`);
+          } else {
+            handleNavigate('#/schedule?series=parth');
+          }
         }}
       />
 
@@ -284,7 +288,7 @@ export const AppContent: React.FC = () => {
           initialTestId={canonicalizeLeaderboardTestId(
             (currentHash.startsWith('#/leaderboard') || currentHash.startsWith('#leaderboard')
               ? currentHash.split('/')[2]
-              : window.location.pathname.split('/')[2]) || 'jee-advanced-pta-04'
+              : window.location.pathname.split('/')[2]) || 'jee-mains-ptm-01'
           )}
           onNavigateHome={() => handleNavigate('#/')}
         />
@@ -403,7 +407,7 @@ export const AppContent: React.FC = () => {
           {/* 5. Expert Testimonials & Mentors */}
           <Testimonials />
 
-          {/* 6. Live Tests Section (PTA 04 & PTA 05 - 100% Free) */}
+          {/* 6. Live Tests Section (PARTH 2027 - 100% Free) */}
           <Pricing />
 
           {/* 7. Video Platform Walkthrough */}

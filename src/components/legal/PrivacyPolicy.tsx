@@ -61,7 +61,7 @@ export const PrivacyPolicy: React.FC = () => {
             <strong>Identity & Credentials:</strong> Student Full Name, Gmail / Email Address, 10-Digit Mobile Number (when provided or required for non-Gmail registrations), Encrypted Password Hash, and Target Exam (JEE Mains, JEE Advanced, or Both).
           </li>
           <li>
-            <strong>Test & CBT Performance Data:</strong> PTM and PTA test responses, option selections, numerical entries, question timestamps, question review flags, test scores, subject-wise percentiles, and mistake diagnosis tags.
+            <strong>Test &amp; CBT Performance Data:</strong> PARTH, ASTRA, and KARNA test responses, option selections, numerical entries, question timestamps, question review flags, test scores, subject-wise percentiles, and mistake diagnosis tags.
           </li>
           <li>
             <strong>Study & Vault Progress:</strong> Revision Notebook bookmarks, personalized study notes, video lecture completion progress, and chapter exercise submissions.
@@ -84,7 +84,7 @@ export const PrivacyPolicy: React.FC = () => {
         </p>
         <ol className="list-decimal pl-5 space-y-2 text-slate-700 dark:text-zinc-300">
           <li><strong>Authentication & Profile Management:</strong> To log you into your personalized student account across devices and protect your exam attempts.</li>
-          <li><strong>Enforcement of 3-Attempt Mock Test Cap:</strong> To maintain test integrity and simulate realistic examination conditions, each full-syllabus PTM and PTA test is capped at a strict maximum of <strong>{LEGAL_CONFIG.TEST_ATTEMPT_LIMIT} attempts</strong> per student account.</li>
+          <li><strong>Enforcement of 3-Attempt Mock Test Cap:</strong> To maintain test integrity and simulate realistic examination conditions, each full-syllabus PARTH, ASTRA, and KARNA test is capped at a strict maximum of <strong>{LEGAL_CONFIG.TEST_ATTEMPT_LIMIT} attempts</strong> per student account.</li>
           <li><strong>Academic Mistake Diagnosis & Progress Tracking:</strong> To calculate your accuracy rates, subject-wise marks distribution, and revision bookmarks.</li>
           <li><strong>Content Quality Control:</strong> To investigate and correct reported typos, formula discrepancies, or KaTeX rendering bugs flagged through error reports.</li>
         </ol>

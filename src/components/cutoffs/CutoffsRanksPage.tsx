@@ -1002,7 +1002,7 @@ export const CutoffsRanksPage: React.FC<CutoffsRanksPageProps> = ({ onNavigate }
               <div>
                 <h3 className="text-lg font-extrabold">Measure Your Live Score Against 2026–27 Percentiles</h3>
                 <p className="text-xs text-slate-300 mt-1">
-                  Attempt our free NTA-replica full-length PTM &amp; PTA tests to see your real time-per-question analytics and predicted percentile.
+                  Attempt our free NTA-replica full-length PARTH, ASTRA &amp; KARNA tests to see your real time-per-question analytics and predicted percentile.
                 </p>
               </div>
               <button

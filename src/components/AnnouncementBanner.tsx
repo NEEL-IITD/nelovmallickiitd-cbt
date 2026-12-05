@@ -57,7 +57,7 @@ export const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
             Live Now
           </span>
           <span className="font-semibold text-indigo-100 text-center md:text-left">
-            JEE Advanced Mock Papers <strong className="text-white font-extrabold">PTA 04</strong>, <strong className="text-white font-extrabold">PTA 05</strong> &amp; <strong className="text-white font-extrabold">PTA 06</strong> are live and 100% free!
+            PARTH 2027 Live Mock Papers <strong className="text-white font-extrabold">PTM 01</strong>, <strong className="text-white font-extrabold">PTM 07</strong> &amp; <strong className="text-white font-extrabold">PTM 08</strong> are live and 100% free!
           </span>
         </div>
 
@@ -65,24 +65,24 @@ export const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => handleTestClick('jee-advanced-pta-04', '#/test/jee-advanced/pta-04')}
-            className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
+            onClick={() => handleTestClick('jee-mains-ptm-01', '#/test/jee-mains/ptm-01')}
+            className="px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold text-xs shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
           >
-            Start PTA 04 →
+            Start PTM 01 →
           </button>
           <button
             type="button"
-            onClick={() => handleTestClick('jee-advanced-pta-05', '#/test/jee-advanced/pta-05')}
+            onClick={() => handleTestClick('jee-mains-ptm-07', '#/test/jee-mains/ptm-07')}
             className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
           >
-            Start PTA 05 →
+            Start PTM 07 →
           </button>
           <button
             type="button"
-            onClick={() => handleTestClick('jee-advanced-pta-06', '#/test/jee-advanced/pta-06')}
+            onClick={() => handleTestClick('jee-mains-ptm-08', '#/test/jee-mains/ptm-08')}
             className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap flex items-center gap-1"
           >
-            <span>Start PTA 06</span>
+            <span>Start PTM 08</span>
             <span className="text-[10px] bg-emerald-700/80 px-1 rounded font-extrabold">New</span>
             <span>→</span>
           </button>

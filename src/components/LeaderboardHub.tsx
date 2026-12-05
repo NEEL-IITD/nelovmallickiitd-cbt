@@ -13,19 +13,22 @@ interface LeaderboardHubProps {
 }
 
 export const LeaderboardHub: React.FC<LeaderboardHubProps> = ({
-  initialTestId = 'jee-advanced-pta-04',
+  initialTestId = 'jee-mains-ptm-01',
   onSelectTest,
   onNavigateHome
 }) => {
   const { isAuthenticated, openAuthModal } = useAuth();
   const normalizedInitial = canonicalizeLeaderboardTestId(initialTestId);
 
-  const isJeeMainsId = (id: string) => (id || '').toLowerCase().includes('jee-mains-') || (id || '').toLowerCase().includes('ptm');
+  const detectTab = (id: string): 'parth' | 'astra' | 'karna' => {
+    const low = (id || '').toLowerCase();
+    if (low.includes('astra') || low.includes('ftm')) return 'astra';
+    if (low.includes('karna') || low.includes('fta')) return 'karna';
+    return 'parth';
+  };
 
   // Tab State
-  const [activeTab, setActiveTab] = useState<'jee-advanced' | 'jee-mains' | 'overall'>(() => {
-    return isJeeMainsId(normalizedInitial) ? 'jee-mains' : 'jee-advanced';
-  });
+  const [activeTab, setActiveTab] = useState<'parth' | 'astra' | 'karna' | 'overall'>(() => detectTab(normalizedInitial));
   const [selectedTestId, setSelectedTestId] = useState<string>(normalizedInitial);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -34,11 +37,7 @@ export const LeaderboardHub: React.FC<LeaderboardHubProps> = ({
     if (initialTestId) {
       const nextId = canonicalizeLeaderboardTestId(initialTestId);
       setSelectedTestId(nextId);
-      if (isJeeMainsId(nextId)) {
-        setActiveTab('jee-mains');
-      } else if (nextId.startsWith('jee-advanced-') || nextId.toLowerCase().includes('pta')) {
-        setActiveTab('jee-advanced');
-      }
+      setActiveTab(detectTab(nextId));
     }
   }, [initialTestId]);
 
@@ -111,13 +110,25 @@ export const LeaderboardHub: React.FC<LeaderboardHubProps> = ({
   };
 
   // Catalog tests for selector pills
-  const ptaTests = Array.from({ length: 10 }, (_, i) => {
+  const astraTestsList = Array.from({ length: 20 }, (_, i) => {
     const num = String(i + 1).padStart(2, '0');
+    const tid = `astra-${num}`;
     return {
-      testId: `jee-advanced-pta-${num}`,
-      code: `PTA ${num}`,
-      title: `JEE Advanced – PTA ${num}`,
-      isLive: ['04', '05', '06'].includes(num) || allTestConfigs[`jee-advanced-pta-${num}`] === 'live'
+      testId: tid,
+      code: `FTM ${num}`,
+      title: `ASTRA 2027 – Full Test ${num}`,
+      isLive: allTestConfigs[tid] === 'live'
+    };
+  });
+
+  const karnaTestsList = Array.from({ length: 20 }, (_, i) => {
+    const num = String(i + 1).padStart(2, '0');
+    const tid = `karna-${num}`;
+    return {
+      testId: tid,
+      code: `FTA ${num}`,
+      title: `KARNA 2027 – Full Test ${num}`,
+      isLive: allTestConfigs[tid] === 'live'
     };
   });
 
@@ -126,12 +137,12 @@ export const LeaderboardHub: React.FC<LeaderboardHubProps> = ({
     return {
       testId: `jee-mains-ptm-${num}`,
       code: `PTM ${num}`,
-      title: `JEE Mains – PTM ${num}`,
-      isLive: ['01', '02', '03', '04', '05'].includes(num) || allTestConfigs[`jee-mains-ptm-${num}`] === 'live'
+      title: `PARTH 2027 – PTM ${num}`,
+      isLive: ['01', '02', '03', '04', '05', '07', '08'].includes(num) || allTestConfigs[`jee-mains-ptm-${num}`] === 'live'
     };
   });
 
-  const currentTestList = activeTab === 'jee-advanced' ? ptaTests : ptmTests;
+  const currentTestList = activeTab === 'astra' ? astraTestsList : activeTab === 'karna' ? karnaTestsList : ptmTests;
   const currentTestObj = currentTestList.find((t) => t.testId === selectedTestId);
   const selectedTestCode = currentTestObj?.code || selectedTestId.split('-').pop()?.toUpperCase() || 'this paper';
 
@@ -215,38 +226,54 @@ export const LeaderboardHub: React.FC<LeaderboardHubProps> = ({
           </span>
         </div>
 
-        {/* 3 Main View Tabs */}
+        {/* 4 Main View Tabs */}
         <div className="flex items-center border-b border-slate-200 dark:border-zinc-800 gap-2 sm:gap-4 overflow-x-auto">
           <button
             type="button"
             onClick={() => {
-              setActiveTab('jee-advanced');
-              setSelectedTestId('jee-advanced-pta-04');
+              setActiveTab('parth');
+              setSelectedTestId('jee-mains-ptm-01');
             }}
             className={`flex items-center gap-2 py-3 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
-              activeTab === 'jee-advanced'
-                ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/20 rounded-t-xl'
+              activeTab === 'parth'
+                ? 'border-green-600 text-green-600 dark:text-green-400 bg-green-50/50 dark:bg-green-950/20 rounded-t-xl'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-200'
             }`}
           >
-            <span>🎯</span>
-            <span>JEE Advanced (PTA 01–10)</span>
+            <span className="w-2 h-2 rounded-full bg-green-500" />
+            <span>PARTH 2027 (PTM 01–20)</span>
           </button>
 
           <button
             type="button"
             onClick={() => {
-              setActiveTab('jee-mains');
-              setSelectedTestId('jee-mains-ptm-01');
+              setActiveTab('astra');
+              setSelectedTestId('astra-01');
             }}
             className={`flex items-center gap-2 py-3 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
-              activeTab === 'jee-mains'
-                ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/20 rounded-t-xl'
+              activeTab === 'astra'
+                ? 'border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20 rounded-t-xl'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-200'
             }`}
           >
-            <span>⚡</span>
-            <span>JEE Mains (PTM 01–20)</span>
+            <span className="w-2 h-2 rounded-full bg-blue-500" />
+            <span>ASTRA 2027 (FTM 01–20)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('karna');
+              setSelectedTestId('karna-01');
+            }}
+            className={`flex items-center gap-2 py-3 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
+              activeTab === 'karna'
+                ? 'border-red-600 text-red-600 dark:text-red-400 bg-red-50/50 dark:bg-red-950/20 rounded-t-xl'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-200'
+            }`}
+          >
+            <span className="w-2 h-2 rounded-full bg-red-500" />
+            <span>KARNA 2027 (FTA 01–20)</span>
           </button>
 
           <button
